@@ -377,7 +377,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
     setPhotoFile(file);
   };
   useEffect(()=>{
-    if(!liveEnabled)return;
+    if(window.location.pathname !== "/card-studio")return;
     try {sessionStorage.setItem("dmc:card-draft",JSON.stringify({coverTitle,insideMessage,scriptEdited,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,hadPhoto:!!photoFile,savedAt:Date.now()}));}catch{}
   },[coverTitle,insideMessage,scriptEdited,liveEnabled,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,photoFile]);
   useEffect(()=>()=>{recordingStreamRef.current?.getTracks().forEach(track=>track.stop());},[]);
