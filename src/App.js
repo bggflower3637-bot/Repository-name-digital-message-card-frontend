@@ -353,7 +353,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
   const [photoConsent, setPhotoConsent] = useState(false);
   const [previewComplete, setPreviewComplete] = useState(false);
   const stepTitleRef = useRef(null);
-  const liveEnabled = process.env.REACT_APP_ENABLE_LIVE_CHECKOUT === "true" && process.env.REACT_APP_CHAMPAGNE_APPROVED === "true";
+  const liveEnabled = false; // New card checkout remains closed during the approved production review.
   const localTest = liveEnabled && API_BASE.startsWith("http://127.0.0.1:");
   const steps = ["Your video", "Your words", "Delivery & review"];
   const modeName = { photo: "Talking photo", quick: "Classic video", character: "Character video" }[mode];
@@ -397,7 +397,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
   };
 
   if (["/card","/sample-card"].includes(window.location.pathname)) return <RecipientCard apiBase={API_BASE}/>;
-  if (["/success","/cancel"].includes(window.location.pathname)) return <CheckoutReturn apiBase={API_BASE} enabled={liveEnabled} />;
+  if (["/success","/cancel"].includes(window.location.pathname)) return <CheckoutReturn apiBase={API_BASE} enabled={process.env.REACT_APP_ENABLE_LIVE_CHECKOUT === "true"} />;
 
   if (window.location.pathname !== "/card-studio") return <LegacyApp/>;
   return (
