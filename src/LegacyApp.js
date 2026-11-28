@@ -1,3 +1,4 @@
+import VoiceInput from "./VoiceInput";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import WatercolorCards from "./WatercolorCards";
@@ -82,15 +83,11 @@ function App() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
-  const [isListening, setIsListening] = useState(false);
 
   const checkoutAttemptRef = useRef(null);
   const polishAttemptRef = useRef(0);
   const initialPolishRef = useRef(true);
   const [isPolishing,setIsPolishing] = useState(false);
-  const mediaRecorderRef = useRef(null);
-  const recordingStreamRef = useRef(null);
-  const voiceChunksRef = useRef([]);
 
   const chars = characterGroups[group];
 
@@ -104,98 +101,6 @@ function App() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
-
-  const finishVoiceRecording = () => {
-    const recorder = mediaRecorderRef.current;
-    if (recorder && recorder.state === "recording") {
-      setStatusMsg("Recording finished. Turning your voice into text...");
-      recorder.stop();
-    }
-  };
-
-  const handleSpeakSituation = async () => {
-    if (process.env.REACT_APP_ENABLE_LIVE_CHECKOUT !== "true") { setStatusMsg("Voice input is available in the live service. Type your message to explore this preview."); return; }
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        alert("Microphone recording is not supported on this browser.");
-        return;
-      }
-
-      setStatusMsg("Please allow microphone access.");
-      voiceChunksRef.current = [];
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      recordingStreamRef.current = stream;
-
-      setIsListening(true);
-      setStatusMsg("Recording... speak now, then click Done speaking.");
-
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          voiceChunksRef.current.push(event.data);
-        }
-      };
-
-      recorder.onstop = async () => {
-        try {
-          if (recordingStreamRef.current) {
-            recordingStreamRef.current.getTracks().forEach((track) => track.stop());
-            recordingStreamRef.current = null;
-          }
-
-          setIsListening(false);
-
-          const recordedMime=recorder.mimeType || voiceChunksRef.current[0]?.type || "audio/webm";
-          const audioBlob = new Blob(voiceChunksRef.current, { type: recordedMime });
-          if (!audioBlob.size) {
-            setStatusMsg("No voice was recorded. Please try again.");
-            return;
-          }
-
-          const formData = new FormData();
-          formData.append("audio", audioBlob, recordedMime.includes("mp4") ? "voice.m4a" : "voice.webm");
-
-          setStatusMsg("Turning your voice into text...");
-
-          const res = await requestApi(`${API_BASE}/transcribe-audio`, {
-            method: "POST",
-            body: formData
-          });
-
-          const data = await res.json();
-
-          if (!res.ok || !data.ok || !data.text) {
-            throw new Error(data.error || "Could not understand voice.");
-          }
-
-          setSituation((prev) => {
-            const base = prev.trim();
-            return base ? `${base} ${data.text}` : data.text;
-          });
-
-          setStatusMsg("Your words were added. Review them, then choose Help write my message.");
-        } catch (error) {
-          console.error(error);
-          setStatusMsg(error.message || "Voice input failed. Please type instead.");
-        } finally {
-          mediaRecorderRef.current = null;
-          voiceChunksRef.current = [];
-          setIsListening(false);
-        }
-      };
-
-      recorder.start();
-    } catch (error) {
-      console.error(error);
-      setIsListening(false);
-      recordingStreamRef.current?.getTracks().forEach(track=>track.stop());
-      recordingStreamRef.current=null;
-      setStatusMsg("Microphone error. Please allow microphone access or type instead.");
-    }
-  };
 
   const handlePolishMessage = async () => {
     if (process.env.REACT_APP_ENABLE_LIVE_CHECKOUT !== "true") { setStatusMsg("AI writing is available in the live service. Choose Write my own to explore this preview."); return; }
@@ -370,7 +275,6 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
     if(!liveEnabled)return;
     try {sessionStorage.setItem("dmc:draft",JSON.stringify({musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,hadPhoto:!!photoFile,savedAt:Date.now()}));}catch{}
   },[liveEnabled,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,photoFile]);
-  useEffect(()=>()=>{recordingStreamRef.current?.getTracks().forEach(track=>track.stop());},[]);
   useEffect(()=>{setVoiceStyle("");},[senderGender]);
   useEffect(()=>{if(initialPolishRef.current){initialPolishRef.current=false;return;}setGeneratedMessage("");polishAttemptRef.current+=1;setIsPolishing(false);},[situation,tone,senderName,recipientName]);
 
@@ -439,8 +343,9 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
               {step === 1 && <>
                 <div className="field-row"><label className="field">From <span className="optional">(optional)</span><input value={senderName} autoComplete="given-name" placeholder="Your name" onChange={e => setSenderName(e.target.value)} /></label><label className="field">To <span className="optional">(optional)</span><input value={recipientName} placeholder="Their name" onChange={e => setRecipientName(e.target.value)} /></label></div>
                 <div className="field-label">The atmosphere</div><CollectionPicker compact tone={tone} onChange={setTone}/><label className="music-toggle"><input type="checkbox" checked={musicEnabled} onChange={e=>setMusicEnabled(e.target.checked)}/><span>Include background music<small>A quiet accompaniment to your message.</small></span></label>
+                <VoiceInput apiBase={API_BASE} label="Tell your story by voice" value={situation} onStart={()=>setInputMode("situation")} onChange={text=>{setSituation(text);setGeneratedMessage("");}}/>
                 <div className="segmented message-mode"><button type="button" className={inputMode === "exact" ? "active" : ""} aria-pressed={inputMode === "exact"} onClick={() => setInputMode("exact")}>Write my own</button><button type="button" className={inputMode === "situation" ? "active" : ""} aria-pressed={inputMode === "situation"} onClick={() => setInputMode("situation")}>Help me find the words <span>✦</span></button></div>
-                {inputMode === "exact" ? <><label className="field">Your message<textarea maxLength={3000} rows="6" placeholder="Happy birthday, Mom. I wish I could be there to give you these flowers in person…" value={customText} onChange={e => setCustomText(e.target.value)} /></label><p className="field-hint">These are the words the person in your video will say.</p></> : <><label className="field">What would you like to say?<textarea maxLength={3000} rows="4" placeholder="Who is it for? What are you celebrating, or what do you want them to know?" value={situation} onChange={e => {setSituation(e.target.value);setGeneratedMessage("");}} /></label><div className="writing-actions"><button className="secondary-button" type="button" onClick={isListening ? finishVoiceRecording : handleSpeakSituation}>{isListening ? "Stop recording" : "Use voice input"}</button><button className="secondary-button dark-outline" type="button" onClick={handlePolishMessage} disabled={isPolishing || !situation.trim()}>{isPolishing ? "Writing your message…" : "Help write my message ✦"}</button></div>{generatedMessage && <label className="field">Review and edit your message<textarea maxLength={3000} rows="5" value={generatedMessage} onChange={e => setGeneratedMessage(e.target.value)} /></label>}</>}
+                {inputMode === "exact" ? <><label className="field">Your message<textarea maxLength={3000} rows="6" placeholder="Happy birthday, Mom. I wish I could be there to give you these flowers in person…" value={customText} onChange={e => setCustomText(e.target.value)} /></label><p className="field-hint">These are the words the person in your video will say.</p></> : <><label className="field">What would you like to say?<textarea maxLength={3000} rows="4" placeholder="Who is it for? What are you celebrating, or what do you want them to know?" value={situation} onChange={e => {setSituation(e.target.value);setGeneratedMessage("");}} /></label><div className="writing-actions"><button className="secondary-button dark-outline" type="button" onClick={handlePolishMessage} disabled={isPolishing || !situation.trim()}>{isPolishing ? "Writing your message…" : "Help write my message ✦"}</button></div>{generatedMessage && <label className="field">Review and edit your message<textarea maxLength={3000} rows="5" value={generatedMessage} onChange={e => setGeneratedMessage(e.target.value)} /></label>}</>}
                 <details className="advanced"><summary>Voice preferences <span>Optional</span></summary><label className="field">Voice<select value={senderGender} onChange={e=>setSenderGender(e.target.value)}><option value="female">Female voice</option><option value="male">Male voice</option></select></label><label className="field">Style<select value={voiceMode} onChange={e=>setVoiceMode(e.target.value)}><option value="auto">Match the feeling automatically</option><option value="manual">Choose a style</option></select></label>{voiceMode === "manual" && <label className="field">Voice style<select value={voiceStyle} onChange={e=>setVoiceStyle(e.target.value)}><option value="">Choose a voice</option>{(senderGender==="male"?[["male_deep","Deep"],["male_gentle","Gentle"],["male_friendly","Friendly"]]:[["female_soft","Soft"],["female_elegant","Elegant"],["female_bright","Bright"]]).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}</details>
               </>}
 
