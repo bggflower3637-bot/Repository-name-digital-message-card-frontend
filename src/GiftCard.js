@@ -7,7 +7,7 @@ export const sampleCard = {...defaultCard, message:"A little reminder that you a
 export function CardCover({card=defaultCard}) {
   return <div className="gift-cover">
     <img src="/champagne-rose-v1.webp" width="720" height="960" alt="Champagne watercolor roses with a fine gold border" />
-    <span className={Array.from(card.title).length > 26 ? "gift-heading long" : "gift-heading"}>{card.title}</span>
+    <span className={Array.from(card.title).reduce((n,c)=>n+(c.charCodeAt(0)>255?2:1),0)>60 ? "gift-heading dense" : Array.from(card.title).length > 26 ? "gift-heading long" : "gift-heading"}>{card.title}</span>
   </div>;
 }
 

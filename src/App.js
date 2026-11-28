@@ -83,6 +83,8 @@ function App() {
   const [insideMessage,setInsideMessage] = useState(draftText("insideMessage",""));
   const [scriptEdited,setScriptEdited] = useState(savedDraft.scriptEdited === true);
   const selectedCard = {...defaultCard,title:coverTitle,message:insideMessage};
+  const previewVoice = voiceMode === "manual" && voiceStyle ? (voiceStyle.startsWith("male") ? "ash" : "nova") : mode === "character" ? (["jae","reo","ryu","wm1","wm2","bm1"].includes(character) ? "ash" : "nova") : senderGender === "male" ? "ash" : "nova";
+  const [voiceSampleError,setVoiceSampleError]=useState(false);
 
   const [photoFile, setPhotoFile] = useState(null);
   const [musicEnabled,setMusicEnabled] = useState(savedDraft.musicEnabled !== false);
@@ -310,7 +312,7 @@ characterImageUrl: chars.find(c => c.id === character)?.image || "",
 
       const healthResponse=await requestApi(API_BASE+"/health");
       const capabilities=await healthResponse.json();
-      if(!healthResponse.ok || (capabilities.checkoutVersion!==2 || capabilities.cardVersion!==1))throw Error("Checkout is being updated. Please try again shortly.");
+      if(!healthResponse.ok || (capabilities.checkoutVersion!==2 || capabilities.cardVersion!==1 || !capabilities.voiceSamplesReady))throw Error("Checkout is being updated. Please try again shortly.");
       const checkoutFormData = new FormData();
       checkoutFormData.append("email", payload.email);
       checkoutFormData.append("type", payload.type);
@@ -456,6 +458,8 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
               {step === 1 && <>
                 <label className="field">Message inside your card<textarea rows="4" maxLength={3000} value={insideMessage} onChange={e=>{setInsideMessage(e.target.value);if(!scriptEdited)setCustomText(e.target.value);}}/></label>
                 <p className="field-hint">Your video uses a synthetic AI voice. Review the spoken script below.</p>
+                <label className="field">Preview the selected synthetic voice<audio key={previewVoice} controls preload="none" src={API_BASE+"/voice-samples/"+previewVoice+".mp3"} onError={()=>setVoiceSampleError(true)}/></label>
+                {voiceSampleError&&<p role="status">The voice sample is not available yet. This design is not open for payment until voice samples are prepared.</p>}
                 <div className="field-row"><label className="field">From <span className="optional">(optional)</span><input value={senderName} autoComplete="given-name" placeholder="Your name" onChange={e => setSenderName(e.target.value)} /></label><label className="field">To <span className="optional">(optional)</span><input value={recipientName} placeholder="Their name" onChange={e => setRecipientName(e.target.value)} /></label></div>
                 <div className="field-label">The atmosphere</div><CollectionPicker compact tone={tone} onChange={setTone}/><label className="music-toggle"><input type="checkbox" checked={musicEnabled} onChange={e=>setMusicEnabled(e.target.checked)}/><span>Include background music<small>A quiet accompaniment to your message.</small></span></label>
                 <div className="segmented message-mode"><button type="button" className={inputMode === "exact" ? "active" : ""} aria-pressed={inputMode === "exact"} onClick={() => setInputMode("exact")}>Write my own</button><button type="button" className={inputMode === "situation" ? "active" : ""} aria-pressed={inputMode === "situation"} onClick={() => setInputMode("situation")}>Help me find the words <span>✦</span></button></div>

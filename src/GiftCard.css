@@ -22,3 +22,5 @@
 @media(prefers-reduced-motion:reduce){.gift-opened-cover{display:none}.gift-inside section{animation:none}}
 
 .order-review>.gift-cover {width:min(100%,330px);margin:0 auto 24px}
+
+.gift-heading.dense {font-size:6.2cqw}
