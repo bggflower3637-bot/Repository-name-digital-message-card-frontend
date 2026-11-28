@@ -1,0 +1,57 @@
+import React, {useEffect, useState} from "react";
+import "./GiftCard.css";
+
+export const defaultCard = {id:"champagne-rose", version:1, title:"Just for you", message:""};
+export const sampleCard = {...defaultCard, message:"A little reminder that you are loved. Wishing you a beautiful day."};
+
+export function CardCover({card=defaultCard}) {
+  return <div className="gift-cover">
+    <img src="/champagne-rose-v1.webp" width="720" height="960" alt="Champagne watercolor roses with a fine gold border" />
+    <span className={Array.from(card.title).length > 26 ? "gift-heading long" : "gift-heading"}>{card.title}</span>
+  </div>;
+}
+
+export function GiftCard({card, senderName, recipientName, videoUrl}) {
+  const [open,setOpen] = useState(false);
+  return <div className="gift-experience">
+    {!open ? <button className="gift-closed" onClick={()=>setOpen(true)} aria-label="Open your card">
+      <CardCover card={card}/><span className="gift-open-label">Tap to open your card</span>
+    </button> : <div className="gift-inside">
+      <div className="gift-opened-cover" aria-hidden="true"><CardCover card={card}/></div>
+      <section aria-label="Your personal message">
+        {recipientName && <h1>For {recipientName}</h1>}
+        <p className="gift-message">{card.message}</p>
+        {senderName && <p>With love, {senderName}</p>}
+        {videoUrl && <video controls playsInline preload="none" src={videoUrl} aria-label="Play your personal video"/>}
+        <button type="button" onClick={()=>setOpen(false)}>See the cover again</button>
+      </section>
+    </div>}
+  </div>;
+}
+
+export default function RecipientCard({apiBase}) {
+  const sample=window.location.pathname === "/sample-card";
+  const compare=new URLSearchParams(window.location.search).has("compare");
+  const [data,setData]=useState(sample ? {card:sampleCard,senderName:"DMC Greetings",recipientName:"You",videoUrl:"/collection/warm-study.mp4"} : null);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    if(sample)return;
+    const controller=new AbortController();
+    const token=window.location.hash.slice(1);
+    if(!/^[a-f0-9]{64}$/.test(token)){setError("Please use the complete card link from your email.");return;}
+    fetch(apiBase+"/cards/"+token,{signal:controller.signal,cache:"no-store",referrerPolicy:"no-referrer"})
+      .then(async response=>{if(!response.ok)throw Error("This card is not available yet. Please check the link or contact the sender.");return response.json();})
+      .then(setData).catch(e=>{if(e.name!=="AbortError")setError(e.message);});
+    return()=>controller.abort();
+  },[apiBase,sample]);
+  return <main className="gift-page">
+    {sample && <p className="gift-sample-note">Public design sample · The video is a layout study, not a generated customer video.</p>}
+    {error && <p role="alert">{error}</p>}
+    {!data&&!error&&<p role="status">Opening your card…</p>}
+    {data && (compare ? <div className="gift-comparison">
+      <section><h2>Before payment</h2><CardCover card={data.card}/></section>
+      <section><h2>Recipient’s card</h2><GiftCard {...data}/></section>
+    </div> : <GiftCard {...data}/>)}
+    {sample&&<a href="/card-studio#create-card">Create your own card</a>}
+  </main>;
+}

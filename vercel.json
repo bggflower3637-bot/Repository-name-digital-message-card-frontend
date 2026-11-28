@@ -7,6 +7,18 @@
     {
       "source": "/cancel",
       "destination": "/index.html"
+    },
+    {
+      "source": "/card",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sample-card",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/card-studio",
+      "destination": "/index.html"
     }
   ]
 }

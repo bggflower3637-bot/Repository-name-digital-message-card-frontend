@@ -1,6 +1,8 @@
+import LegacyApp from "./LegacyApp";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
-import WatercolorCards from "./WatercolorCards";
+
+import RecipientCard, {CardCover, defaultCard} from "./GiftCard";
 import CheckoutReturn from "./CheckoutReturn";
 import CollectionStudio, {CollectionPicker,collection} from "./CollectionStudio";
 
@@ -41,7 +43,7 @@ function FormatIcon({type}) {
 
 function readDraft() {
   try {
-    const draft=JSON.parse(sessionStorage.getItem("dmc:draft") || "null");
+    const draft=JSON.parse(sessionStorage.getItem("dmc:card-draft") || "null");
     return draft && Date.now()-draft.savedAt<86400000 ? draft : {};
   } catch { return {}; }
 }
@@ -76,6 +78,11 @@ function App() {
   const [senderPhone, setSenderPhone] = useState(draftText("senderPhone",""));
   const [recipientPhone, setRecipientPhone] = useState(draftText("recipientPhone",""));
   const [recipientEmail, setRecipientEmail] = useState(draftText("recipientEmail",""));
+
+  const [coverTitle,setCoverTitle] = useState(draftText("coverTitle","Just for you"));
+  const [insideMessage,setInsideMessage] = useState(draftText("insideMessage",""));
+  const [scriptEdited,setScriptEdited] = useState(savedDraft.scriptEdited === true);
+  const selectedCard = {...defaultCard,title:coverTitle,message:insideMessage};
 
   const [photoFile, setPhotoFile] = useState(null);
   const [musicEnabled,setMusicEnabled] = useState(savedDraft.musicEnabled !== false);
@@ -271,6 +278,7 @@ const res = await requestApi(`${API_BASE}/polish-message`, {
       email: email.trim(),
       type: mode,
       messageData: {
+        card:selectedCard,
         mode,
         tone,
         musicEnabled,
@@ -302,7 +310,7 @@ characterImageUrl: chars.find(c => c.id === character)?.image || "",
 
       const healthResponse=await requestApi(API_BASE+"/health");
       const capabilities=await healthResponse.json();
-      if(!healthResponse.ok || capabilities.checkoutVersion!==2)throw Error("Checkout is being updated. Please try again shortly.");
+      if(!healthResponse.ok || (capabilities.checkoutVersion!==2 || capabilities.cardVersion!==1))throw Error("Checkout is being updated. Please try again shortly.");
       const checkoutFormData = new FormData();
       checkoutFormData.append("email", payload.email);
       checkoutFormData.append("type", payload.type);
@@ -343,7 +351,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
   const [photoConsent, setPhotoConsent] = useState(false);
   const [previewComplete, setPreviewComplete] = useState(false);
   const stepTitleRef = useRef(null);
-  const liveEnabled = process.env.REACT_APP_ENABLE_LIVE_CHECKOUT === "true";
+  const liveEnabled = process.env.REACT_APP_ENABLE_LIVE_CHECKOUT === "true" && process.env.REACT_APP_CHAMPAGNE_APPROVED === "true";
   const localTest = liveEnabled && API_BASE.startsWith("http://127.0.0.1:");
   const steps = ["Your video", "Your words", "Delivery & review"];
   const modeName = { photo: "Talking photo", quick: "Classic video", character: "Character video" }[mode];
@@ -354,8 +362,10 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
     requestAnimationFrame(() => stepTitleRef.current?.focus());
   };
   const nextStep = () => {
+    if (step === 0 && (!coverTitle.trim() || Array.from(coverTitle).length>48)) return setError("Enter a cover greeting of up to 48 characters.");
     if (step === 0 && mode === "photo" && !photoFile) return setError("Choose a photo to continue.");
     if (step === 0 && mode === "photo" && !photoConsent) return setError("Please confirm you have permission to use this photo.");
+    if (step === 1 && !insideMessage.trim()) return setError("Write the message inside your card.");
     if (step === 1 && !getFinalMessage()) return setError("Add your message before continuing.");
     changeStep(step + 1);
   };
@@ -368,8 +378,8 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
   };
   useEffect(()=>{
     if(!liveEnabled)return;
-    try {sessionStorage.setItem("dmc:draft",JSON.stringify({musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,hadPhoto:!!photoFile,savedAt:Date.now()}));}catch{}
-  },[liveEnabled,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,photoFile]);
+    try {sessionStorage.setItem("dmc:card-draft",JSON.stringify({coverTitle,insideMessage,scriptEdited,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,hadPhoto:!!photoFile,savedAt:Date.now()}));}catch{}
+  },[coverTitle,insideMessage,scriptEdited,liveEnabled,musicEnabled,mode,tone,group,character,inputMode,situation,customText,generatedMessage,senderName,senderGender,voiceMode,voiceStyle,recipientName,email,senderPhone,recipientPhone,recipientEmail,photoFile]);
   useEffect(()=>()=>{recordingStreamRef.current?.getTracks().forEach(track=>track.stop());},[]);
   useEffect(()=>{setVoiceStyle("");},[senderGender]);
   useEffect(()=>{if(initialPolishRef.current){initialPolishRef.current=false;return;}setGeneratedMessage("");polishAttemptRef.current+=1;setIsPolishing(false);},[situation,tone,senderName,recipientName]);
@@ -384,8 +394,10 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
     handleProceedToPayment();
   };
 
+  if (["/card","/sample-card"].includes(window.location.pathname)) return <RecipientCard apiBase={API_BASE}/>;
   if (["/success","/cancel"].includes(window.location.pathname)) return <CheckoutReturn apiBase={API_BASE} enabled={liveEnabled} />;
 
+  if (window.location.pathname !== "/card-studio") return <LegacyApp/>;
   return (
     <div className="app">
       {(!liveEnabled || localTest) && <div className="preview-banner">{localTest ? "LOCAL INTEGRATION TEST" : "DESIGN PREVIEW"} <span>{localTest ? "Test providers · No real payment or email" : "Design review · Payments and generation are off"}</span></div>}
@@ -402,7 +414,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
           <div className="intro-details"><span>Photo to talking video</span><span>Your words, brought to life</span><span>Delivered by email</span></div>
         </section>
 
-        <WatercolorCards onChoose={setTone} />
+        <p><a href="/sample-card">Open a complete sample card</a> · <a href="/sample-card?compare=1">Compare buyer and recipient covers</a></p>
 
         <div className="studio-layout">
           <section className="studio" id="create-card" aria-label="Create your message card">
@@ -415,6 +427,11 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
               <p className="section-intro">{["Start with a photo, or choose another way to tell your story.", "Write what you want them to hear. A few honest words are enough.", "Check your message and tell us where to send the finished video."][step]}</p>
 
               {step === 0 && <>
+                <h3>Choose your cover</h3>
+                <div className="gift-picker">
+                  <CardCover card={selectedCard}/>
+                  <div><p>Champagne Rose</p><label className="field">Cover greeting<select value={coverTitle} onChange={e=>setCoverTitle(e.target.value)}><option>Just for you</option><option>Happy Birthday</option><option>Happy Anniversary</option><option>I'm Sorry</option><option>Get Well Soon</option><option value={coverTitle}>Custom greeting</option></select></label><label className="field">Personalize your cover<input value={coverTitle} onChange={e=>setCoverTitle(e.target.value.replace(/[\r\n]/g,""))} maxLength={48}/></label><p>{Array.from(coverTitle).length}/48 characters · Review your greeting in the large preview before payment.</p></div>
+                </div>
                 {savedDraft.hadPhoto && !photoFile && <p className="field-hint">Your text was restored. Please choose your photo again.</p>}
                 <div className="format-options" aria-label="Video type">
                   {[{id:"photo",title:"Talking photo",desc:"Bring your photo to life",icon:"▧"},{id:"quick",title:"Classic video",desc:"Words, music & a backdrop",icon:"▷"},{id:"character",title:"Character",desc:"Choose a virtual presenter",icon:"♧"}].map(item => <button type="button" key={item.id} className={"format-card " + (mode === item.id ? "selected" : "")} aria-pressed={mode === item.id} onClick={() => {setMode(item.id);setError("");}}><span className="format-icon"><FormatIcon type={item.id} /></span><strong>{item.title}</strong><small>{item.desc}</small><span className="format-price">{item.id === "quick" ? "$4.99" : "$9.99"}</span><span className="radio-dot" aria-hidden="true" /></button>)}
@@ -437,17 +454,19 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
               </>}
 
               {step === 1 && <>
+                <label className="field">Message inside your card<textarea rows="4" maxLength={3000} value={insideMessage} onChange={e=>{setInsideMessage(e.target.value);if(!scriptEdited)setCustomText(e.target.value);}}/></label>
+                <p className="field-hint">Your video uses a synthetic AI voice. Review the spoken script below.</p>
                 <div className="field-row"><label className="field">From <span className="optional">(optional)</span><input value={senderName} autoComplete="given-name" placeholder="Your name" onChange={e => setSenderName(e.target.value)} /></label><label className="field">To <span className="optional">(optional)</span><input value={recipientName} placeholder="Their name" onChange={e => setRecipientName(e.target.value)} /></label></div>
                 <div className="field-label">The atmosphere</div><CollectionPicker compact tone={tone} onChange={setTone}/><label className="music-toggle"><input type="checkbox" checked={musicEnabled} onChange={e=>setMusicEnabled(e.target.checked)}/><span>Include background music<small>A quiet accompaniment to your message.</small></span></label>
                 <div className="segmented message-mode"><button type="button" className={inputMode === "exact" ? "active" : ""} aria-pressed={inputMode === "exact"} onClick={() => setInputMode("exact")}>Write my own</button><button type="button" className={inputMode === "situation" ? "active" : ""} aria-pressed={inputMode === "situation"} onClick={() => setInputMode("situation")}>Help me find the words <span>✦</span></button></div>
-                {inputMode === "exact" ? <><label className="field">Your message<textarea maxLength={3000} rows="6" placeholder="Happy birthday, Mom. I wish I could be there to give you these flowers in person…" value={customText} onChange={e => setCustomText(e.target.value)} /></label><p className="field-hint">These are the words the person in your video will say.</p></> : <><label className="field">What would you like to say?<textarea maxLength={3000} rows="4" placeholder="Who is it for? What are you celebrating, or what do you want them to know?" value={situation} onChange={e => {setSituation(e.target.value);setGeneratedMessage("");}} /></label><div className="writing-actions"><button className="secondary-button" type="button" onClick={isListening ? finishVoiceRecording : handleSpeakSituation}>{isListening ? "Stop recording" : "Use voice input"}</button><button className="secondary-button dark-outline" type="button" onClick={handlePolishMessage} disabled={isPolishing || !situation.trim()}>{isPolishing ? "Writing your message…" : "Help write my message ✦"}</button></div>{generatedMessage && <label className="field">Review and edit your message<textarea maxLength={3000} rows="5" value={generatedMessage} onChange={e => setGeneratedMessage(e.target.value)} /></label>}</>}
+                {inputMode === "exact" ? <><label className="field">Your message<textarea maxLength={3000} rows="6" placeholder="Happy birthday, Mom. I wish I could be there to give you these flowers in person…" value={customText} onChange={e => {setCustomText(e.target.value);setScriptEdited(true);}} /></label><p className="field-hint">These are the words the person in your video will say.</p></> : <><label className="field">What would you like to say?<textarea maxLength={3000} rows="4" placeholder="Who is it for? What are you celebrating, or what do you want them to know?" value={situation} onChange={e => {setSituation(e.target.value);setGeneratedMessage("");}} /></label><div className="writing-actions"><button className="secondary-button" type="button" onClick={isListening ? finishVoiceRecording : handleSpeakSituation}>{isListening ? "Stop recording" : "Use voice input"}</button><button className="secondary-button dark-outline" type="button" onClick={handlePolishMessage} disabled={isPolishing || !situation.trim()}>{isPolishing ? "Writing your message…" : "Help write my message ✦"}</button></div>{generatedMessage && <label className="field">Review and edit your message<textarea maxLength={3000} rows="5" value={generatedMessage} onChange={e => {setGeneratedMessage(e.target.value);setScriptEdited(true);}} /></label>}</>}
                 <details className="advanced"><summary>Voice preferences <span>Optional</span></summary><label className="field">Voice<select value={senderGender} onChange={e=>setSenderGender(e.target.value)}><option value="female">Female voice</option><option value="male">Male voice</option></select></label><label className="field">Style<select value={voiceMode} onChange={e=>setVoiceMode(e.target.value)}><option value="auto">Match the feeling automatically</option><option value="manual">Choose a style</option></select></label>{voiceMode === "manual" && <label className="field">Voice style<select value={voiceStyle} onChange={e=>setVoiceStyle(e.target.value)}><option value="">Choose a voice</option>{(senderGender==="male"?[["male_deep","Deep"],["male_gentle","Gentle"],["male_friendly","Friendly"]]:[["female_soft","Soft"],["female_elegant","Elegant"],["female_bright","Bright"]]).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}</details>
               </>}
 
               {step === 2 && <>
                 <label className="field">Your email<input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label><p className="field-hint">We’ll send the finished video here so you can share it with your gift.</p>
                 <details className="advanced"><summary>Recipient & phone details <span>Optional</span></summary><label className="field">Recipient email<input type="email" value={recipientEmail} onChange={e=>setRecipientEmail(e.target.value)} placeholder="recipient@example.com" /></label><div className="field-row"><label className="field">Your phone<input type="tel" autoComplete="tel" value={senderPhone} onChange={e=>setSenderPhone(e.target.value)} /></label><label className="field">Recipient phone<input type="tel" value={recipientPhone} onChange={e=>setRecipientPhone(e.target.value)} /></label></div></details>
-                <div className="order-review"><p>Delivery: {email || "Your email"}{recipientEmail ? " and "+recipientEmail : ""}</p><div className="review-heading"><h3>Your message</h3><button className="text-button" type="button" onClick={()=>changeStep(1)}>Edit</button></div><blockquote>“{getFinalMessage()}”</blockquote><div className="order-line"><span>{modeName} · {collection[tone]?.name} · {musicEnabled ? "Music" : "Voice only"}</span><strong>{price}</strong></div><p>Video creation starts after payment. Your finished video will arrive by email. Photo videos may take longer to prepare.</p></div>
+                <div className="order-review"><CardCover card={selectedCard}/><h3>Inside your card</h3><p className="gift-message">{insideMessage}</p>{previewUrl&&<img src={previewUrl} alt="Your selected portrait" style={{maxWidth:140}}/>}<h3>Spoken script</h3><p>Delivery: {email || "Your email"}{recipientEmail ? " and "+recipientEmail : ""}</p><div className="review-heading"><h3>Your message</h3><button className="text-button" type="button" onClick={()=>changeStep(1)}>Edit</button></div><blockquote>“{getFinalMessage()}”</blockquote><div className="order-line"><span>{modeName} · {collection[tone]?.name} · {musicEnabled ? "Music" : "Voice only"}</span><strong>{price}</strong></div><p>Video creation starts after payment. Your finished video will arrive by email. Photo videos may take longer to prepare.</p></div>
                 {previewComplete && <div className="preview-result" role="status"><strong>Your design walkthrough is complete.</strong><p>No payment was taken and no video was generated. This preview is ready for your feedback.</p></div>}
               </>}
 
