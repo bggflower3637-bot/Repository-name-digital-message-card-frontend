@@ -1,0 +1,26 @@
+.gift-page {max-width:1000px;margin:0 auto;padding:24px 16px;text-align:center;color:#493b35;background:#faf6ee;min-height:100vh}
+.gift-sample-note {max-width:600px;margin:0 auto 24px;font-size:14px}
+.gift-cover {position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;container-type:inline-size}
+.gift-cover img {display:block;width:100%;height:100%;object-fit:cover}
+.gift-heading {position:absolute;inset:13% 10% 58%;display:grid;place-items:center;text-align:center;color:#54253f;font:italic 400 12cqw/1.12 Georgia,serif;overflow-wrap:anywhere;white-space:pre-wrap;text-wrap:balance}
+.gift-heading.long {font-size:8.5cqw}
+.gift-closed {display:block;position:relative;width:min(100%,330px);padding:0;border:0;background:transparent;margin:0 auto;cursor:pointer;color:#493b35}
+.gift-open-label {display:block;padding:12px}
+.gift-experience {max-width:700px;margin:auto}
+.gift-inside {position:relative;perspective:1000px}
+.gift-inside section {position:relative;padding:24px;background:#fffaf0;min-height:360px;text-align:left;animation:gift-reveal .9s ease}
+.gift-opened-cover {position:absolute;inset:0 auto auto 0;width:min(100%,330px);z-index:2;transform-origin:left;animation:gift-turn .9s ease forwards;pointer-events:none;backface-visibility:hidden}
+.gift-message {white-space:pre-wrap;overflow-wrap:anywhere;font-size:19px;line-height:1.65}
+.gift-inside video {display:block;width:100%;max-height:60vh;margin:24px 0;background:#252321}
+.gift-comparison {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+.gift-comparison>section>.gift-cover {max-width:330px;margin:auto}
+.gift-picker {display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;margin:20px 0}
+.gift-picker input,.gift-picker select,.gift-picker textarea {width:100%}
+@keyframes gift-turn {from{transform:rotateY(0);opacity:1}to{transform:rotateY(-110deg);opacity:0}}
+@keyframes gift-reveal {from{opacity:.1}to{opacity:1}}
+@media(max-width:600px){.gift-comparison{grid-template-columns:1fr}.gift-picker{grid-template-columns:90px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.gift-opened-cover{display:none}.gift-inside section{animation:none}}
+
+.order-review>.gift-cover {width:min(100%,330px);margin:0 auto 24px}
+
+.gift-heading.dense {font-size:6.2cqw}

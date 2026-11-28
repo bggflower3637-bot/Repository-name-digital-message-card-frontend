@@ -1,3 +1,4 @@
+import {CardCover} from "./GiftCard";
 import React,{useEffect,useState} from "react";
 export default function CheckoutReturn({apiBase,enabled}) {
  const localTest=apiBase.startsWith("http://127.0.0.1:");
@@ -32,6 +33,7 @@ export default function CheckoutReturn({apiBase,enabled}) {
  return <div className="return-page">{localTest && <p className="preview-banner">LOCAL TEST · NO REAL PAYMENT OR EMAIL</p>}<a className="brand-mark" href="/">dmc<span>✦</span></a><div className="return-card"><p className="eyebrow muted">YOUR DIGITAL MESSAGE CARD</p><h1>{title}</h1><p>{detail}</p>
  {!orderId&&!cancelled&&<p role="alert" className="form-error">The order reference is missing. Please return using your checkout confirmation link.</p>}
  {state&&<><p className="order-reference">Order reference: {state.reference}</p>{!failed&&state.status!=="completed"&&<><progress max="100" value={state.progress||0}/><p className="field-hint">{state.paymentStatus==="paid"?"Payment confirmed · Preparing your video":"Waiting for payment confirmation"}</p></>}</>}
+ {state?.cardUrl&&<div className="gift-comparison"><section><h2>Your purchased cover</h2><CardCover card={state.card}/></section><section><h2>Your recipient’s card</h2><a href={state.cardUrl} target="_blank" rel="noreferrer"><CardCover card={state.card}/><span>Open recipient card ↗</span></a></section></div>}
  {state?.videoUrl&&<><video controls playsInline preload="metadata" src={new URL(state.videoUrl,apiBase).href} aria-label="Your completed video"/><a className="primary-button" href={new URL(state.videoUrl,apiBase).href} target="_blank" rel="noopener noreferrer">Open your video ↗</a></>}
  {error&&<div role="alert"><p className="form-error">{error}</p><button type="button" className="secondary-button" onClick={()=>setRetry(v=>v+1)}>Check again</button></div>}
  <a href="/" className="return-link">{cancelled?"Return to your message":"Back to DMC"} →</a>
