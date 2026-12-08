@@ -52,3 +52,12 @@ test("dictated inside messages seed the script but preserve separately edited sp
  expect(screen.getByLabelText("Your message")).toHaveValue("A separately edited script.");
  window.history.replaceState({},"","/");
 });
+
+test("the final recipient preview shows the customer's actual message without a fabricated video",()=>{
+ window.history.replaceState({},"","/card-studio");render(<App/>);fireEvent.click(screen.getByText("Classic video"));fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
+ fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
+ const summary=screen.getByText("Open your recipient preview");fireEvent.click(summary);summary.parentElement.open=true;
+ fireEvent.click(screen.getByRole("button",{name:"Open your card",exact:true}));
+ expect(screen.getByRole("region",{name:"Your personal message"})).toHaveTextContent("A message chosen by the customer.");expect(screen.queryByLabelText("Play your personal video")).not.toBeInTheDocument();
+ window.history.replaceState({},"","/");
+});

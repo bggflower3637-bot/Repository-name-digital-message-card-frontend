@@ -3,7 +3,7 @@ import LegacyApp from "./LegacyApp";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
-import RecipientCard, {CardCover, defaultCard} from "./GiftCard";
+import RecipientCard, {CardCover, GiftCard, defaultCard} from "./GiftCard";
 import CheckoutReturn from "./CheckoutReturn";
 import CollectionStudio, {CollectionPicker,collection} from "./CollectionStudio";
 
@@ -376,6 +376,7 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
               {step === 2 && <>
                 <label className="field">Your email<input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)} /></label><p className="field-hint">We’ll send the finished video here so you can share it with your gift.</p>
                 <details className="advanced"><summary>Recipient & phone details <span>Optional</span></summary><label className="field">Recipient email<input type="email" value={recipientEmail} onChange={e=>setRecipientEmail(e.target.value)} placeholder="recipient@example.com" /></label><div className="field-row"><label className="field">Your phone<input type="tel" autoComplete="tel" value={senderPhone} onChange={e=>setSenderPhone(e.target.value)} /></label><label className="field">Recipient phone<input type="tel" value={recipientPhone} onChange={e=>setRecipientPhone(e.target.value)} /></label></div></details>
+                <details className="recipient-preview"><summary>Open your recipient preview</summary><p>This is your cover and written message. Your personal video will appear after generation.</p><GiftCard card={selectedCard} senderName={senderName} recipientName={recipientName}/></details>
                 <div className="order-review"><CardCover card={selectedCard}/><h3>Inside your card</h3><p className="gift-message">{insideMessage}</p>{previewUrl&&<img src={previewUrl} alt="Your selected portrait" style={{maxWidth:140}}/>}<h3>Spoken script</h3><p>Delivery: {email || "Your email"}{recipientEmail ? " and "+recipientEmail : ""}</p><div className="review-heading"><h3>Your message</h3><button className="text-button" type="button" onClick={()=>changeStep(1)}>Edit</button></div><blockquote>“{getFinalMessage()}”</blockquote><div className="order-line"><span>{modeName} · {collection[tone]?.name} · {musicEnabled ? "Music" : "Voice only"}</span><strong>{price}</strong></div><p>Video creation starts after payment. Your finished video will arrive by email. Photo videos may take longer to prepare.</p></div>
                 {previewComplete && <div className="preview-result" role="status"><strong>Your design walkthrough is complete.</strong><p>No payment was taken and no video was generated. This preview is ready for your feedback.</p></div>}
               </>}

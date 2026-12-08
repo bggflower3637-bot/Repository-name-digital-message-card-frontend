@@ -24,3 +24,5 @@
 .order-review>.gift-cover {width:min(100%,330px);margin:0 auto 24px}
 
 .gift-heading.dense {font-size:6.2cqw}
+
+.recipient-preview {margin:18px 0;padding:18px;border:1px solid #bda578;border-radius:10px;background:#faf6ee}.recipient-preview summary{cursor:pointer;font-weight:600;min-height:32px}.recipient-preview>p{font-size:14px;line-height:1.6}.recipient-preview .gift-experience{margin-top:20px}
