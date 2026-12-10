@@ -10,7 +10,7 @@ test("the public creation flow exposes only two paths without the old character 
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
  const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
- expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("No payment was taken and no video was generated.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('.simple-review video')).toBe(null);
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Your video will be created after the next step.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('.simple-review video')).toBe(null);
 });
 test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
@@ -24,3 +24,4 @@ test("the final private-review button creates an order, polls it and shows actua
  expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.customText).toBe("A message chosen by the customer.");
  expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");
 });
+
