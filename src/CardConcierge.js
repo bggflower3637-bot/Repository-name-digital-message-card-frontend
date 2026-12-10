@@ -1,0 +1,58 @@
+import React, {useEffect, useRef, useState} from "react";
+import VoiceInput from "./VoiceInput";
+import {collection} from "./CollectionStudio";
+import "./CardConcierge.css";
+
+export default function CardConcierge({apiBase, mode, onApply}) {
+ const [story,setStory]=useState("");
+ const [music,setMusic]=useState("");
+ const [history,setHistory]=useState([]);
+ const [plan,setPlan]=useState(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [applied,setApplied]=useState(false);
+ const request=useRef(null);
+ useEffect(()=>()=>request.current?.abort(),[]);
+ async function ask(event){
+  event.preventDefault();if(busy)return;
+  const controller=new AbortController();request.current=controller;
+  const timer=setTimeout(()=>controller.abort(),35000);
+  setBusy(true);setError("");setApplied(false);
+  try{
+   const response=await fetch(apiBase+"/card-concierge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({story,music,mode,history}),signal:controller.signal});
+   const result=await response.json();
+   if(!response.ok||!result.ok)throw Error(result.error||"We could not prepare a draft. Please try again.");
+   const p=result.plan;
+   if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")throw Error("The recommendation was incomplete. Please try again.");
+   setPlan(p);
+   setHistory([...history,{role:"user",content:story},{role:"assistant",content:JSON.stringify(p)}].slice(-6));
+  }catch(e){if(request.current===controller)setError(e.name==="AbortError"?"The assistant took too long. Your story is saved here; please try again.":e.message);}
+  finally{clearTimeout(timer);if(request.current===controller){setBusy(false);request.current=null;}}
+ }
+ return <section className="card-concierge" id="create-with-ai" aria-labelledby="concierge-title">
+  <div className="concierge-intro"><p className="eyebrow">A LITTLE HELP. A LOT OF HEART.</p><h2 id="concierge-title">Tell us the story.<br/><em>We’ll help you shape the gift.</em></h2><p>Start with a memory, a celebration, or something you find hard to say. Your AI card assistant helps with the words, music, and feeling.</p></div>
+  <div className="concierge-workspace">
+   <form onSubmit={ask}>
+    <label className="field">{plan?"Tell us what you’d like to change":"Who is it for, and what would you like them to feel?"}<textarea maxLength={2000} rows={4} value={story} disabled={busy} onChange={e=>setStory(e.target.value)} placeholder="It’s my mom’s birthday. I live far away and want her to know how grateful I am…"/></label>
+    <VoiceInput apiBase={apiBase} value={story} onChange={setStory} label="Tell your story to the card assistant"/>
+    <label className="field">Music you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={music} disabled={busy} onChange={e=>setMusic(e.target.value)} placeholder="Gentle and hopeful, with a little piano feeling…"/></label>
+    <p className="concierge-disclosure">Your text is sent to our AI provider to prepare a suggestion. We currently recommend from our existing music collection. Named songs are not used, and custom music generation is not available yet.</p>
+    <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy||!story.trim()}>{busy?"Thinking about your card…":plan?"Refine my recommendation":"Help me create something personal"}</button>{plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
+    {busy&&<p role="status">Preparing your words and a matching atmosphere…</p>}{error&&<p className="concierge-error" role="alert">{error}</p>}
+   </form>
+   <div className="concierge-result" aria-live="polite" aria-busy={busy}>
+    {!plan?<div className="concierge-empty"><span aria-hidden="true">✦</span><h3>Your story comes first.</h3><p>We’ll prepare a written message, words for the video, and a suggested music and visual atmosphere. You make the final choices.</p><ol><li>Your message</li><li>The music & mood</li><li>The finishing touches</li></ol></div>:<>
+     <p className="concierge-reply">{plan.reply}</p>
+     <h3>{plan.title}</h3><p className="concierge-written">{plan.message}</p>
+     <details><summary>Words for the video</summary><p className="concierge-written">{plan.script}</p></details>
+     <h4>Music & atmosphere · {collection[plan.tone].name}</h4><p>{plan.musicReason}</p>
+     {plan.musicEnabled?<audio key={plan.tone} controls preload="none" src={"/collection/"+plan.tone+".mp3"} aria-label="Recommended music sample"/>:<p>Recommended without background music.</p>}
+     <p>{plan.visualReason}</p><p className="concierge-voice">Suggested voice: {plan.voiceStyle.replaceAll("_"," ")}</p>
+     {plan.question&&<p className="concierge-question">{plan.question}</p>}
+     <button className="primary-button" type="button" disabled={busy} onClick={()=>{onApply(plan);setApplied(true);}}>Use this draft in my card</button><p className="concierge-disclosure">Applies these words, voice and atmosphere to your editor. Review and edit them before ordering. No payment or video generation starts here.</p>
+     {applied&&<p role="status">Draft applied. Your editor is ready below.</p>}
+    </>}
+   </div>
+  </div>
+ </section>;
+}
