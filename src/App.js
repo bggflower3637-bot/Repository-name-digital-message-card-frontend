@@ -1,3 +1,5 @@
+import CardConcierge from "./CardConcierge";
+import PhoneHero from "./PhoneHero";
 import VoiceInput from "./VoiceInput";
 import LegacyApp from "./LegacyApp";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -253,6 +255,14 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
     }
   };
 
+  function applyConciergePlan(plan) {
+    setCustomText(plan.script);setGeneratedMessage("");setInputMode("exact");
+    setTone(plan.tone);setMusicEnabled(plan.musicEnabled);
+    setVoiceMode("manual");setVoiceStyle(plan.voiceStyle);
+    setCoverTitle(plan.title);setInsideMessage(plan.message);setScriptEdited(true);
+    setStatusMsg("AI draft applied. Review your words, voice and music before ordering.");
+  }
+
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [photoConsent, setPhotoConsent] = useState(false);
@@ -313,12 +323,8 @@ const res = await requestApi(`${API_BASE}/create-checkout-session`, {
       </header>
 
       <main id="top">
-        <section className="intro">
-          <p className="eyebrow"><span className="tiny-star">✦</span> A PERSONAL MESSAGE, BEAUTIFULLY GIVEN</p>
-          <h1>Your photo. Your words.<br /><em>A gift they can feel.</em></h1>
-          <p className="intro-copy">Create an AI video of a familiar face speaking your message.<br className="desktop-break" /> Made to send with flowers, gifts, or simply a little love.</p>
-          <div className="intro-details"><span>Photo to talking video</span><span>Your words, brought to life</span><span>Delivered by email</span></div>
-        </section>
+        <PhoneHero />
+        <CardConcierge apiBase={API_BASE} mode={mode} onApply={applyConciergePlan} />
 
         <p><a href="/sample-card">Open a complete sample card</a> · <a href="/sample-card?compare=1">Compare buyer and recipient covers</a></p>
 
