@@ -3,7 +3,7 @@ import {render,screen,fireEvent,waitFor} from "@testing-library/react";
 import CardConcierge from "./CardConcierge";
 import App from "./App";
 const plan={reply:"A warm birthday gift.",title:"For Mom",message:"엄마 사랑해요.",script:"Happy birthday, Mom. I love you.",tone:"calm",voiceStyle:"female_soft",musicEnabled:false,musicReason:"Keep the focus on your words.",visualReason:"A peaceful setting.",question:"Would you like it brighter?"};
-beforeEach(()=>{global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({ok:true,plan})});});
+beforeEach(()=>{sessionStorage.clear();global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({ok:true,plan})});});
 afterEach(()=>{jest.restoreAllMocks();window.history.replaceState({},"","/");});
 test("recommendation requires an explicit apply and follow-up includes the original conversation",async()=>{
  const onApply=jest.fn();render(<CardConcierge apiBase="https://api.example.test" mode="photo" onApply={onApply}/>);
@@ -16,9 +16,9 @@ test("recommendation requires an explicit apply and follow-up includes the origi
 });
 test("applying AI plan fills written message, spoken script, voice and atmosphere without opening checkout",async()=>{
  window.history.replaceState({},"","/card-studio");render(<App/>);
- fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Mom birthday"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
+ fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Mom birthday"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
  await screen.findByRole("button",{name:"Use this draft in my card"});fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));
- fireEvent.click(screen.getByRole("button",{name:/Classic video/}));fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
+
  expect(screen.getByLabelText("Message inside your card")).toHaveValue(plan.message);expect(screen.getByLabelText("Your message")).toHaveValue(plan.script);
  expect(fetch.mock.calls.every(([url])=>!url.includes("checkout"))).toBe(true);
 });
@@ -26,4 +26,23 @@ test("assistant failure preserves the story and never fabricates a recommendatio
  fetch.mockResolvedValue({ok:false,json:async()=>({error:"Assistant unavailable"})});render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()}/>);
  const story=screen.getByRole("textbox",{name:/Who is it for/});fireEvent.change(story,{target:{value:"A personal memory"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
  await screen.findByRole("alert");expect(story).toHaveValue("A personal memory");expect(screen.queryByRole("button",{name:"Use this draft in my card"})).not.toBeInTheDocument();
+});
+
+test("refining from the simple editor retains the current message as context",async()=>{
+ render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()} simple initialPlan={plan}/>);
+ fireEvent.change(screen.getByRole("textbox",{name:/Tell us what/}),{target:{value:"Make it warmer"}});
+ fireEvent.click(screen.getByRole("button",{name:"Refine my recommendation"}));
+ await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));
+ const body=JSON.parse(fetch.mock.calls[0][1].body);expect(body.mode).toBe("quick");expect(body.history[0].content).toBe(plan.message);expect(JSON.parse(body.history[1].content).script).toBe(plan.script);
+});
+
+test("empty-story buttons explain the next step and focus the story without calling AI",()=>{
+ const onApply=jest.fn();render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={onApply} simple/>);
+ const story=screen.getByRole("textbox",{name:/Who is it for/});
+ const help=screen.getByRole("button",{name:"Help me create something personal"});
+ const direct=screen.getByRole("button",{name:"Use my words as written"});
+ expect(help).toBeEnabled();expect(direct).toBeEnabled();fireEvent.click(help);
+ expect(screen.getByRole("alert")).toHaveTextContent("Tell us a little about your message first");expect(story).toHaveFocus();expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(direct);expect(onApply).not.toHaveBeenCalled();
+ fireEvent.change(story,{target:{value:"With love, today and always."}});fireEvent.click(direct);expect(onApply).toHaveBeenCalledWith(expect.objectContaining({script:"With love, today and always."}));
 });

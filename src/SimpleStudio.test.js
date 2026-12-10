@@ -1,0 +1,26 @@
+import React from "react";
+import {render,screen,fireEvent} from "@testing-library/react";
+import App from "./App";
+beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();});
+afterEach(()=>sessionStorage.clear());
+function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
+test("the public creation flow exposes only two paths without the old character or gallery UI",()=>{
+ render(<App/>);expect(screen.getByRole("button",{name:/Start with your words/})).toBeVisible();expect(screen.getByRole("button",{name:/Let your photo speak/})).toBeVisible();
+ expect(screen.queryByText("The Quiet Collection")).not.toBeInTheDocument();expect(screen.queryByText("Character")).not.toBeInTheDocument();expect(screen.queryByText("Your video")).not.toBeInTheDocument();expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+});
+test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
+ const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("No payment was taken and no video was generated.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('.simple-review video')).toBe(null);
+});
+test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
+ render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
+});
+
+test("the final private-review button creates an order, polls it and shows actual emailed video",async()=>{
+ window.history.replaceState({},"","/#review="+"a".repeat(64));
+ fetch.mockImplementation(async url=>url.endsWith("/review-card")?{ok:true,json:async()=>({orderId:"review_example",accessToken:"order-capability"})}:{ok:true,json:async()=>({status:"completed",emailSent:true,videoUrl:"https://api.example.test/outputs/actual.mp4",cardUrl:"https://cards.example.test/card#private"})});
+ render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"approved@example.test"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Create and email my card"}));
+ await screen.findByText("Your finished card has been emailed.");expect(screen.getByLabelText("Your generated card video")).toHaveAttribute("src","https://api.example.test/outputs/actual.mp4");
+ expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.customText).toBe("A message chosen by the customer.");
+ expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");
+});

@@ -39,25 +39,16 @@ test("failed conversion leaves the existing text available for retry",async()=>{
  await waitFor(()=>expect(screen.getByRole("button",{name:"Speak your card message"})).toBeEnabled());expect(screen.getByLabelText("Message")).toHaveValue("Existing text.");expect(screen.getByText(/We could not convert/)).toBeInTheDocument();
 });
 
-test("dictated inside messages seed the script but preserve separately edited spoken words",async()=>{
- window.history.replaceState({},"","/card-studio");render(<App/>);
- fireEvent.click(screen.getByText("Classic video"));fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
- expect(screen.getByRole("button",{name:"Tell your story by voice"})).toBeVisible();
+test("dictation in the simple editor preserves a separately edited script",async()=>{
+ sessionStorage.clear();window.history.replaceState({},"","/");render(<App/>);
+ fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
+ fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Original message"}});
+ fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));
  fireEvent.click(screen.getByRole("button",{name:"Speak your card message"}));await screen.findByRole("button",{name:"Stop & add text"});fireEvent.click(screen.getByRole("button",{name:"Stop & add text"}));
- await waitFor(()=>expect(screen.getByLabelText("Message inside your card")).toHaveValue("엄마 사랑해요."));
- expect(screen.getByLabelText("Your message")).toHaveValue("엄마 사랑해요.");
+ await waitFor(()=>expect(screen.getByLabelText("Message inside your card")).toHaveValue("Original message\n엄마 사랑해요."));
+ expect(screen.getByLabelText("Your message")).toHaveValue("Original message\n엄마 사랑해요.");
  fireEvent.change(screen.getByLabelText("Your message"),{target:{value:"A separately edited script."}});
  fireEvent.click(screen.getByRole("button",{name:"Speak your card message"}));await screen.findByRole("button",{name:"Stop & add text"});fireEvent.click(screen.getByRole("button",{name:"Stop & add text"}));
- await waitFor(()=>expect(screen.getByLabelText("Message inside your card")).toHaveValue("엄마 사랑해요.\n엄마 사랑해요."));
- expect(screen.getByLabelText("Your message")).toHaveValue("A separately edited script.");
- window.history.replaceState({},"","/");
-});
-
-test("the final recipient preview shows the customer's actual message without a fabricated video",()=>{
- window.history.replaceState({},"","/card-studio");render(<App/>);fireEvent.click(screen.getByText("Classic video"));fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
- fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Continue",exact:true}));
- const summary=screen.getByText("Open your recipient preview");fireEvent.click(summary);summary.parentElement.open=true;
- fireEvent.click(screen.getByRole("button",{name:"Open your card",exact:true}));
- expect(screen.getByRole("region",{name:"Your personal message"})).toHaveTextContent("A message chosen by the customer.");expect(screen.queryByLabelText("Play your personal video")).not.toBeInTheDocument();
- window.history.replaceState({},"","/");
+ await waitFor(()=>expect(screen.getByLabelText("Message inside your card")).toHaveValue("Original message\n엄마 사랑해요.\n엄마 사랑해요."));
+ expect(screen.getByLabelText("Your message")).toHaveValue("A separately edited script.");sessionStorage.clear();
 });

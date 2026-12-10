@@ -1,0 +1,87 @@
+import React, {useEffect, useRef, useState} from "react";
+import PhoneHero from "./PhoneHero";
+import BrandLogo from "./BrandLogo";
+import CardConcierge from "./CardConcierge";
+import VoiceInput from "./VoiceInput";
+import {collection} from "./CollectionStudio";
+import "./App.css";
+import "./SimpleStudio.css";
+import "./PastelTheme.css";
+import "./WatercolorTheme.css";
+
+function readDraft(){try{return JSON.parse(sessionStorage.getItem("dmc:simple-draft")||"null")||{};}catch{return {};}}
+function reviewAccess(){try{const token=new URLSearchParams(window.location.hash.slice(1)).get("review");if(/^[a-f0-9]{64}$/.test(token||""))sessionStorage.setItem("dmc:review-token",token);return sessionStorage.getItem("dmc:review-token")||"";}catch{return "";}}
+export default function SimpleStudio({apiBase}){
+ const [saved]=useState(readDraft);
+ const [mode,setMode]=useState(["quick","photo"].includes(saved.mode)?saved.mode:"");
+ const [draft,setDraft]=useState(saved.draft||null);
+ const [editing,setEditing]=useState(false);
+ const [photo,setPhoto]=useState(null),[photoUrl,setPhotoUrl]=useState("");
+ const [consent,setConsent]=useState(false),[error,setError]=useState("");
+ const [sender,setSender]=useState(saved.sender||""),[recipient,setRecipient]=useState(saved.recipient||""),[email,setEmail]=useState(saved.email||"");
+ const [complete,setComplete]=useState(false);
+ const [reviewToken]=useState(reviewAccess),[submitting,setSubmitting]=useState(false),[order,setOrder]=useState(()=>{try{return JSON.parse(sessionStorage.getItem("dmc:active-card")||"null");}catch{return null;}}),[job,setJob]=useState(null),[pollRetry,setPollRetry]=useState(0);
+ const attempt=useRef((()=>{try{return JSON.parse(sessionStorage.getItem("dmc:generation-attempt")||"null");}catch{return null;}})());
+ useEffect(()=>{if(!order)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+"/orders/"+encodeURIComponent(order.orderId),{headers:{Authorization:"Bearer "+order.accessToken},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||"Could not check your card. Do not submit another order.");if(stopped)return;setJob(data);setError("");if(!["error","interrupted"].includes(data.status)&&!(data.status==="completed"&&data.emailSent))timer=setTimeout(poll,5000);}catch(e){if(!stopped)setError("We could not check delivery. Your order is saved; do not create another one. Use Check again below.");}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,order,pollRetry]);
+ useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
+ useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({mode,draft,sender,recipient,email}));}catch{}},[mode,draft,sender,recipient,email]);
+ function choose(next){setMode(next);setError("");setComplete(false);}
+ function apply(plan){setDraft({...plan});setEditing(false);setComplete(false);setError("");}
+ function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
+ function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);setComplete(false);}
+ function review(){
+  setError("");
+  if(!draft?.script?.trim()||!draft?.message?.trim())return setError("Add the words you’d like to send.");
+  if(mode==="photo"&&(!photo||!consent))return setError("Choose a portrait and confirm permission to use it.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setError("Enter the email address for delivery.");
+  setComplete(true);
+ }
+ async function createCard(){
+  if(submitting||order)return;setError("");setSubmitting(true);
+  try{
+   const body={mode,tone:draft.tone,musicEnabled:draft.musicEnabled,inputMode:"exact",customText:draft.script,finalMessage:draft.script,voiceMode:"manual",voiceStyle:draft.voiceStyle,photoConsent:consent,senderName:sender.trim(),recipientName:recipient.trim(),card:{id:"pink-poppy",version:1,title:draft.title||"Just for you",message:draft.message}};
+   const fingerprint=JSON.stringify({body,email})+(photo?photo.name+photo.size+photo.lastModified:"");
+   if(attempt.current?.fingerprint!==fingerprint){attempt.current={fingerprint,id:crypto.randomUUID()};sessionStorage.setItem("dmc:generation-attempt",JSON.stringify(attempt.current));}
+   const form=new FormData();form.append("email",email.trim());form.append("type",mode);form.append("messageData",JSON.stringify(body));form.append("requestId",attempt.current.id);if(mode==="photo"&&photo)form.append("photo",photo);
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),70000);let response;try{response=await fetch(apiBase+(reviewToken?"/review-card":"/create-checkout-session"),{method:"POST",headers:reviewToken?{Authorization:"Bearer "+reviewToken}:{},body:form,signal:controller.signal});}finally{clearTimeout(timeout);}
+   const data=await response.json();if(!response.ok)throw Error(data.error||"Could not start your card. Please retry the same request.");
+   if(reviewToken){if(!data.orderId||!data.accessToken)throw Error("Missing order reference. Please retry the same request.");const active={orderId:data.orderId,accessToken:data.accessToken};sessionStorage.setItem("dmc:active-card",JSON.stringify(active));sessionStorage.setItem("dmc:order:"+data.orderId,data.accessToken);setOrder(active);}
+   else{if(data.accessToken)sessionStorage.setItem("dmc:order:"+data.orderId,data.accessToken);const url=new URL(data.url);if(url.protocol!=="https:"||url.hostname!=="checkout.stripe.com")throw Error("Checkout returned an invalid address.");window.location.assign(url.href);}
+  }catch(e){setError(e.name==="AbortError"?"The request timed out. Retry the same request; do not make a second payment.":e.message);}finally{setSubmitting(false);}
+ }
+ return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)"}}>
+  <div className="simple-preview-note">{reviewToken?"PRIVATE REVIEW · Limited classic generation to the approved email · No payment":"CARD STUDIO · Public ordering is not open yet"}</div>
+  <header className="simple-header"><BrandLogo/><span>Something personal.</span><a href="#create-with-ai">Create a message <span aria-hidden="true">↗</span></a></header>
+  <main id="top" className="simple-main"><PhoneHero/>
+   <section id="create-with-ai" className="simple-create" aria-labelledby="simple-create-title">
+    <div className="simple-section-heading"><p>MAKE IT PERSONAL</p><h2 id="simple-create-title">One story. Two ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span>{mode&&<button type="button" className="simple-start-over" onClick={()=>{setMode("");setDraft(null);setPhoto(null);setConsent(false);setEditing(false);setComplete(false);setError("");setSender("");setRecipient("");setEmail("");if(!order||job?.status==="completed"||job?.needsHelp){setOrder(null);setJob(null);attempt.current=null;sessionStorage.removeItem("dmc:active-card");sessionStorage.removeItem("dmc:generation-attempt");}}}>Start a new message</button>}</div>
+    <div className="simple-paths" role="group" aria-label="Choose how to create">
+     <button type="button" className={mode==="quick"?"selected":""} aria-pressed={mode==="quick"} onClick={()=>choose("quick")}><span className="simple-path-number">01 / CLASSIC</span><svg viewBox="0 0 64 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="58" height="42" rx="5"/><path d="M16 16h32M16 24h22M16 32h28"/></svg><h3>Start with your words.</h3><p>Tell your story. We pair your message with a voice, subtitles, music, and a moving backdrop.</p><span className="simple-path-action">Create a message video <b aria-hidden="true">↗</b></span></button>
+     <button type="button" className={mode==="photo"?"selected":""} aria-pressed={mode==="photo"} onClick={()=>choose("photo")}><span className="simple-path-number">02 / TALKING PHOTO</span><svg viewBox="0 0 64 48" fill="none" aria-hidden="true"><rect x="12" y="3" width="36" height="42" rx="5"/><circle cx="30" cy="18" r="7"/><path d="M19 36c0-12 22-12 22 0M53 18c5 3 5 9 0 12M57 12c9 6 9 18 0 24"/></svg><h3>Let your photo speak.</h3><p>Add a portrait and your words. The person in your photo speaks, with subtitles and music.</p><span className="simple-path-action">Create a talking photo <b aria-hidden="true">↗</b></span></button>
+    </div>
+    {mode&&<div className="simple-making" id="create-card">
+     <div className="simple-mode-line"><span>{mode==="photo"?"TALKING PHOTO":"CLASSIC MESSAGE"}</span><p>Words → music & mood → final review</p></div>
+     {mode==="photo"&&<div className="simple-photo-upload">
+      {photoUrl&&<img src={photoUrl} alt="Your selected portrait"/>}
+      <div><label htmlFor="simple-photo" className="simple-upload-label">{photo?"Change your portrait":"Add your portrait"}</label><input id="simple-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>selectPhoto(e.target.files?.[0])}/><p>One person, facing the camera. JPG, PNG or WebP · Up to 10 MB.</p><label className="simple-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I have permission to use this photo and create an AI video of the person shown.</label></div>
+     </div>}
+     {(!draft||editing)&&<CardConcierge apiBase={apiBase} mode={mode} onApply={apply} simple initialPlan={editing?draft:null}/>}
+     {draft&&!editing&&<section className="simple-review" aria-labelledby="simple-review-title">
+      <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Make the final words your own.</p></div><button type="button" onClick={()=>setEditing(true)}>Refine with AI ↗</button></div>
+      <div className="simple-review-grid"><div>
+       <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.message} onChange={e=>update("message",e.target.value)}/></label>
+       <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
+       <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea rows={4} maxLength={1500} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
+       <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p>
+      </div><aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{collection[draft.tone]?.name||"Olive & Ivory"}</h3><p>{draft.musicReason}</p><label><input type="checkbox" checked={draft.musicEnabled} onChange={e=>update("musicEnabled",e.target.checked)}/> Include background music</label>{draft.musicEnabled&&<audio key={draft.tone} controls preload="none" src={"/collection/"+(collection[draft.tone]?draft.tone:"warm")+".mp3"} aria-label="Your background music"/>}<p>Subtitles included · AI voice</p><p>{draft.visualReason}</p></aside></div>
+      <div className="simple-delivery"><label className="field">From<input maxLength={100} value={sender} onChange={e=>setSender(e.target.value)} placeholder="Your name"/></label><label className="field">To<input maxLength={100} value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="Their name"/></label><label className="field">Delivery email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label></div>
+      <div className="simple-review-bottom"><p>A private link, ready to share.<br/><small>Review your words and delivery email before creating your card.</small></p><button type="button" className="primary-button" onClick={review}>Review my message <span aria-hidden="true">↗</span></button></div>
+      {complete&&<div className="simple-confirmation" role="status" aria-label="Message preview"><strong>Your message preview is ready.</strong><p>{recipient?"For "+recipient:"For someone special"}{sender?" · From "+sender:""}</p><blockquote>{draft.message}</blockquote><p>{mode==="photo"?"Talking photo":"Classic message"} · {draft.musicEnabled?"With music":"Voice only"} · Subtitles</p><p>Delivery email: {email}. No payment was taken and no video was generated.</p><button type="button" className="primary-button" disabled={submitting||!!order} onClick={createCard}>{submitting?"Starting your card…":order?"Your card is being prepared":reviewToken?"Create and email my card":"Continue to secure payment"}</button></div>}
+     </section>}
+     {error&&<p className="simple-error" role="alert">{error}</p>}
+    </div>}
+    {order&&<section className="simple-confirmation simple-review" aria-label="Card generation status"><h2>{job?.status==="completed"?"Your card is ready.":job?.needsHelp?"Your card needs our attention.":"Your words are coming to life."}</h2><p>Order reference: {order.orderId.slice(-8)}</p><p>{job?.emailSent?"Your finished card has been emailed.":job?.status==="completed"?"Your video is ready. Email delivery is pending; do not generate it again.":"Preparing your voice, music, video and subtitles. You can return to this tab to check progress."}</p>{job?.videoUrl&&<video controls playsInline preload="metadata" src={new URL(job.videoUrl,apiBase.startsWith("http")?apiBase:window.location.origin).href} aria-label="Your generated card video" style={{width:"100%",maxHeight:"65vh"}}/>}{job?.cardUrl&&<a className="primary-button" href={job.cardUrl} target="_blank" rel="noreferrer">Open your finished card ↗</a>}{error&&<button type="button" className="text-button" onClick={()=>setPollRetry(v=>v+1)}>Check again</button>}</section>}
+   </section>
+  </main><footer className="simple-footer"><BrandLogo/><p>Your words. A little closer.</p></footer>
+ </div>;
+}
