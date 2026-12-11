@@ -18,6 +18,8 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
  const [applied,setApplied]=useState(false);
  const [liveActive,setLiveActive]=useState(false);
  const request=useRef(null);
+ const voiceDraft=useRef(false);
+ useEffect(()=>{if(simple&&voiceDraft.current&&!liveActive&&plan?.stage==="draft"){voiceDraft.current=false;onApply(plan);}},[simple,liveActive,plan,onApply]);
  const storyField=useRef(null);
  function requireStory(){
   if(story.trim())return true;
@@ -37,6 +39,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
    if(!response.ok||!result.ok)throw Error(result.error||"We could not prepare a draft. Please try again.");
    const p=result.plan;
    if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")throw Error("The recommendation was incomplete. Please try again.");
+   if(simple&&p.stage==="draft"){onApply({...p,originalStory:plan?.originalStory||initialPlan?.originalStory||story,...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{})});return;}
    setPlan({...p,originalStory:plan?.originalStory||initialPlan?.originalStory||story,...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{})});
    setHistory([...history,{role:"user",content:story},{role:"assistant",content:historyPlan(p)}].slice(-12));
   }catch(e){if(request.current===controller)setError(e.name==="AbortError"?"The assistant took too long. Your story is saved here; please try again.":e.message);}
@@ -46,7 +49,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
   <div className="concierge-intro"><p className="eyebrow">A LITTLE HELP. A LOT OF HEART.</p><h2 id="concierge-title">Tell us the story.<br/><em>We’ll help you shape the gift.</em></h2><p>Start with a memory, a celebration, or something you find hard to say. Your AI card assistant helps with the words, music, and feeling.</p></div>
   <div className="concierge-workspace">
    <form onSubmit={ask}>
-    <LiveConsultation disabled={busy} apiBase={apiBase} context={{story,originalStory:plan?.originalStory||"",music,visual,mode,brief:plan?.brief,history}} onActiveChange={setLiveActive} onPlan={result=>{const p=result.plan;if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")return;setPlan({...p,originalStory:result.originalStory,musicPreference:music,visualPreference:visual});setHistory(result.history);setStory(result.transcript);setApplied(false);setError("");}}/>
+    <LiveConsultation disabled={busy} apiBase={apiBase} context={{story,originalStory:plan?.originalStory||"",music,visual,mode,brief:plan?.brief,history}} onActiveChange={setLiveActive} onPlan={result=>{const p=result.plan;if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")return;voiceDraft.current=true;setPlan({...p,originalStory:result.originalStory,musicPreference:music,visualPreference:visual});setHistory(result.history);setStory(result.transcript);setApplied(false);setError("");}}/>
     <label className="field">{plan?.stage==="clarify"?"Tell us a little more":plan?"Tell us what you’d like to change":"Who is it for, and what would you like them to feel?"}<textarea ref={storyField} maxLength={2000} rows={4} value={story} disabled={busy||liveActive} aria-invalid={!!error&&!story.trim()} onChange={e=>{setStory(e.target.value);if(error)setError("");}} placeholder="It’s my mom’s birthday. I live far away and want her to know how grateful I am…"/></label>
     {!liveActive&&<VoiceInput apiBase={apiBase} value={story} onChange={setStory} label="Tell your story to the card assistant"/>}
     <label className="field">Music you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={music} disabled={busy||liveActive} onChange={e=>setMusic(e.target.value)} placeholder="Gentle and hopeful, with a little piano feeling…"/></label>
