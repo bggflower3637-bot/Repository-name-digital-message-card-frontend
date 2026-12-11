@@ -7,12 +7,14 @@ import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
 
-export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null}) {
- const [story,setStory]=useState("");
- const [music,setMusic]=useState(initialPlan?.musicPreference||"");
- const [visual,setVisual]=useState(initialPlan?.visualPreference||"");
- const [history,setHistory]=useState(()=>initialPlan?[{role:"user",content:initialPlan.originalStory||initialPlan.message},{role:"assistant",content:historyPlan(initialPlan)}]:[]);
- const [plan,setPlan]=useState(initialPlan);
+export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange}) {
+ const [story,setStory]=useState(initialState?.story||"");
+ const [music,setMusic]=useState(initialState?.music??initialPlan?.musicPreference??"");
+ const [visual,setVisual]=useState(initialState?.visual??initialPlan?.visualPreference??"");
+ const [history,setHistory]=useState(()=>initialState?.history||(initialPlan?[{role:"user",content:initialPlan.originalStory||initialPlan.message},{role:"assistant",content:historyPlan(initialPlan)}]:[]));
+ const [plan,setPlan]=useState(initialPlan||initialState?.plan||null);
+ const stateCallback=useRef(onStateChange);stateCallback.current=onStateChange;
+ useEffect(()=>{stateCallback.current?.({story,music,visual,history,plan});},[story,music,visual,history,plan]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [applied,setApplied]=useState(false);

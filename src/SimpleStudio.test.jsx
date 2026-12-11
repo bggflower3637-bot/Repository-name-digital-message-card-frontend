@@ -1,7 +1,7 @@
 import React from "react";
 import {render,screen,fireEvent} from "@testing-library/react";
 import App from "./App";
-beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
+beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();window.scrollTo=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
 afterEach(()=>sessionStorage.clear());
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
@@ -9,10 +9,10 @@ test("creation navigation smoothly brings the newly available step into focus",(
  render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with a little AI help/}));
  expect(document.activeElement).toBe(document.getElementById("create-with-ai"));
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- expect(screen.getByRole("region",{name:"Create your message video"})).toHaveFocus();
+ expect(document.getElementById("create-with-ai")).toHaveFocus();
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
- fireEvent.click(screen.getByRole("button",{name:"Change card type"}));fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
- expect(screen.getByRole("region",{name:"Create your talking photo"})).toHaveFocus();
+ fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
+ expect(document.getElementById("create-with-ai")).toHaveFocus();
  expect(screen.getByLabelText("Add your portrait")).toBeVisible();expect(fetch).not.toHaveBeenCalled();
 });
 test("voice review access survives navigation from the hero into the editor",()=>{
@@ -26,6 +26,27 @@ test("the public creation flow exposes only two paths without the old character 
  expect(screen.queryByText("The Quiet Collection")).not.toBeInTheDocument();expect(screen.queryByText("Character")).not.toBeInTheDocument();expect(screen.queryByText("Your video")).not.toBeInTheDocument();expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
+test("previous steps preserve consultation preferences, edited message and delivery details",()=>{
+ render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
+ fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"My original health wish"}});
+ fireEvent.change(screen.getByLabelText(/Music you have in mind/),{target:{value:"Soft piano"}});
+ fireEvent.change(screen.getByLabelText(/Background you have in mind/),{target:{value:"Pastel flowers"}});
+ fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
+ expect(screen.getByRole("textbox",{name:/Who is it for/})).toHaveValue("My original health wish");expect(screen.getByLabelText(/Music you have in mind/)).toHaveValue("Soft piano");expect(screen.getByLabelText(/Background you have in mind/)).toHaveValue("Pastel flowers");
+ fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My edited message"}});fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});
+ fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toHaveValue("My original health wish");
+ fireEvent.click(screen.getByRole("button",{name:/Continue to message review/}));expect(screen.getByLabelText("Message inside your card")).toHaveValue("My edited message");expect(screen.getByLabelText("Delivery email")).toHaveValue("review@example.test");
+ fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByLabelText("Message inside your card")).toHaveValue("My edited message");expect(fetch).not.toHaveBeenCalled();
+});
+
+test("a selected photo and its consent remain when returning from card selection",()=>{
+ URL.createObjectURL=jest.fn(()=>"blob:portrait");URL.revokeObjectURL=jest.fn();
+ render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
+ fireEvent.change(screen.getByLabelText("Add your portrait"),{target:{files:[new File(["portrait"],"portrait.jpg",{type:"image/jpeg"})]}});fireEvent.click(screen.getByRole("checkbox",{name:/I have permission/}));
+ fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
+ expect(screen.getByAltText("Your selected portrait")).toHaveAttribute("src","blob:portrait");expect(screen.getByRole("checkbox",{name:/I have permission/})).toBeChecked();expect(screen.getByLabelText("Change your portrait")).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+});
+
 test("a finished consultation opens only message review and can return to refinement",async()=>{
  fetch.mockResolvedValue({ok:true,json:async()=>({ok:true,plan:{stage:"draft",title:"For you",message:"Wishing you good health.",script:"Wishing you good health.",tone:"warm",voiceStyle:"female_soft",musicEnabled:true,musicReason:"Gentle piano.",visualReason:"Soft flowers."}})});
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
@@ -33,7 +54,7 @@ test("a finished consultation opens only message review and can return to refine
  expect(await screen.findByLabelText("Message inside your card")).toHaveValue("Wishing you good health.");
  expect(screen.queryByRole("textbox",{name:/Who is it for/})).not.toBeInTheDocument();expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
  expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Review your message");
- fireEvent.click(screen.getByRole("button",{name:/Back to consultation/}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toBeVisible();
+ fireEvent.click(screen.getByRole("button",{name:"← 이전 단계"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toBeVisible();
  expect(screen.queryByLabelText("Message inside your card")).not.toBeInTheDocument();expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Tell your story");
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
