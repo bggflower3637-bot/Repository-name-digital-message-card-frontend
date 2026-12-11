@@ -89,3 +89,28 @@ test("the final private-review button creates an order, polls it and shows actua
  expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");
 });
 
+
+test("restored requests can go back, resume and start a separate draft without losing their capability",async()=>{
+ const active={orderId:'dd_11111111-2222-4333-8444-555555555555',accessToken:'a'.repeat(64)};
+ sessionStorage.setItem('dmc:doordash-active',JSON.stringify(active));
+ fetch.mockResolvedValue({ok:true,json:async()=>({status:'awaiting_review',intakeStatus:'pending',card:{title:'Saved greeting',message:'Submitted words'}})});
+ const first=render(<App/>);await screen.findByText('Your request is saved.');
+ expect(screen.getByRole('button',{name:'Back'})).toBeEnabled();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));
+ expect(screen.getByRole('region',{name:'Submitted request'})).toHaveTextContent('Submitted words');
+ expect(document.querySelector('[aria-current="step"]')).toHaveTextContent('Review your message');
+ expect(screen.queryByRole('region',{name:'Card generation status'})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:/Return to preview & send/}));
+ expect(screen.getByRole('region',{name:'Card generation status'})).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));fireEvent.click(screen.getByRole('button',{name:'Back'}));
+ expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));
+ expect(screen.getByRole('textbox',{name:/Who is it for/})).toHaveValue('');
+ expect(sessionStorage.getItem('dmc:doordash-active')).toBe(null);
+ expect(JSON.parse(sessionStorage.getItem('dmc:doordash-active:previous'))).toEqual(active);
+ first.unmount();render(<App/>);
+ fireEvent.click(screen.getByRole('button',{name:/Return to saved request/}));
+ await screen.findByText('Your request is saved.');
+ expect(JSON.parse(sessionStorage.getItem('dmc:doordash-active'))).toEqual(active);
+ expect(fetch.mock.calls.every(([,options])=>!options.method)).toBe(true);
+});
