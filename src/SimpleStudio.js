@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from "react";
 import PhoneHero from "./PhoneHero";
 import BrandLogo from "./BrandLogo";
 import CardConcierge from "./CardConcierge";
+import MediaChoices, {backgroundFor, backgrounds} from "./MediaChoices";
 import VoiceInput from "./VoiceInput";
 import {collection} from "./CollectionStudio";
 import "./App.css";
@@ -26,7 +27,7 @@ export default function SimpleStudio({apiBase}){
  useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
  useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({mode,draft,sender,recipient,email}));}catch{}},[mode,draft,sender,recipient,email]);
  function choose(next){setMode(next);setError("");setComplete(false);}
- function apply(plan){setDraft({...plan});setEditing(false);setComplete(false);setError("");}
+ function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setComplete(false);setError("");}
  function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
  function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);setComplete(false);}
  function review(){
@@ -39,7 +40,7 @@ export default function SimpleStudio({apiBase}){
  async function createCard(){
   if(submitting||order)return;setError("");setSubmitting(true);
   try{
-   const body={mode,tone:draft.tone,musicEnabled:draft.musicEnabled,inputMode:"exact",customText:draft.script,finalMessage:draft.script,voiceMode:"manual",voiceStyle:draft.voiceStyle,photoConsent:consent,senderName:sender.trim(),recipientName:recipient.trim(),card:{id:"pink-poppy",version:1,title:draft.title||"Just for you",message:draft.message}};
+   const body={mode,tone:draft.tone,backgroundId:backgroundFor(draft),...(draft.musicPreference?{musicPreference:draft.musicPreference}:{}),...(draft.visualPreference?{visualPreference:draft.visualPreference}:{}),musicEnabled:draft.musicEnabled,inputMode:"exact",customText:draft.script,finalMessage:draft.script,voiceMode:"manual",voiceStyle:draft.voiceStyle,photoConsent:consent,senderName:sender.trim(),recipientName:recipient.trim(),card:{id:"pink-poppy",version:1,title:draft.title||"Just for you",message:draft.message}};
    const fingerprint=JSON.stringify({body,email})+(photo?photo.name+photo.size+photo.lastModified:"");
    if(attempt.current?.fingerprint!==fingerprint){attempt.current={fingerprint,id:crypto.randomUUID()};sessionStorage.setItem("dmc:generation-attempt",JSON.stringify(attempt.current));}
    const form=new FormData();form.append("email",email.trim());form.append("type",mode);form.append("messageData",JSON.stringify(body));form.append("requestId",attempt.current.id);if(mode==="photo"&&photo)form.append("photo",photo);
@@ -50,7 +51,7 @@ export default function SimpleStudio({apiBase}){
   }catch(e){setError(e.name==="AbortError"?"The request timed out. Retry the same request; do not make a second payment.":e.message);}finally{setSubmitting(false);}
  }
  return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)"}}>
-  <div className="simple-preview-note">{reviewToken?"PRIVATE REVIEW · Limited classic generation to the approved email · No payment":"CARD STUDIO · Public ordering is not open yet"}</div>
+  <div className="simple-preview-note">{reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Public ordering is not open yet"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><a href="#create-with-ai">Create a message <span aria-hidden="true">↗</span></a></header>
   <main id="top" className="simple-main"><PhoneHero/>
    <section id="create-with-ai" className="simple-create" aria-labelledby="simple-create-title">
@@ -73,10 +74,10 @@ export default function SimpleStudio({apiBase}){
        <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
        <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea rows={4} maxLength={1500} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
        <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p>
-      </div><aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{collection[draft.tone]?.name||"Olive & Ivory"}</h3><p>{draft.musicReason}</p><label><input type="checkbox" checked={draft.musicEnabled} onChange={e=>update("musicEnabled",e.target.checked)}/> Include background music</label>{draft.musicEnabled&&<audio key={draft.tone} controls preload="none" src={"/collection/"+(collection[draft.tone]?draft.tone:"warm")+".mp3"} aria-label="Your background music"/>}<p>Subtitles included · AI voice</p><p>{draft.visualReason}</p></aside></div>
+      </div><aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{collection[draft.tone]?.name||"Olive & Ivory"}</h3><p>{draft.musicReason}</p><MediaChoices plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><p>Subtitles included · AI voice</p><p>{draft.visualReason}</p></aside></div>
       <div className="simple-delivery"><label className="field">From<input maxLength={100} value={sender} onChange={e=>setSender(e.target.value)} placeholder="Your name"/></label><label className="field">To<input maxLength={100} value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="Their name"/></label><label className="field">Delivery email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label></div>
       <div className="simple-review-bottom"><p>A private link, ready to share.<br/><small>Review your words and delivery email before creating your card.</small></p><button type="button" className="primary-button" onClick={review}>Review my message <span aria-hidden="true">↗</span></button></div>
-      {complete&&<div className="simple-confirmation" role="status" aria-label="Message preview"><strong>Your message preview is ready.</strong><p>{recipient?"For "+recipient:"For someone special"}{sender?" · From "+sender:""}</p><blockquote>{draft.message}</blockquote><p>{mode==="photo"?"Talking photo":"Classic message"} · {draft.musicEnabled?"With music":"Voice only"} · Subtitles</p><p>Delivery email: {email}. {order?"Your creation request has been saved.":"Your video will be created after the next step."}</p><button type="button" className="primary-button" disabled={submitting||!!order} onClick={createCard}>{submitting?"Starting your card…":order?"Your card is being prepared":reviewToken?"Create and email my card":"Continue to secure payment"}</button></div>}
+      {complete&&<div className="simple-confirmation" role="status" aria-label="Message preview"><strong>Your message preview is ready.</strong><p>{recipient?"For "+recipient:"For someone special"}{sender?" · From "+sender:""}</p><blockquote>{draft.message}</blockquote><p>{mode==="photo"?"Talking photo":"Classic message"} · {draft.musicEnabled?"With music":"Voice only"} · Subtitles</p><p>Music: {draft.musicEnabled?collection[draft.tone]?.name:"No background music"} · Background: {backgrounds[backgroundFor(draft)].name}</p><p>Delivery email: {email}. {order?"Your creation request has been saved.":"Your video will be created after the next step."}</p><button type="button" className="primary-button" disabled={submitting||!!order} onClick={createCard}>{submitting?"Starting your card…":order?"Your card is being prepared":reviewToken?"Create and email my card":"Continue to secure payment"}</button></div>}
      </section>}
      {error&&<p className="simple-error" role="alert">{error}</p>}
     </div>}

@@ -46,3 +46,9 @@ test("empty-story buttons explain the next step and focus the story without call
  fireEvent.click(direct);expect(onApply).not.toHaveBeenCalled();
  fireEvent.change(story,{target:{value:"With love, today and always."}});fireEvent.click(direct);expect(onApply).toHaveBeenCalledWith(expect.objectContaining({script:"With love, today and always."}));
 });
+
+test("music and background are chosen independently and request details survive applying",async()=>{
+ const onApply=jest.fn();render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={onApply}/>);
+ fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A birthday greeting"}});fireEvent.change(screen.getByRole("textbox",{name:/Music you have/}),{target:{value:"Gentle and warm"}});fireEvent.change(screen.getByRole("textbox",{name:/Background you have/}),{target:{value:"An ocean sunset"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));await screen.findByRole("button",{name:"Use this draft in my card"});
+ expect(JSON.parse(fetch.mock.calls[0][1].body).visual).toBe("An ocean sunset");fireEvent.change(screen.getByLabelText("Choose background music"),{target:{value:"playful"}});fireEvent.change(screen.getByLabelText("Choose background video"),{target:{value:"butterflies"}});expect(screen.getByLabelText("Selected background video")).toHaveAttribute("src","/backgrounds/butterflies.mp4");fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));expect(onApply).toHaveBeenCalledWith(expect.objectContaining({tone:"playful",backgroundId:"butterflies",musicPreference:"Gentle and warm",visualPreference:"An ocean sunset"}));
+});
