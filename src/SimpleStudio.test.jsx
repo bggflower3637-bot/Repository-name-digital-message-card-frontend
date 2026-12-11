@@ -3,6 +3,7 @@ import {render,screen,fireEvent} from "@testing-library/react";
 import App from "./App";
 beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();window.scrollTo=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
 afterEach(()=>sessionStorage.clear());
+function doorDashDetails(){if(screen.queryByLabelText("DoorDash order reference")){fireEvent.change(screen.getByLabelText("DoorDash order reference"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your DoorDash order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
 test("creation navigation smoothly brings the newly available step into focus",()=>{
@@ -45,7 +46,7 @@ test("previous steps preserve consultation preferences, edited message and deliv
  fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:"Edit"}));fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My edited message"}});fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});
  fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toHaveValue("My original health wish");
  fireEvent.click(screen.getByRole("button",{name:/Continue to message review/}));expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(screen.getByLabelText("Delivery email")).toHaveValue("review@example.test");
- fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(fetch).not.toHaveBeenCalled();
+ doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(fetch).not.toHaveBeenCalled();
 });
 
 test("a selected photo and its consent remain when returning from card selection",()=>{
@@ -67,17 +68,17 @@ test("a finished consultation opens only message review and can return to refine
  expect(screen.queryByLabelText("Message inside your card")).not.toBeInTheDocument();expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Tell your story");
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
- const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
- expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Your video will be created after the next step.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
+ const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts only after the store confirms your DoorDash order.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
 });
 test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
- render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
+ render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
 });
 
 test("the final private-review button creates an order, polls it and shows actual emailed video",async()=>{
  window.history.replaceState({},"","/#review="+"a".repeat(64));
  fetch.mockImplementation(async url=>url.endsWith("/review-card")?{ok:true,json:async()=>({orderId:"review_example",accessToken:"order-capability"})}:{ok:true,json:async()=>({status:"completed",emailSent:true,videoUrl:"https://api.example.test/outputs/actual.mp4",cardUrl:"https://cards.example.test/card#private"})});
- render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"approved@example.test"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Create and email my card"}));
+ render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"approved@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Create and email my card"}));
  await screen.findByText("Your finished card has been emailed.");expect(screen.getByLabelText("Your generated card video")).toHaveAttribute("src","https://api.example.test/outputs/actual.mp4");
  expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.backgroundId).toBe("blossoms");expect(data.customText).toBe("A message chosen by the customer.");
  expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");
