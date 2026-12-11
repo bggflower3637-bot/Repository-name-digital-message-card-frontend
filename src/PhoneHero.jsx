@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import "./PhoneHero.css";
 
-export default function PhoneHero() {
+export default function PhoneHero({onCreate} = {}) {
   const [stage, setStage] = useState(0);
   const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const video = useRef(null);
@@ -33,7 +33,7 @@ export default function PhoneHero() {
         <div><span aria-hidden="true">03</span><p><strong>Set the feeling</strong>Choose a voice, an atmosphere, and gentle background music.</p></div>
       </div>
       <div className="hero-music-preview"><label htmlFor="hero-music">A little music changes the feeling</label><audio id="hero-music" controls preload="none" src="/collection/warm.mp3" aria-label="Gentle background music sample"/></div>
-      <div className="phone-hero-actions"><a className="primary-button" href="#create-with-ai">Create with a little AI help <span aria-hidden="true">↗</span></a><a className="phone-sample-link" href="/sample-card">Open a sample card</a></div>
+      <div className="phone-hero-actions"><a className="primary-button" href="#create-with-ai" onClick={onCreate}>Create with a little AI help <span aria-hidden="true">↗</span></a><a className="phone-sample-link" href="/sample-card">Open a sample card</a></div>
       <p className="photo-story-delivery">Made by you. Opened on their phone. Shared with one link.</p>
     </div>
     <div className="phone-demo">
