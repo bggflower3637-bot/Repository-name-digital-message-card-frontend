@@ -12,7 +12,7 @@ function RequestDetails({item,apiBase,accessKey,onChanged}){
  return <section className="simple-review" aria-label="접수 상세">
   <h2>{item.orderReference}</h2><p>{item.customerName} · {item.mode==="photo"?"말하는 사진":"일반 메시지"} · {item.intakeStatus}</p>
   {item.duplicateReference&&<p role="alert">같은 주문번호의 다른 접수가 있습니다. 중복 제작하지 않도록 확인해 주세요.</p>}
-  <p>보내는 분: {item.senderName} / 받는 분: {item.recipientName}</p><p>전달 이메일: {item.email}</p>
+  <p>보내는 분: {item.senderName} / 받는 분: {item.recipientName}</p><p>전달 이메일: {item.email}</p>{item.contactPhone&&<p>연락용 전화번호: {item.contactPhone} · 문자 발송 없음</p>}
   <h3>사연</h3><p style={{whiteSpace:"pre-wrap"}}>{item.story||"별도 사연 없음"}</p>
   <h3>카드 안쪽 문구</h3><blockquote style={{whiteSpace:"pre-wrap"}}>{item.card?.message}</blockquote><h3>영상에서 읽을 문구</h3><p style={{whiteSpace:"pre-wrap"}}>{item.script}</p>
   <p>표지: {item.card?.id} · 제목: {item.card?.title}</p><p>음악: {item.musicEnabled?item.tone:"없음"} · 배경: {item.backgroundId} · 목소리: {item.voiceStyle}</p>
