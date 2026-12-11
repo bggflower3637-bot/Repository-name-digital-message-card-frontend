@@ -3,7 +3,7 @@ import {render,screen,fireEvent} from "@testing-library/react";
 import App from "./App";
 beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();window.scrollTo=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
 afterEach(()=>sessionStorage.clear());
-function doorDashDetails(){if(screen.queryByLabelText("DoorDash order reference")){fireEvent.change(screen.getByLabelText("DoorDash order reference"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your DoorDash order"),{target:{value:"Test customer"}});}}
+function doorDashDetails(){if(screen.queryByLabelText("Order reference")){fireEvent.change(screen.getByLabelText("Order reference"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
 test("creation navigation smoothly brings the newly available step into focus",()=>{
@@ -69,7 +69,7 @@ test("a finished consultation opens only message review and can return to refine
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
  const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
- expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts only after the store confirms your DoorDash order.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts only after the store confirms your order.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
 });
 test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
