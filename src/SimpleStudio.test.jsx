@@ -9,6 +9,9 @@ function words(){fireEvent.click(screen.getByRole("button",{name:/Start with you
 test("creation navigation smoothly brings the newly available step into focus",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with a little AI help/}));
  expect(document.activeElement).toBe(document.getElementById("create-with-ai"));
+ expect(screen.getByRole("heading",{name:"Let’s make something personal."})).toBeVisible();
+ expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole("button",{name:"Continue without voice"}));
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  expect(document.getElementById("create-with-ai")).toHaveFocus();
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
