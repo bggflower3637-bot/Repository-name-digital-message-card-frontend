@@ -1,5 +1,5 @@
 /* One pigment family per card path; ivory paper, gold and yellow actions are shared. */
-.simple-app .simple-step-back{max-width:1000px;margin:0 auto 20px;display:flex;justify-content:flex-start}.simple-app .simple-step-back>button{min-height:44px;padding:10px 18px;border:1px solid var(--card-line);border-radius:999px;background:var(--card-paper);font-weight:600}.simple-app .simple-resume-review{margin-top:20px}
+.simple-app .simple-step-back{max-width:1000px;margin:0 auto 20px;display:flex;justify-content:flex-start}.simple-app .simple-step-back>button{width:44px;height:44px;min-height:44px;padding:12px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;color:var(--card-ink);box-shadow:none}.simple-app .simple-resume-review{margin-top:20px}
 .simple-app .simple-create,
 .simple-app .simple-paths>button:first-child{
  --card-ink:#71364f;--card-muted:#835967;--card-accent:#b64f76;
@@ -39,3 +39,5 @@
  .simple-app .simple-create :is(input,textarea,select):hover{background:var(--card-paper);border-color:var(--card-accent)}
  .simple-app .simple-create :is(.primary-button,.voice-input-button:not(.recording),.live-consultation-button:not([aria-pressed=true])):hover:not(:disabled){background:linear-gradient(110deg,#ffda68,#efc24a);color:#553b13;border-color:#bc9232;box-shadow:0 7px 18px #bd943a2b}
 }
+
+.simple-app .simple-create .simple-step-back>button:hover:not(:disabled){background:var(--card-wash);box-shadow:none}
