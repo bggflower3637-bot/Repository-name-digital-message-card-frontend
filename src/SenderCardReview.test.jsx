@@ -22,3 +22,13 @@ test("a rejected send remains visible as an error, never as successful delivery"
  global.fetch=vi.fn().mockResolvedValue({ok:false,json:async()=>({error:"This card changed."})});render(<SenderCardReview apiBase="https://api.example.test" order={order} status={status} onRefresh={vi.fn()}/>);
  fireEvent.click(screen.getByRole("checkbox"));fireEvent.click(screen.getByRole("button",{name:"Confirm & send card"}));expect(await screen.findByRole("alert")).toHaveTextContent("This card changed.");expect(screen.queryByText("Your approved card has been emailed.")).not.toBeInTheDocument();
 });
+
+test('editing the finished version survives remount but send confirmation does not',()=>{
+ sessionStorage.clear();const first=render(<SenderCardReview apiBase="https://api.example.test" order={order} status={status} onRefresh={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Edit this card'}));fireEvent.change(screen.getByLabelText('Spoken message and subtitles'),{target:{value:'Preserved revision'}});
+ first.unmount();const second=render(<SenderCardReview apiBase="https://api.example.test" order={order} status={status} onRefresh={vi.fn()}/>);
+ expect(screen.getByLabelText('Spoken message and subtitles')).toHaveValue('Preserved revision');
+ fireEvent.click(screen.getByRole('button',{name:'Cancel editing'}));fireEvent.click(screen.getByRole('checkbox'));second.unmount();
+ render(<SenderCardReview apiBase="https://api.example.test" order={order} status={status} onRefresh={vi.fn()}/>);
+ expect(screen.getByRole('checkbox')).not.toBeChecked();expect(screen.getByRole('button',{name:'Confirm & send card'})).toBeDisabled();sessionStorage.clear();
+});
