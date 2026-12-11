@@ -69,7 +69,12 @@ test("a finished consultation opens only message review and can return to refine
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
  const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
- expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts only after the store confirms your order.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveFocus();expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts only after the store confirms your order.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
+});
+
+test("review brings a validation error into focus rather than silently staying in place",()=>{
+ render(<App/>);words();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
+ expect(screen.getByRole("alert")).toHaveTextContent("Enter the email address for delivery.");expect(screen.getByRole("alert")).toHaveFocus();expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(fetch).not.toHaveBeenCalled();
 });
 test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
