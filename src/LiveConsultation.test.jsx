@@ -38,3 +38,11 @@ test("a voice recommendation is displayed for review and stopping releases media
  const {act}=await import("@testing-library/react");act(()=>{socket.onopen();socket.onmessage({data:JSON.stringify({type:"ready"})});socket.onmessage({data:JSON.stringify({type:"plan",plan:{title:"For Mom"}})});});
  expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({type:"plan"}));fireEvent.click(screen.getByRole("button",{name:"End voice conversation"}));expect(stop).toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(socket.close).toHaveBeenCalled();expect(onActiveChange).toHaveBeenLastCalledWith(false);vi.unstubAllGlobals();
 });
+
+test('guided entry starts imperatively and card choice keeps the same microphone session',async()=>{
+ const {stop}=setupAudio(),ref=React.createRef();let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})});
+ const {act}=await import('@testing-library/react');const view=render(<LiveConsultation ref={ref} guided apiBase="https://api.example.test" context={{entryGuide:true,mode:'quick',modeSelected:false}} onActiveChange={vi.fn()}/>);
+ expect(fetch).not.toHaveBeenCalled();act(()=>{ref.current.start({modeSelected:false});});await waitFor(()=>expect(socket).toBeDefined());
+ view.rerender(<LiveConsultation ref={ref} guided apiBase="https://api.example.test" context={{entryGuide:true,mode:'photo',modeSelected:true}} onActiveChange={vi.fn()}/>);
+ act(()=>{socket.onopen();socket.onmessage({data:JSON.stringify({type:'ready'})});});expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'card_mode',mode:'photo'}));expect(stop).not.toHaveBeenCalled();expect(fetch).toHaveBeenCalledTimes(1);
+});
