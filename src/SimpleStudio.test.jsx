@@ -19,7 +19,7 @@ test("voice review access survives navigation from the hero into the editor",()=
  const token="a".repeat(64);window.history.replaceState({},"","/#voice_review="+token);render(<App/>);
  expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
  window.history.replaceState({},"","/#create-with-ai");fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
+ fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
 });
 test("the public creation flow exposes only two paths without the old character or gallery UI",()=>{
  render(<App/>);expect(screen.getByRole("button",{name:/Start with your words/})).toBeVisible();expect(screen.getByRole("button",{name:/Let your photo speak/})).toBeVisible();

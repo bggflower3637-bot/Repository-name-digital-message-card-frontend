@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import "./VoiceInput.css";
 let microphoneOwner=null;
 
-export default function VoiceInput({apiBase,value,onChange,label="Speak instead of typing",onStart}) {
+export default function VoiceInput({apiBase,value,onChange,label="Speak instead of typing",onStart,compact=false}) {
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState("");
  const current=useRef({value,onChange,onStart});current.current={value,onChange,onStart};
  const session=useRef(null),mounted=useRef(false);
@@ -46,5 +46,6 @@ export default function VoiceInput({apiBase,value,onChange,label="Speak instead 
    s.timer=setTimeout(()=>{if(s.recorder.state==="recording")s.recorder.stop();},60000);
   } catch(error){s.stream?.getTracks().forEach(t=>t.stop());if(microphoneOwner===s)microphoneOwner=null;if(mounted.current&&!s.cancelled){setPhase("idle");setMessage(error.name==="NotAllowedError"?"Microphone access was denied. Allow it in your browser settings, then try again.":"Could not start recording. Check your microphone and try again.");}}
  };
- return <div className="voice-input"><button className={phase==="recording"?"voice-input-button recording":"voice-input-button"} type="button" onClick={phase==="recording"?stop:start} disabled={["requesting","transcribing"].includes(phase)} aria-pressed={phase==="recording"}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>{phase==="recording"?"Stop & add text":phase==="transcribing"?"Converting recording…":phase==="requesting"?"Waiting for microphone…":label}</button><p className="voice-input-hint">Speak in your preferred language. Your recording is sent for speech-to-text conversion; review the words before continuing.</p><p className="voice-input-status" role="status" aria-live="polite">{message}</p></div>;
+ const action=phase==="recording"?"Stop & add text":phase==="transcribing"?"Converting recording…":phase==="requesting"?"Waiting for microphone…":label;
+ return <div className={"voice-input"+(compact?" voice-input--compact":"")}><button className={phase==="recording"?"voice-input-button recording":"voice-input-button"} type="button" onClick={phase==="recording"?stop:start} disabled={["requesting","transcribing"].includes(phase)} aria-pressed={phase==="recording"} aria-label={compact?action:undefined} title={compact?action:undefined}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>{!compact&&action}</button>{!compact&&<p className="voice-input-hint">Speak in your preferred language. Your recording is sent for speech-to-text conversion; review the words before continuing.</p>}<p className="voice-input-status" role="status" aria-live="polite">{message}</p></div>;
 }
