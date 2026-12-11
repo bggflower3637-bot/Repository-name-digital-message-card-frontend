@@ -2,9 +2,10 @@ import React,{useEffect,useRef,useState} from "react";
 import "./LiveConsultation.css";
 function reviewCode(){try{const value=new URLSearchParams(window.location.hash.slice(1)).get("voice_review");if(/^[a-f0-9]{64}$/.test(value||""))sessionStorage.setItem("dmc:voice-review",value);return sessionStorage.getItem("dmc:voice-review")||"";}catch{return "";}}
 export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,disabled=false}){
- const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]);
+ const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const current=useRef(null),callbacks=useRef({onPlan,onActiveChange});callbacks.current={onPlan,onActiveChange};
- function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.timer);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
+ function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.timer);clearInterval(s.clock);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
+ function finish(){setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");stop();}
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useEffect(()=>{stop();},[context.mode]);
  async function start(){
@@ -27,7 +28,7 @@ export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,
    s.worklet.port.onmessage=event=>{if(s.socket.readyState!==1||!s.ready)return;const bytes=new Uint8Array(event.data);let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);if(s.socket.bufferedAmount<80000)s.socket.send(JSON.stringify({type:"audio",audio:btoa(binary)}));else{setMessage("The connection is slow. Please try again later.");stop();}};
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
-    if(data.type==="ready"){s.ready=true;setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);s.timer=setTimeout(stop,90000);}
+    if(data.type==="ready"){s.ready=true;setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(90,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
     else if(data.type==="transcript"){setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="thinking")setPhase("thinking");
     else if(data.type==="plan"){callbacks.current.onPlan(data);setPhase("listening");}
@@ -36,7 +37,7 @@ export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,
      if(s.nextAudio>s.audio.currentTime+1){s.nodes.forEach(n=>n.stop());s.nodes.clear();s.nextAudio=s.audio.currentTime;}
      const node=s.audio.createBufferSource();node.buffer=buffer;node.connect(s.audio.destination);s.nodes.add(node);node.onended=()=>s.nodes.delete(node);const startAt=Math.max(s.audio.currentTime+.02,s.nextAudio);node.start(startAt);s.nextAudio=startAt+buffer.duration;
     }else if(data.type==="error"){setMessage(data.message);stop();}
-    else if(data.type==="closed")stop();
+    else if(data.type==="closed")finish();
    };
    s.socket.onerror=()=>{if(s.cancelled||current.current!==s)return;setMessage("The voice connection was interrupted. Your text consultation is still here.");stop();};
    s.socket.onclose=()=>{if(!s.cancelled){setMessage("Voice conversation ended. You can review the draft or continue by typing.");stop();}};
@@ -47,6 +48,7 @@ export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:start} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   <p>Have a conversation about your story, words and music. AI voice preview · up to 90 seconds. Your microphone audio is sent to our AI provider only after you choose to start.</p>
   {active&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}
+  {active&&remaining!==null&&<p role={remaining<=20?"status":undefined}>{remaining<=20?`Wrapping up — ${remaining}s left in this short preview. Finish your thought; then review your draft or continue by typing.`:`Voice preview · ${remaining}s remaining`}</p>}
   {message&&<p role="status">{message}</p>}
   {!!lines.length&&<details open><summary>Voice conversation text</summary>{lines.map((line,i)=><p key={i}><strong>{line.role==="user"?"You":"Assistant"}:</strong> {line.text}</p>)}</details>}
  </div>;
