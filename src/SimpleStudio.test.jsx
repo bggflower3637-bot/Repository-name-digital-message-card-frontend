@@ -1,9 +1,20 @@
 import React from "react";
 import {render,screen,fireEvent} from "@testing-library/react";
 import App from "./App";
-beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();});
+beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
 afterEach(()=>sessionStorage.clear());
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
+
+test("creation navigation brings the newly available step into focus immediately",()=>{
+ render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with a little AI help/}));
+ expect(document.activeElement).toBe(document.getElementById("create-with-ai"));
+ expect(HTMLElement.prototype.scrollIntoView).toHaveBeenLastCalledWith({behavior:"instant",block:"start"});
+ fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
+ expect(screen.getByRole("region",{name:"Create your message video"})).toHaveFocus();
+ fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
+ expect(screen.getByRole("region",{name:"Create your talking photo"})).toHaveFocus();
+ expect(screen.getByLabelText("Add your portrait")).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+});
 test("voice review access survives navigation from the hero into the editor",()=>{
  const token="a".repeat(64);window.history.replaceState({},"","/#voice_review="+token);render(<App/>);
  expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
