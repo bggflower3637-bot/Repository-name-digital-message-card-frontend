@@ -6,8 +6,8 @@ function draft(){fireEvent.click(screen.getByRole("button",{name:/Start with you
 test("the default studio accepts DoorDash details without payment or generation",async()=>{
  window.history.replaceState({},"","/card-studio");
  fetch.mockImplementation(async url=>url.endsWith("/doordash-submissions")?{ok:true,json:async()=>({orderId:"dd_11111111-2222-4333-8444-555555555555",accessToken:"a".repeat(64)})}:{ok:true,json:async()=>({status:"awaiting_review",intakeStatus:"pending",orderReference:"DD-12345"})});
- render(<App/>);draft();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Enter your order reference");expect(fetch).not.toHaveBeenCalled();
- fireEvent.change(screen.getByLabelText("Order reference"),{target:{value:"DD-12345"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Customer"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
+ render(<App/>);draft();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));expect(screen.getByRole("alert")).toHaveTextContent("Enter your order number");expect(fetch).not.toHaveBeenCalled();
+ fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-12345"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Customer"}});fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
  expect(screen.queryByRole("button",{name:/Continue to secure payment/})).not.toBeInTheDocument();fireEvent.click(screen.getByRole("button",{name:"Submit for order review"}));
  await screen.findByText("Your request is saved.");await screen.findByText(/The store will check your order before starting your card/);
  const form=fetch.mock.calls[0][1].body;expect(form.get("orderReference")).toBe("DD-12345");expect(form.get("customerName")).toBe("Customer");expect(form.get("accessToken")).toHaveLength(64);expect(JSON.parse(form.get("messageData")).situation).toBe("A customer's exact message.");
