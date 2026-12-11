@@ -1,0 +1,46 @@
+import React,{useState} from "react";
+import {GiftCard} from "./GiftCard";
+import MediaChoices from "./MediaChoices";
+
+export default function SenderCardReview({apiBase,order,status,onRefresh}){
+ const data=status.senderReview;
+ const [edit,setEdit]=useState(false),[draft,setDraft]=useState(()=>({...data}));
+ const [email,setEmail]=useState(data.deliveryEmail||""),[confirmed,setConfirmed]=useState(false);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const locked=busy||status.emailSent||data.approved||notice==="revision"||notice==="sending";
+ async function request(action,body){
+  if(busy)return;setBusy(true);setError("");
+  try{
+   const response=await fetch(apiBase+"/orders/"+encodeURIComponent(order.orderId)+"/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+order.accessToken},body:JSON.stringify({revision:data.revision,jobId:data.jobId,...body}),signal:AbortSignal.timeout(30000)});
+   const result=await response.json();if(!response.ok)throw Error(result.error||"Could not save your choice. Check the order status before trying again.");
+   if(action==="revision"){setNotice(result.reused?"":"revision");setEdit(false);}else setNotice("sending");
+   onRefresh();
+  }catch(e){setError(e.name==="TimeoutError"?"The request timed out. Check again before retrying; your approval may already be saved.":e.message);}
+  finally{setBusy(false);}
+ }
+ if(notice==="revision")return <div role="status"><h3>Your changes are saved.</h3><p>A new version will be prepared after production review. The earlier version will not be emailed.</p><button type="button" onClick={onRefresh}>Check again</button></div>;
+ return <section className="sender-card-review" aria-label="Review your finished card">
+  <h3>Your finished card · Version {data.revision}</h3>
+  <p>{status.emailSent?"Your approved card has been emailed.":data.approved?"Your send approval is saved. Delivery is being processed.":"Open the cover and play the actual finished video, including voice, music and subtitles. Nothing has been emailed yet."}</p>
+  <GiftCard key={data.jobId} card={data.card} senderName={data.senderName} recipientName={data.recipientName} videoUrl={new URL(status.videoUrl,apiBase.startsWith("http")?apiBase:"https://digital-message-card-server.onrender.com").href}/>
+  {!data.approved&&!status.emailSent&&<>
+   <button type="button" className="text-button" disabled={locked} onClick={()=>{setEdit(value=>!value);setConfirmed(false);}}>{edit?"Cancel editing":"Edit this card"}</button>
+   {edit?<div className="sender-revision-fields">
+    <label className="field">Cover greeting<input maxLength={48} value={draft.card.title} onChange={e=>setDraft(p=>({...p,card:{...p.card,title:e.target.value}}))}/></label>
+    <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.card.message} onChange={e=>setDraft(p=>({...p,card:{...p.card,message:e.target.value}}))}/></label>
+    <label className="field">Spoken message and subtitles<textarea rows={4} maxLength={status.mode==="photo"?160:500} value={draft.script} onChange={e=>setDraft(p=>({...p,script:e.target.value}))}/></label>
+    <MediaChoices plan={draft} onChange={setDraft}/>
+    <p>Changes request a new version for production review. You will review that finished version before sending. The current card will not be sent.</p>
+    <button type="button" className="primary-button" disabled={busy} onClick={()=>request("revision",{script:draft.script,card:draft.card,tone:draft.tone,musicEnabled:draft.musicEnabled,backgroundId:draft.backgroundId,voiceStyle:draft.voiceStyle})}>{busy?"Saving changes…":"Save changes & request a new version"}</button>
+   </div>:<div className="sender-delivery">
+    <label className="field">Delivery email<input type="email" autoComplete="email" value={email} disabled={locked} onChange={e=>{setEmail(e.target.value);setConfirmed(false);}}/></label>
+    <p>Use your own email to forward the card yourself, or enter the recipient’s email to send it directly.</p>
+    <label><input type="checkbox" checked={confirmed} disabled={locked} onChange={e=>setConfirmed(e.target.checked)}/> I have reviewed this version and want to send it to this email.</label>
+    <button type="button" className="primary-button" disabled={locked||!confirmed||!email.trim()} onClick={()=>request("send",{email,confirmed:true})}>{busy?"Saving your send approval…":"Confirm & send card"}</button>
+   </div>}
+  </>}
+  {error&&<p role="alert">{error}</p>}
+  {notice==="sending"&&!status.emailSent&&<p role="status">Your send approval is saved. Checking email delivery…</p>}
+  {status.emailSent&&status.cardUrl&&<a className="primary-button" href={status.cardUrl} target="_blank" rel="noreferrer">Open the sent card ↗</a>}
+ </section>;
+}
