@@ -11,6 +11,10 @@
   ],
   "rewrites": [
     {
+      "source": "/doordash-orders",
+      "destination": "/index.html"
+    },
+    {
       "source": "/success",
       "destination": "/index.html"
     },
