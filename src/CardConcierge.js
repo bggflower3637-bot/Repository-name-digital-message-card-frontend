@@ -4,11 +4,13 @@ import VoiceInput from "./VoiceInput";
 import {collection} from "./CollectionStudio";
 import "./CardConcierge.css";
 
+function historyPlan(p){return JSON.stringify({reply:"Previous draft",title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
+
 export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null}) {
  const [story,setStory]=useState("");
  const [music,setMusic]=useState(initialPlan?.musicPreference||"");
  const [visual,setVisual]=useState(initialPlan?.visualPreference||"");
- const [history,setHistory]=useState(()=>initialPlan?[{role:"user",content:initialPlan.message},{role:"assistant",content:JSON.stringify(initialPlan).slice(0,4000)}]:[]);
+ const [history,setHistory]=useState(()=>initialPlan?[{role:"user",content:initialPlan.originalStory||initialPlan.message},{role:"assistant",content:historyPlan(initialPlan)}]:[]);
  const [plan,setPlan]=useState(initialPlan);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -28,13 +30,13 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
   const timer=setTimeout(()=>controller.abort(),35000);
   setBusy(true);setError("");setApplied(false);
   try{
-   const response=await fetch(apiBase+"/card-concierge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({story,music,visual,mode,history:plan?[...history.slice(0,-1),{role:"assistant",content:JSON.stringify(plan)}].slice(-6):history}),signal:controller.signal});
+   const response=await fetch(apiBase+"/card-concierge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({story,originalStory:plan?.originalStory||initialPlan?.originalStory||story,music,visual,mode,history:plan?[...history.slice(0,-1),{role:"assistant",content:historyPlan(plan)}].slice(-6):history}),signal:controller.signal});
    const result=await response.json();
    if(!response.ok||!result.ok)throw Error(result.error||"We could not prepare a draft. Please try again.");
    const p=result.plan;
    if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")throw Error("The recommendation was incomplete. Please try again.");
-   setPlan({...p,...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{})});
-   setHistory([...history,{role:"user",content:story},{role:"assistant",content:JSON.stringify(p)}].slice(-6));
+   setPlan({...p,originalStory:plan?.originalStory||initialPlan?.originalStory||story,...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{})});
+   setHistory([...history,{role:"user",content:story},{role:"assistant",content:historyPlan(p)}].slice(-6));
   }catch(e){if(request.current===controller)setError(e.name==="AbortError"?"The assistant took too long. Your story is saved here; please try again.":e.message);}
   finally{clearTimeout(timer);if(request.current===controller){setBusy(false);request.current=null;}}
  }
@@ -47,7 +49,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
     <label className="field">Music you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={music} disabled={busy} onChange={e=>setMusic(e.target.value)} placeholder="Gentle and hopeful, with a little piano feeling…"/></label>
     <label className="field">Background you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={visual} disabled={busy} onChange={e=>setVisual(e.target.value)} placeholder="Flowers, a calm garden, or a setting that matters to you…"/></label>
     <p className="concierge-disclosure">Your text is sent to our AI provider to prepare a suggestion. We currently recommend from our existing music collection. Named songs are not used, and custom music generation is not available yet.</p>
-    <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy}>{busy?"Thinking about your card…":plan?"Refine my recommendation":"Help me create something personal"}</button>{simple&&!plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{if(requireStory())onApply({title:"Just for you",message:story,script:story,tone:"warm",voiceStyle:"female_soft",musicEnabled:true,backgroundId:"blossoms",...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{}),musicReason:"A gentle instrumental from our existing collection.",visualReason:"A warm, understated setting for your words."});}}>Use my words as written</button>}{plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
+    <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy}>{busy?"Thinking about your card…":plan?"Refine my recommendation":"Help me create something personal"}</button>{simple&&!plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{if(requireStory())onApply({title:"Just for you",originalStory:story,message:story,script:story,tone:"warm",voiceStyle:"female_soft",musicEnabled:true,backgroundId:"blossoms",...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{}),musicReason:"A gentle instrumental from our existing collection.",visualReason:"A warm, understated setting for your words."});}}>Use my words as written</button>}{plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
     {busy&&<p role="status">Preparing your words and a matching atmosphere…</p>}{error&&<p className="concierge-error" role="alert">{error}</p>}
    </form>
    <div className="concierge-result" aria-live="polite" aria-busy={busy}>
