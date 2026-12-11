@@ -4,6 +4,14 @@ import CardConcierge from "./CardConcierge";
 import App from "./App";
 const plan={reply:"A warm birthday gift.",title:"For Mom",message:"엄마 사랑해요.",script:"Happy birthday, Mom. I love you.",tone:"calm",voiceStyle:"female_soft",musicEnabled:false,musicReason:"Keep the focus on your words.",visualReason:"A peaceful setting.",question:"Would you like it brighter?"};
 beforeEach(()=>{sessionStorage.clear();global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({ok:true,plan})});});
+
+test("text and live voice are separate modes and switching preserves typed input",()=>{
+ render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()}/>);
+ const text=screen.getByRole("textbox",{name:/Who is it for/});fireEvent.change(text,{target:{value:"Keep this story"}});
+ expect(screen.getByRole("button",{name:"Dictate your story"})).toBeVisible();expect(screen.queryByRole("button",{name:"Talk to the card assistant"})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeVisible();expect(screen.queryByRole("textbox")).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Dictate your story"})).not.toBeInTheDocument();
+ fireEvent.keyDown(screen.getByRole("tab",{name:"Talk with AI"}),{key:"ArrowLeft"});expect(screen.getByRole("tab",{name:"Type your story"})).toHaveFocus();expect(screen.getByRole("textbox",{name:/Who is it for/})).toHaveValue("Keep this story");expect(fetch).not.toHaveBeenCalled();
+});
 test("a clarification cannot be applied and its answer keeps the original brief",async()=>{
  const brief={recipient:"",occasion:"birthday",intent:"",style:"",details:"",avoid:""};
  fetch.mockResolvedValueOnce({ok:true,json:async()=>({ok:true,plan:{...plan,stage:"clarify",brief,message:"",script:"",question:"Who is the birthday card for?"}})});
