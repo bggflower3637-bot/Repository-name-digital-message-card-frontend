@@ -17,6 +17,7 @@ export default function SimpleStudio({apiBase}){
  const activeKey=doorDash?"dmc:doordash-active":"dmc:active-card",attemptKey=doorDash?"dmc:doordash-attempt":"dmc:generation-attempt";
  const [saved]=useState(readDraft);
  const [mode,setMode]=useState(["quick","photo"].includes(saved.mode)?saved.mode:"");
+ const [choosing,setChoosing]=useState(!["quick","photo"].includes(saved.mode));
  const [draft,setDraft]=useState(saved.draft||null);
  const [editing,setEditing]=useState(false);
  const [photo,setPhoto]=useState(null),[photoUrl,setPhotoUrl]=useState("");
@@ -43,9 +44,9 @@ export default function SimpleStudio({apiBase}){
   window.addEventListener("wheel",cancel,{passive:true});window.addEventListener("touchstart",cancel,{passive:true});window.addEventListener("keydown",cancel);
   return()=>{cancel();window.removeEventListener("wheel",cancel);window.removeEventListener("touchstart",cancel);window.removeEventListener("keydown",cancel);};
  },[destination]);
- function showChoices(event){event.preventDefault();setDestination({id:"create-with-ai"});}
- function choose(next){setMode(next);setError("");setComplete(false);setDestination({id:"create-card"});}
- function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setComplete(false);setError("");}
+ function showChoices(event){event.preventDefault();setChoosing(true);setDestination({id:"create-with-ai"});}
+ function choose(next){if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-card"});}
+ function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setComplete(false);setError("");setDestination({id:"create-card"});}
  function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
  function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);setComplete(false);}
  function review(){
@@ -76,21 +77,22 @@ export default function SimpleStudio({apiBase}){
   <div className="simple-preview-note">{doorDash?"DOORDASH ORDER · Send your details for store review · No payment here":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Public ordering is not open yet"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><a href="#create-with-ai" onClick={showChoices}>Create a message <span aria-hidden="true">↗</span></a></header>
   <main id="top" className="simple-main"><PhoneHero onCreate={showChoices}/>
-   <section id="create-with-ai" className="simple-create" aria-labelledby="simple-create-title" tabIndex={-1}>
-    <div className="simple-section-heading"><p>MAKE IT PERSONAL</p><h2 id="simple-create-title">One story. Two ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span>{mode&&<button type="button" className="simple-start-over" onClick={()=>{setMode("");setDraft(null);setPhoto(null);setConsent(false);setEditing(false);setComplete(false);setError("");setSender("");setRecipient("");setEmail("");if(!order||job?.status==="completed"||job?.needsHelp||job?.intakeStatus==="rejected"){setOrder(null);setJob(null);attempt.current=null;sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);}}}>Start a new message</button>}</div>
-    <div className="simple-paths" role="group" aria-label="Choose how to create">
+   <section id="create-with-ai" className="simple-create" aria-labelledby={choosing&&!order?"simple-create-title":undefined} aria-label={!choosing||order?"Create your card":undefined} tabIndex={-1}>
+    <nav className="simple-steps" aria-label="Card creation progress"><ol>{["Choose your card","Tell your story","Review your message","Delivery"].map((label,index)=><li key={label} aria-current={index===(order?3:choosing?0:(!draft||editing)?1:2)?"step":undefined}><span>{index+1}</span>{label}</li>)}</ol></nav>
+    {choosing&&!order&&<div className="simple-section-heading"><p>STEP 1 / CHOOSE YOUR CARD</p><h2 id="simple-create-title">One story. Two ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span>{mode&&<button type="button" className="simple-start-over" onClick={()=>{setMode("");setChoosing(true);setDraft(null);setPhoto(null);setConsent(false);setEditing(false);setComplete(false);setError("");setSender("");setRecipient("");setEmail("");if(!order||job?.status==="completed"||job?.needsHelp||job?.intakeStatus==="rejected"){setOrder(null);setJob(null);attempt.current=null;sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);}}}>Start a new message</button>}</div>}
+    {choosing&&!order&&<div className="simple-paths" role="group" aria-label="Choose how to create">
      <button type="button" className={mode==="quick"?"selected":""} aria-pressed={mode==="quick"} onClick={()=>choose("quick")}><span className="simple-path-number">01 / CLASSIC</span><svg viewBox="0 0 64 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="58" height="42" rx="5"/><path d="M16 16h32M16 24h22M16 32h28"/></svg><h3>Start with your words.</h3><p>Tell your story. We pair your message with a voice, subtitles, music, and a moving backdrop.</p><span className="simple-path-action">Create a message video <b aria-hidden="true">↗</b></span></button>
      <button type="button" className={mode==="photo"?"selected":""} aria-pressed={mode==="photo"} onClick={()=>choose("photo")}><span className="simple-path-number">02 / TALKING PHOTO</span><svg viewBox="0 0 64 48" fill="none" aria-hidden="true"><rect x="12" y="3" width="36" height="42" rx="5"/><circle cx="30" cy="18" r="7"/><path d="M19 36c0-12 22-12 22 0M53 18c5 3 5 9 0 12M57 12c9 6 9 18 0 24"/></svg><h3>Let your photo speak.</h3><p>Add a portrait and your words. The person in your photo speaks, with subtitles and music.</p><span className="simple-path-action">Create a talking photo <b aria-hidden="true">↗</b></span></button>
-    </div>
-    {mode&&<div className="simple-making" id="create-card" tabIndex={-1} role="region" aria-label={mode==="photo"?"Create your talking photo":"Create your message video"}>
-     <div className="simple-mode-line"><span>{mode==="photo"?"TALKING PHOTO":"CLASSIC MESSAGE"}</span><p>Words → music & mood → final review</p></div>
-     {mode==="photo"&&<div className="simple-photo-upload">
+    </div>}
+    {mode&&!choosing&&!order&&<div className="simple-making" id="create-card" tabIndex={-1} role="region" aria-label={mode==="photo"?"Create your talking photo":"Create your message video"}>
+     <div className="simple-mode-line"><span>{mode==="photo"?"TALKING PHOTO":"CLASSIC MESSAGE"}</span><p>{(!draft||editing)?"Step 2 / Tell your story":"Step 3 / Review your message"}</p><button type="button" className="text-button" onClick={()=>{setChoosing(true);setDestination({id:"create-with-ai"});}}>Change card type</button></div>
+     {mode==="photo"&&(!draft||editing||!photo||!consent)&&<div className="simple-photo-upload">
       {photoUrl&&<img src={photoUrl} alt="Your selected portrait"/>}
       <div><label htmlFor="simple-photo" className="simple-upload-label">{photo?"Change your portrait":"Add your portrait"}</label><input id="simple-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>selectPhoto(e.target.files?.[0])}/><p>One person, facing the camera. JPG, PNG or WebP · Up to 10 MB.</p><label className="simple-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I have permission to use this photo and create an AI video of the person shown.</label></div>
      </div>}
      {(!draft||editing)&&<CardConcierge apiBase={apiBase} mode={mode} onApply={apply} simple initialPlan={editing?draft:null}/>}
      {draft&&!editing&&<section className="simple-review" aria-labelledby="simple-review-title">
-      <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Make the final words your own.</p></div><button type="button" onClick={()=>setEditing(true)}>Refine with AI ↗</button></div>
+      <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Make the final words your own.</p></div><button type="button" onClick={()=>{setEditing(true);setDestination({id:"create-card"});}}>Back to consultation ↗</button></div>
       <div className="simple-review-grid"><div>
        <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.message} onChange={e=>update("message",e.target.value)}/></label>
        <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
