@@ -15,7 +15,7 @@ export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error("Live voice is not supported in this browser. You can still record or type below.");
    s.audio=new Audio({sampleRate:24000});await s.audio.resume();
    const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:reviewCode(),context})});
-   const result=await response.json();if(!response.ok||!result.ticket)throw Error(result.error||"Voice consultation is unavailable. Please continue with text.");
+   const result=await response.json();if(!response.ok||!result.ticket)throw Error(response.status===404?"Voice consultation is being prepared. Please continue with text.":result.error||"Voice consultation is unavailable. Please continue with text.");
    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
    if(s.cancelled){s.stream.getTracks().forEach(t=>t.stop());return;}
    if(s.audio.sampleRate!==24000)throw Error("This device cannot use live voice here. Please use the recording button or type below.");
@@ -38,7 +38,7 @@ export default function LiveConsultation({apiBase,context,onPlan,onActiveChange,
     }else if(data.type==="error"){setMessage(data.message);stop();}
     else if(data.type==="closed")stop();
    };
-   s.socket.onerror=()=>{setMessage("The voice connection was interrupted. Your text consultation is still here.");stop();};
+   s.socket.onerror=()=>{if(s.cancelled||current.current!==s)return;setMessage("The voice connection was interrupted. Your text consultation is still here.");stop();};
    s.socket.onclose=()=>{if(!s.cancelled){setMessage("Voice conversation ended. You can review the draft or continue by typing.");stop();}};
   }catch(error){if(!s.cancelled){setMessage(error.name==="NotAllowedError"?"Microphone access was not allowed. You can still type or use the recording button.":error.message);stop();}}
  }
