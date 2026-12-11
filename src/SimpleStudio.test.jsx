@@ -26,6 +26,15 @@ test("the public creation flow exposes only two paths without the old character 
  expect(screen.queryByText("The Quiet Collection")).not.toBeInTheDocument();expect(screen.queryByText("Character")).not.toBeInTheDocument();expect(screen.queryByText("Your video")).not.toBeInTheDocument();expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
+test("message review is read-only until Edit and Done keeps the edits",()=>{
+ render(<App/>);words();
+ expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("A message chosen by the customer.");
+ expect(screen.queryByRole("button",{name:"Speak your card message"})).not.toBeInTheDocument();expect(screen.queryByLabelText("Choose background music")).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole("button",{name:"Edit"}));expect(screen.getByRole("button",{name:"Speak your card message"})).toBeVisible();
+ fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My final message."}});fireEvent.change(screen.getByLabelText("Choose background music"),{target:{value:"calm"}});
+ fireEvent.click(screen.getByRole("button",{name:"Done"}));expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My final message.");expect(screen.queryByRole("textbox",{name:"Message inside your card"})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Speak your card message"})).not.toBeInTheDocument();expect(screen.getByLabelText("Your background music")).toHaveAttribute("src","/collection/calm.mp3");expect(fetch).not.toHaveBeenCalled();
+});
+
 test("previous steps preserve consultation preferences, edited message and delivery details",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"My original health wish"}});
@@ -33,10 +42,10 @@ test("previous steps preserve consultation preferences, edited message and deliv
  fireEvent.change(screen.getByLabelText(/Background you have in mind/),{target:{value:"Pastel flowers"}});
  fireEvent.click(screen.getByRole("button",{name:"Back"}));fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  expect(screen.getByRole("textbox",{name:/Who is it for/})).toHaveValue("My original health wish");expect(screen.getByLabelText(/Music you have in mind/)).toHaveValue("Soft piano");expect(screen.getByLabelText(/Background you have in mind/)).toHaveValue("Pastel flowers");
- fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My edited message"}});fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});
+ fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:"Edit"}));fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My edited message"}});fireEvent.change(screen.getByLabelText("Delivery email"),{target:{value:"review@example.test"}});
  fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toHaveValue("My original health wish");
- fireEvent.click(screen.getByRole("button",{name:/Continue to message review/}));expect(screen.getByLabelText("Message inside your card")).toHaveValue("My edited message");expect(screen.getByLabelText("Delivery email")).toHaveValue("review@example.test");
- fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByLabelText("Message inside your card")).toHaveValue("My edited message");expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:/Continue to message review/}));expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(screen.getByLabelText("Delivery email")).toHaveValue("review@example.test");
+ fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(fetch).not.toHaveBeenCalled();
 });
 
 test("a selected photo and its consent remain when returning from card selection",()=>{
@@ -51,7 +60,7 @@ test("a finished consultation opens only message review and can return to refine
  fetch.mockResolvedValue({ok:true,json:async()=>({ok:true,plan:{stage:"draft",title:"For you",message:"Wishing you good health.",script:"Wishing you good health.",tone:"warm",voiceStyle:"female_soft",musicEnabled:true,musicReason:"Gentle piano.",visualReason:"Soft flowers."}})});
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A health wish"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
- expect(await screen.findByLabelText("Message inside your card")).toHaveValue("Wishing you good health.");
+ expect(await screen.findByRole("region",{name:"Message inside your card"})).toHaveTextContent("Wishing you good health.");
  expect(screen.queryByRole("textbox",{name:/Who is it for/})).not.toBeInTheDocument();expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
  expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Review your message");
  fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toBeVisible();

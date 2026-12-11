@@ -43,7 +43,7 @@ test("dictation in the simple editor preserves a separately edited script",async
  sessionStorage.clear();window.history.replaceState({},"","/");render(<App/>);
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Original message"}});
- fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));
+ fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:"Edit"}));
  fireEvent.click(screen.getByRole("button",{name:"Speak your card message"}));await screen.findByRole("button",{name:"Stop & add text"});fireEvent.click(screen.getByRole("button",{name:"Stop & add text"}));
  await waitFor(()=>expect(screen.getByLabelText("Message inside your card")).toHaveValue("Original message\n엄마 사랑해요."));
  expect(screen.getByLabelText("Your message")).toHaveValue("Original message\n엄마 사랑해요.");
