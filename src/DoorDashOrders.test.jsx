@@ -13,7 +13,7 @@ test("DoorDash customer supplies order details and submits for review without pa
  expect(fetch.mock.calls.some(([url])=>/checkout|review-card|create-video/.test(url))).toBe(false);expect(screen.getByRole("link",{name:"Your private request status link"}).href).toContain("#request=dd_");
 });
 test("private request link restores customer status using a bearer capability",async()=>{
- window.history.replaceState({},"","/card-studio?source=doordash#request=dd_11111111-2222-4333-8444-555555555555&access="+"a".repeat(64));fetch.mockResolvedValue({ok:true,json:async()=>({status:"awaiting_review",intakeStatus:"pending"})});render(<App/>);await screen.findByText("Your request is saved.");expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));
+ window.history.replaceState({},"","/card-studio?source=doordash#request=dd_11111111-2222-4333-8444-555555555555&access="+"a".repeat(64));fetch.mockResolvedValue({ok:true,json:async()=>({status:"awaiting_review",intakeStatus:"pending"})});render(<App/>);expect(screen.getByText("Checking your request.")).toBeVisible();expect(screen.queryByText("Your words are coming to life.")).not.toBeInTheDocument();await screen.findByText("Your request is saved.");expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));
 });
 test("operator must authenticate and explicitly verify an order before production",async()=>{
  window.history.replaceState({},"","/doordash-orders");const item={orderId:"dd_example",orderReference:"DD-12345",customerName:"Customer",mode:"quick",intakeStatus:"pending",card:{message:"Exact words"},script:"Exact words",createdAt:new Date().toISOString()};
