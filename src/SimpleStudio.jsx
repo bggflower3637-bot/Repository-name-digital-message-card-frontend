@@ -30,7 +30,7 @@ export default function SimpleStudio({apiBase}){
  useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
  useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({mode,draft,sender,recipient,email,orderReference,customerName}));}catch{}},[mode,draft,sender,recipient,email,orderReference,customerName]);
  const [destination,setDestination]=useState(null);
- useLayoutEffect(()=>{if(!destination)return;const target=document.getElementById(destination.id);if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({behavior:"instant",block:"start"});},[destination]);
+ useLayoutEffect(()=>{if(!destination)return;const target=document.getElementById(destination.id);if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});},[destination]);
  function showChoices(event){event.preventDefault();setDestination({id:"create-with-ai"});}
  function choose(next){setMode(next);setError("");setComplete(false);setDestination({id:"create-card"});}
  function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setComplete(false);setError("");}
