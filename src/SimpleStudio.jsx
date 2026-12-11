@@ -22,6 +22,7 @@ export default function SimpleStudio({apiBase}){
  const [choosing,setChoosing]=useState(!["quick","photo"].includes(saved.mode));
  const [draft,setDraft]=useState(saved.draft||null);
  const [editing,setEditing]=useState(false);
+ const [reviewEditing,setReviewEditing]=useState(false);
  const [photo,setPhoto]=useState(null),[photoUrl,setPhotoUrl]=useState("");
  const [consent,setConsent]=useState(false),[error,setError]=useState("");
  const [sender,setSender]=useState(saved.sender||""),[recipient,setRecipient]=useState(saved.recipient||""),[email,setEmail]=useState(saved.email||"");
@@ -47,9 +48,9 @@ export default function SimpleStudio({apiBase}){
   return()=>{cancel();window.removeEventListener("wheel",cancel);window.removeEventListener("touchstart",cancel);window.removeEventListener("keydown",cancel);};
  },[destination]);
  function showChoices(event){event.preventDefault();setChoosing(true);setDestination({id:"create-with-ai"});}
- function previous(){if(order||submitting)return;if(choosing){setDestination({id:"top"});return;}if(complete){setComplete(false);}else if(draft&&!editing){setEditing(true);}else{setChoosing(true);}setError("");setDestination({id:"create-with-ai"});}
+ function previous(){if(order||submitting)return;if(choosing){setDestination({id:"top"});return;}if(complete){setComplete(false);}else if(draft&&!editing){setReviewEditing(false);setEditing(true);}else{setChoosing(true);}setError("");setDestination({id:"create-with-ai"});}
  function choose(next){if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-with-ai"});}
- function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setComplete(false);setError("");setDestination({id:"create-with-ai"});}
+ function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setReviewEditing(false);setComplete(false);setError("");setDestination({id:"create-with-ai"});}
  function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
  function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);setComplete(false);}
  function review(){
@@ -59,7 +60,7 @@ export default function SimpleStudio({apiBase}){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setError("Enter the email address for delivery.");
   if(doorDash&&(!/^[a-zA-Z0-9][a-zA-Z0-9 #_-]{3,99}$/.test(orderReference.trim())||!customerName.trim()))return setError("Enter your DoorDash order reference and the name used on that order.");
   if(doorDash&&draft.script.length>(mode==="photo"?160:500))return setError(mode==="photo"?"Keep the spoken photo message within 160 characters.":"Keep the spoken message within 500 characters.");
-  setComplete(true);
+  setReviewEditing(false);setComplete(true);
  }
  async function createCard(){
   if(submitting||order)return;setError("");setSubmitting(true);
@@ -95,15 +96,15 @@ export default function SimpleStudio({apiBase}){
       <div><label htmlFor="simple-photo" className="simple-upload-label">{photo?"Change your portrait":"Add your portrait"}</label><input id="simple-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>selectPhoto(e.target.files?.[0])}/><p>One person, facing the camera. JPG, PNG or WebP · Up to 10 MB.</p><label className="simple-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I have permission to use this photo and create an AI video of the person shown.</label></div>
      </div>}
      {(!draft||editing)&&<CardConcierge apiBase={apiBase} mode={mode} onApply={apply} simple initialPlan={editing?draft:null} initialState={consultations[mode]} onStateChange={state=>setConsultations(previous=>({...previous,[mode]:state}))}/>}
-     {draft&&editing&&<button type="button" className="primary-button simple-resume-review" onClick={()=>{setEditing(false);setComplete(false);setDestination({id:"create-with-ai"});}}>Continue to message review ↗</button>}
+     {draft&&editing&&<button type="button" className="primary-button simple-resume-review" onClick={()=>{setEditing(false);setReviewEditing(false);setComplete(false);setDestination({id:"create-with-ai"});}}>Continue to message review ↗</button>}
      {draft&&!editing&&<section className="simple-review" aria-labelledby="simple-review-title">
-      <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Make the final words your own.</p></div></div>
-      <div className="simple-review-grid"><div>
+      <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Read your message and preview the music and background.</p></div><button type="button" className="simple-edit-toggle" aria-expanded={reviewEditing} aria-controls="message-review-content" onClick={()=>setReviewEditing(value=>!value)}>{reviewEditing?"Done":"Edit"}</button></div>
+      <div className="simple-review-grid" id="message-review-content"><div>{reviewEditing?<>
        <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.message} onChange={e=>update("message",e.target.value)}/></label>
        <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
        <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea rows={4} maxLength={1500} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
-       <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p>
-      </div><aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{collection[draft.tone]?.name||"Olive & Ivory"}</h3><p>{draft.musicReason}</p><MediaChoices plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><p>Subtitles included · AI voice</p><p>{draft.visualReason}</p></aside></div>
+       <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p></>:<div className="simple-message-reading"><span className="simple-kicker">Message inside your card</span><p className="simple-written-message" role="region" aria-label="Message inside your card">{draft.message}</p>{draft.script!==draft.message&&<details className="simple-script"><summary>Words spoken in your video</summary><p className="simple-written-message">{draft.script}</p></details>}</div>}
+      </div><aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{collection[draft.tone]?.name||"Olive & Ivory"}</h3><p>{draft.musicReason}</p><MediaChoices readOnly={!reviewEditing} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><p>Subtitles included · AI voice</p><p>{draft.visualReason}</p></aside></div>
       {doorDash&&<div className="simple-delivery"><label className="field">DoorDash order reference<input maxLength={100} value={orderReference} onChange={e=>setOrderReference(e.target.value)} placeholder="From your DoorDash confirmation"/></label><label className="field">Name on your DoorDash order<input maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)}/></label><p>The store will check your DoorDash order before starting production. No payment is taken here.</p></div>}
       <div className="simple-delivery"><label className="field">From<input maxLength={100} value={sender} onChange={e=>setSender(e.target.value)} placeholder="Your name"/></label><label className="field">To<input maxLength={100} value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="Their name"/></label><label className="field">Delivery email<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label></div>
       <div className="simple-review-bottom"><p>A private link, ready to share.<br/><small>Review your words and delivery email before creating your card.</small></p><button type="button" className="primary-button" onClick={review}>Review my message <span aria-hidden="true">↗</span></button></div>

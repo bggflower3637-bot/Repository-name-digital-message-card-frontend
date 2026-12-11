@@ -36,7 +36,7 @@ test("applying AI plan fills written message, spoken script, voice and atmospher
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Mom birthday"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
  await screen.findByRole("button",{name:"Use this draft in my card"});fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));
 
- expect(screen.getByLabelText("Message inside your card")).toHaveValue(plan.message);expect(screen.getByLabelText("Your message")).toHaveValue(plan.script);
+ fireEvent.click(screen.getByRole("button",{name:"Edit"}));expect(screen.getByLabelText("Message inside your card")).toHaveValue(plan.message);expect(screen.getByLabelText("Your message")).toHaveValue(plan.script);
  expect(fetch.mock.calls.every(([url])=>!url.includes("checkout"))).toBe(true);
 });
 test("assistant failure preserves the story and never fabricates a recommendation",async()=>{
