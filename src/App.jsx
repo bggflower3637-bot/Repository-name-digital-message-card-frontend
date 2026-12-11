@@ -8,6 +8,6 @@ export default function App(){
  const path=window.location.pathname;
  if(path==="/doordash-orders")return <DoorDashOrders apiBase={API_BASE}/>;
  if(["/card","/sample-card"].includes(path))return <RecipientCard apiBase={API_BASE}/>;
- if(["/success","/cancel"].includes(path))return <CheckoutReturn apiBase={API_BASE} enabled={process.env.REACT_APP_ENABLE_LIVE_CHECKOUT === "true"}/>;
+ if(["/success","/cancel"].includes(path))return <CheckoutReturn apiBase={API_BASE} enabled={false}/>;
  return <SimpleStudio apiBase={API_BASE}/>;
 }
