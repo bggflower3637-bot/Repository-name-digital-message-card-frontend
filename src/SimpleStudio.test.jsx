@@ -114,3 +114,10 @@ test("restored requests can go back, resume and start a separate draft without l
  expect(JSON.parse(sessionStorage.getItem('dmc:doordash-active'))).toEqual(active);
  expect(fetch.mock.calls.every(([,options])=>!options.method)).toBe(true);
 });
+
+test('refresh restores the edit step and status failures remain visible',async()=>{
+ const first=render(<App/>);words();fireEvent.click(screen.getByRole('button',{name:'Edit'}));fireEvent.change(screen.getByLabelText('Message inside your card'),{target:{value:'Preserved edit'}});first.unmount();
+ const second=render(<App/>);expect(screen.getByLabelText('Message inside your card')).toHaveValue('Preserved edit');second.unmount();
+ sessionStorage.setItem('dmc:doordash-active',JSON.stringify({orderId:'dd_test',accessToken:'private'}));fetch.mockRejectedValue(Error('offline'));
+ render(<App/>);expect(await screen.findByRole('alert')).toHaveTextContent('We could not check delivery');expect(screen.getByRole('button',{name:'Check again'})).toBeEnabled();
+});
