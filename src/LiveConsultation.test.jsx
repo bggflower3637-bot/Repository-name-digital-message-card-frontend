@@ -1,0 +1,27 @@
+import React from "react";
+import {render,screen,fireEvent,waitFor,cleanup} from "@testing-library/react";
+import {vi,afterEach,test,expect} from "vitest";
+import LiveConsultation from "./LiveConsultation";
+function setupAudio(){const stop=vi.fn(),close=vi.fn().mockResolvedValue();window.AudioContext=vi.fn(function(){return {sampleRate:24000,resume:vi.fn().mockResolvedValue(),close,audioWorklet:{addModule:vi.fn().mockResolvedValue()},createMediaStreamSource:()=>({connect:vi.fn(),disconnect:vi.fn()})};});window.AudioWorkletNode=vi.fn(function(){return {port:{},connect:vi.fn(),disconnect:vi.fn()};});Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:vi.fn().mockResolvedValue({getTracks:()=>[{stop}]})}});return {stop,close};}
+afterEach(()=>{cleanup();vi.restoreAllMocks();sessionStorage.clear();});
+test("preview admission happens before microphone permission and denial leaves text usable",async()=>{
+ const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:false,json:async()=>({error:"Voice preview requires a review link."})});
+ render(<LiveConsultation apiBase="https://api.example.test" context={{mode:"quick"}} onPlan={vi.fn()}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await screen.findByText("Voice preview requires a review link.");expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
+});
+test("microphone refusal releases the audio context and gives an actionable fallback",async()=>{
+ const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});navigator.mediaDevices.getUserMedia.mockRejectedValue(Object.assign(Error("denied"),{name:"NotAllowedError"}));
+ render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={vi.fn()}/>);fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await screen.findByText(/Microphone access was not allowed/);expect(close).toHaveBeenCalled();
+});
+test("ending while microphone permission is pending stops late tracks",async()=>{
+ const {stop}=setupAudio();let resolve;global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});navigator.mediaDevices.getUserMedia.mockImplementation(()=>new Promise(r=>resolve=r));
+ render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={vi.fn()}/>);fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await waitFor(()=>expect(resolve).toBeTypeOf("function"));fireEvent.click(screen.getByRole("button",{name:"End voice conversation"}));resolve({getTracks:()=>[{stop}]});await waitFor(()=>expect(stop).toHaveBeenCalled());
+});
+test("a voice recommendation is displayed for review and stopping releases media",async()=>{
+ const {stop,close}=setupAudio(),onPlan=vi.fn(),onActiveChange=vi.fn();let socket;
+ vi.stubGlobal("WebSocket",class {constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});
+ global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});
+ render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={onPlan} onActiveChange={onActiveChange}/>);fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await waitFor(()=>expect(socket).toBeDefined());
+ const {act}=await import("@testing-library/react");act(()=>{socket.onopen();socket.onmessage({data:JSON.stringify({type:"ready"})});socket.onmessage({data:JSON.stringify({type:"plan",plan:{title:"For Mom"}})});});
+ expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({type:"plan"}));fireEvent.click(screen.getByRole("button",{name:"End voice conversation"}));expect(stop).toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(socket.close).toHaveBeenCalled();expect(onActiveChange).toHaveBeenLastCalledWith(false);vi.unstubAllGlobals();
+});

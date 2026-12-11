@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import MediaChoices from "./MediaChoices";
 import VoiceInput from "./VoiceInput";
+import LiveConsultation from "./LiveConsultation";
 import {collection} from "./CollectionStudio";
 import "./CardConcierge.css";
 
@@ -15,6 +16,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [applied,setApplied]=useState(false);
+ const [liveActive,setLiveActive]=useState(false);
  const request=useRef(null);
  const storyField=useRef(null);
  function requireStory(){
@@ -25,7 +27,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
  }
  useEffect(()=>()=>request.current?.abort(),[]);
  async function ask(event){
-  event.preventDefault();if(busy||!requireStory())return;
+  event.preventDefault();if(busy||liveActive||!requireStory())return;
   const controller=new AbortController();request.current=controller;
   const timer=setTimeout(()=>controller.abort(),75000);
   setBusy(true);setError("");setApplied(false);
@@ -44,12 +46,13 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
   <div className="concierge-intro"><p className="eyebrow">A LITTLE HELP. A LOT OF HEART.</p><h2 id="concierge-title">Tell us the story.<br/><em>We’ll help you shape the gift.</em></h2><p>Start with a memory, a celebration, or something you find hard to say. Your AI card assistant helps with the words, music, and feeling.</p></div>
   <div className="concierge-workspace">
    <form onSubmit={ask}>
-    <label className="field">{plan?.stage==="clarify"?"Tell us a little more":plan?"Tell us what you’d like to change":"Who is it for, and what would you like them to feel?"}<textarea ref={storyField} maxLength={2000} rows={4} value={story} disabled={busy} aria-invalid={!!error&&!story.trim()} onChange={e=>{setStory(e.target.value);if(error)setError("");}} placeholder="It’s my mom’s birthday. I live far away and want her to know how grateful I am…"/></label>
-    <VoiceInput apiBase={apiBase} value={story} onChange={setStory} label="Tell your story to the card assistant"/>
-    <label className="field">Music you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={music} disabled={busy} onChange={e=>setMusic(e.target.value)} placeholder="Gentle and hopeful, with a little piano feeling…"/></label>
-    <label className="field">Background you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={visual} disabled={busy} onChange={e=>setVisual(e.target.value)} placeholder="Flowers, a calm garden, or a setting that matters to you…"/></label>
+    <LiveConsultation disabled={busy} apiBase={apiBase} context={{story,originalStory:plan?.originalStory||"",music,visual,mode,brief:plan?.brief,history}} onActiveChange={setLiveActive} onPlan={result=>{const p=result.plan;if(!p||!collection[p.tone]||typeof p.script!=="string"||typeof p.message!=="string")return;setPlan({...p,originalStory:result.originalStory,musicPreference:music,visualPreference:visual});setHistory(result.history);setStory(result.transcript);setApplied(false);setError("");}}/>
+    <label className="field">{plan?.stage==="clarify"?"Tell us a little more":plan?"Tell us what you’d like to change":"Who is it for, and what would you like them to feel?"}<textarea ref={storyField} maxLength={2000} rows={4} value={story} disabled={busy||liveActive} aria-invalid={!!error&&!story.trim()} onChange={e=>{setStory(e.target.value);if(error)setError("");}} placeholder="It’s my mom’s birthday. I live far away and want her to know how grateful I am…"/></label>
+    {!liveActive&&<VoiceInput apiBase={apiBase} value={story} onChange={setStory} label="Tell your story to the card assistant"/>}
+    <label className="field">Music you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={music} disabled={busy||liveActive} onChange={e=>setMusic(e.target.value)} placeholder="Gentle and hopeful, with a little piano feeling…"/></label>
+    <label className="field">Background you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={visual} disabled={busy||liveActive} onChange={e=>setVisual(e.target.value)} placeholder="Flowers, a calm garden, or a setting that matters to you…"/></label>
     <p className="concierge-disclosure">Your text is sent to our AI provider to prepare a suggestion. We currently recommend from our existing music collection. Named songs are not used, and custom music generation is not available yet.</p>
-    <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy}>{busy?"Thinking about your card…":plan?.stage==="clarify"?"Continue with my answer":plan?"Refine my recommendation":"Help me create something personal"}</button>{simple&&!plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{if(requireStory())onApply({title:"Just for you",originalStory:story,message:story,script:story,tone:"warm",voiceStyle:"female_soft",musicEnabled:true,backgroundId:"blossoms",...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{}),musicReason:"A gentle instrumental from our existing collection.",visualReason:"A warm, understated setting for your words."});}}>Use my words as written</button>}{plan&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
+    <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy||liveActive}>{busy?"Thinking about your card…":plan?.stage==="clarify"?"Continue with my answer":plan?"Refine my recommendation":"Help me create something personal"}</button>{simple&&!plan&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{if(requireStory())onApply({title:"Just for you",originalStory:story,message:story,script:story,tone:"warm",voiceStyle:"female_soft",musicEnabled:true,backgroundId:"blossoms",...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{}),musicReason:"A gentle instrumental from our existing collection.",visualReason:"A warm, understated setting for your words."});}}>Use my words as written</button>}{plan&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
     {busy&&<p role="status">Preparing your words and a matching atmosphere…</p>}{error&&<p className="concierge-error" role="alert">{error}</p>}
    </form>
    <div className="concierge-result" aria-live="polite" aria-busy={busy}>
@@ -61,7 +64,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
      <MediaChoices plan={plan} onChange={p=>{setPlan(p);setApplied(false);}} audioLabel="Recommended music sample"/>
      <p>{plan.visualReason}</p><p className="concierge-voice">Suggested voice: {plan.voiceStyle.replaceAll("_"," ")}</p>
      {plan.question&&<p className="concierge-question">{plan.question}</p>}
-     <button className="primary-button" type="button" disabled={busy} onClick={()=>{onApply(plan);setApplied(true);}}>Use this draft in my card</button><p className="concierge-disclosure">Applies these words, voice and atmosphere to your editor. Review and edit them before ordering. No payment or video generation starts here.</p>
+     <button className="primary-button" type="button" disabled={busy||liveActive} onClick={()=>{onApply(plan);setApplied(true);}}>Use this draft in my card</button><p className="concierge-disclosure">Applies these words, voice and atmosphere to your editor. Review and edit them before ordering. No payment or video generation starts here.</p>
      {applied&&<p role="status">Draft applied. Your editor is ready below.</p>}
     </>}
    </div>
