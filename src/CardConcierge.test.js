@@ -10,7 +10,7 @@ test("recommendation requires an explicit apply and follow-up includes the origi
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"My mom’s birthday"}});
  fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
  await screen.findByText("엄마 사랑해요.");expect(onApply).not.toHaveBeenCalled();
- fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));expect(onApply).toHaveBeenCalledWith(plan);
+ fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));expect(onApply).toHaveBeenCalledWith(expect.objectContaining(plan));
  fireEvent.change(screen.getByRole("textbox",{name:/Tell us what/}),{target:{value:"A little brighter"}});fireEvent.click(screen.getByRole("button",{name:"Refine my recommendation"}));
  await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));const body=JSON.parse(fetch.mock.calls[1][1].body);expect(body.history[0].content).toBe("My mom’s birthday");expect(body.history[1].role).toBe("assistant");
 });
@@ -51,4 +51,8 @@ test("music and background are chosen independently and request details survive 
  const onApply=jest.fn();render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={onApply}/>);
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A birthday greeting"}});fireEvent.change(screen.getByRole("textbox",{name:/Music you have/}),{target:{value:"Gentle and warm"}});fireEvent.change(screen.getByRole("textbox",{name:/Background you have/}),{target:{value:"An ocean sunset"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));await screen.findByRole("button",{name:"Use this draft in my card"});
  expect(JSON.parse(fetch.mock.calls[0][1].body).visual).toBe("An ocean sunset");fireEvent.change(screen.getByLabelText("Choose background music"),{target:{value:"playful"}});fireEvent.change(screen.getByLabelText("Choose background video"),{target:{value:"butterflies"}});expect(screen.getByLabelText("Selected background video")).toHaveAttribute("src","/backgrounds/butterflies.mp4");fireEvent.click(screen.getByRole("button",{name:"Use this draft in my card"}));expect(onApply).toHaveBeenCalledWith(expect.objectContaining({tone:"playful",backgroundId:"butterflies",musicPreference:"Gentle and warm",visualPreference:"An ocean sunset"}));
+});
+
+test("refinement keeps the original story across the editor and latest changes",async()=>{
+ const originalStory="엄마 생신이고 군 복무 중이라 멀리 있어요.";render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()} simple initialPlan={{...plan,originalStory}}/>);fireEvent.change(screen.getByRole("textbox",{name:/Tell us what/}),{target:{value:"배경만 바꿔줘"}});fireEvent.click(screen.getByRole("button",{name:"Refine my recommendation"}));await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));const data=JSON.parse(fetch.mock.calls[0][1].body);expect(data.originalStory).toBe(originalStory);expect(data.history[0].content).toBe(originalStory);expect(JSON.parse(data.history[1].content).message).toBe(plan.message);
 });
