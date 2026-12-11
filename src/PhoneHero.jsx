@@ -6,6 +6,10 @@ export default function PhoneHero() {
   const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const video = useRef(null);
   const [sound, setSound] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [turned, setTurned] = useState(false);
+  const [time, setTime] = useState(0);
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
     if (!playing || stage === 2) return;
     const timer = setTimeout(() => setStage(stage + 1), stage === 0 ? 3400 : 2800);
@@ -13,9 +17,11 @@ export default function PhoneHero() {
   }, [playing, stage]);
   useEffect(() => {
     if (!video.current) return;
-    if (playing) video.current.play()?.catch(() => setPlaying(false));
+    if (stage === 0) { video.current.currentTime = 0; setTime(0); setTurned(false); }
+    if (playing && stage === 2 && ready && (turned || reducedMotion)) video.current.play()?.catch(() => setPlaying(false));
     else video.current.pause();
-  }, [playing, stage]);
+  }, [playing, stage, ready, turned, reducedMotion]);
+  const caption = time < 2 ? "Hey Daniel, Happy Birthday!" : time < 4 ? "I hope your day is filled with laughter, love," : time < 6 ? "and everything you enjoy most." : time < 9 ? "You truly deserve all the happiness today." : time < 11 ? "Remember, you're so special and loved." : time < 12.2 ? "Enjoy every moment!" : "";
   return <section className="phone-hero" aria-labelledby="phone-hero-title">
     <div className="phone-hero-copy">
       <p className="eyebrow">YOUR PHOTO. YOUR WORDS. BROUGHT TO LIFE.</p>
@@ -36,7 +42,11 @@ export default function PhoneHero() {
         <div className={"phone-demo-screen stage-"+stage}>
           <div className="phone-demo-brand">dmc <span>✦</span></div>
           <div className="phone-demo-content">
-            {stage === 2 ? <video ref={video} src="/demo/birthday-v1.mp4" muted={!sound} playsInline preload="none" onEnded={()=>setStage(0)} aria-label="Example birthday video"/> : <div className="phone-demo-message" aria-hidden={stage===0}><span>FOR SOMEONE SPECIAL</span><h2>You make life<br/>more beautiful.</h2><p>A little reminder that you are loved. Today and always.</p><i>With love, Alex</i></div>}
+            <div className="phone-demo-video-page" aria-hidden={stage!==2}>
+              <video ref={video} src="/demo/birthday-v1.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
+              <div className="phone-demo-subtitle">{caption}</div>
+            </div>
+            <div className={"phone-demo-message "+(stage===2 && ready ? "turning" : "")} style={{animationPlayState:playing ? "running" : "paused"}} onAnimationEnd={()=>setTurned(true)} aria-hidden={stage===0 || (stage===2 && turned)}><span>FOR SOMEONE SPECIAL</span><h2>You make life<br/>more beautiful.</h2><p>A little reminder that you are loved. Today and always.</p><i>With love, Alex</i></div>
             {stage < 2 && <div className={"phone-demo-cover "+(stage===1 ? "turning" : "")} style={{animationPlayState:playing ? "running" : "paused"}} aria-hidden={stage===1}><div className="gift-cover"><img src="/occasions-watercolor/single-bloom.webp" width="720" height="960" alt="A single pink watercolor poppy with a fine gold border"/><span className="gift-heading">Just for you</span></div><p>A little something for you</p></div>}
           </div>
           <p className="phone-demo-caption">{["A card, just for you", "Words from the heart", "A message brought to life"][stage]}</p>
