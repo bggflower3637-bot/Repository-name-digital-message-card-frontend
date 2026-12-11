@@ -11,7 +11,7 @@ import "./PastelTheme.css";
 import "./WatercolorTheme.css";
 
 function readDraft(){try{return JSON.parse(sessionStorage.getItem("dmc:simple-draft")||"null")||{};}catch{return {};}}
-function reviewAccess(){try{const token=new URLSearchParams(window.location.hash.slice(1)).get("review");if(/^[a-f0-9]{64}$/.test(token||""))sessionStorage.setItem("dmc:review-token",token);return sessionStorage.getItem("dmc:review-token")||"";}catch{return "";}}
+function reviewAccess(){try{const params=new URLSearchParams(window.location.hash.slice(1)),voice=params.get("voice_review");if(/^[a-f0-9]{64}$/.test(voice||""))sessionStorage.setItem("dmc:voice-review",voice);const token=params.get("review");if(/^[a-f0-9]{64}$/.test(token||""))sessionStorage.setItem("dmc:review-token",token);return sessionStorage.getItem("dmc:review-token")||"";}catch{return "";}}
 export default function SimpleStudio({apiBase}){
  const doorDash=new URLSearchParams(window.location.search).get("source")==="doordash";
  const activeKey=doorDash?"dmc:doordash-active":"dmc:active-card",attemptKey=doorDash?"dmc:doordash-attempt":"dmc:generation-attempt";
