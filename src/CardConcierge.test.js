@@ -4,6 +4,15 @@ import CardConcierge from "./CardConcierge";
 import App from "./App";
 const plan={reply:"A warm birthday gift.",title:"For Mom",message:"엄마 사랑해요.",script:"Happy birthday, Mom. I love you.",tone:"calm",voiceStyle:"female_soft",musicEnabled:false,musicReason:"Keep the focus on your words.",visualReason:"A peaceful setting.",question:"Would you like it brighter?"};
 beforeEach(()=>{sessionStorage.clear();global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({ok:true,plan})});});
+test("a clarification cannot be applied and its answer keeps the original brief",async()=>{
+ const brief={recipient:"",occasion:"birthday",intent:"",style:"",details:"",avoid:""};
+ fetch.mockResolvedValueOnce({ok:true,json:async()=>({ok:true,plan:{...plan,stage:"clarify",brief,message:"",script:"",question:"Who is the birthday card for?"}})});
+ render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()}/>);
+ fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Birthday card"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
+ await screen.findByText("Who is the birthday card for?");expect(screen.queryByRole("button",{name:"Use this draft in my card"})).not.toBeInTheDocument();
+ fireEvent.change(screen.getByRole("textbox",{name:"Tell us a little more"}),{target:{value:"For my wife"}});fireEvent.click(screen.getByRole("button",{name:"Continue with my answer"}));
+ await screen.findByRole("button",{name:"Use this draft in my card"});const body=JSON.parse(fetch.mock.calls[1][1].body);expect(body.originalStory).toBe("Birthday card");expect(body.brief).toEqual(brief);
+});
 afterEach(()=>{jest.restoreAllMocks();window.history.replaceState({},"","/");});
 test("recommendation requires an explicit apply and follow-up includes the original conversation",async()=>{
  const onApply=jest.fn();render(<CardConcierge apiBase="https://api.example.test" mode="photo" onApply={onApply}/>);
