@@ -9,6 +9,7 @@ import "./App.css";
 import "./SimpleStudio.css";
 import "./PastelTheme.css";
 import "./WatercolorTheme.css";
+import "./StudioPalette.css";
 
 function readDraft(){try{return JSON.parse(sessionStorage.getItem("dmc:simple-draft")||"null")||{};}catch{return {};}}
 function reviewAccess(){try{const params=new URLSearchParams(window.location.hash.slice(1)),voice=params.get("voice_review");if(/^[a-f0-9]{64}$/.test(voice||""))sessionStorage.setItem("dmc:voice-review",voice);const token=params.get("review");if(/^[a-f0-9]{64}$/.test(token||""))sessionStorage.setItem("dmc:review-token",token);return sessionStorage.getItem("dmc:review-token")||"";}catch{return "";}}
@@ -77,7 +78,7 @@ export default function SimpleStudio({apiBase}){
   <div className="simple-preview-note">{doorDash?"DOORDASH ORDER · Send your details for store review · No payment here":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Public ordering is not open yet"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><a href="#create-with-ai" onClick={showChoices}>Create a message <span aria-hidden="true">↗</span></a></header>
   <main id="top" className="simple-main"><PhoneHero onCreate={showChoices}/>
-   <section id="create-with-ai" className="simple-create" aria-labelledby={choosing&&!order?"simple-create-title":undefined} aria-label={!choosing||order?"Create your card":undefined} tabIndex={-1}>
+   <section id="create-with-ai" className="simple-create" data-card-mode={mode||"quick"} aria-labelledby={choosing&&!order?"simple-create-title":undefined} aria-label={!choosing||order?"Create your card":undefined} tabIndex={-1}>
     <nav className="simple-steps" aria-label="Card creation progress"><ol>{["Choose your card","Tell your story","Review your message","Delivery"].map((label,index)=><li key={label} aria-current={index===(order?3:choosing?0:(!draft||editing)?1:2)?"step":undefined}><span>{index+1}</span>{label}</li>)}</ol></nav>
     {choosing&&!order&&<div className="simple-section-heading"><p>STEP 1 / CHOOSE YOUR CARD</p><h2 id="simple-create-title">One story. Two ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span>{mode&&<button type="button" className="simple-start-over" onClick={()=>{setMode("");setChoosing(true);setDraft(null);setPhoto(null);setConsent(false);setEditing(false);setComplete(false);setError("");setSender("");setRecipient("");setEmail("");if(!order||job?.status==="completed"||job?.needsHelp||job?.intakeStatus==="rejected"){setOrder(null);setJob(null);attempt.current=null;sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);}}}>Start a new message</button>}</div>}
     {choosing&&!order&&<div className="simple-paths" role="group" aria-label="Choose how to create">

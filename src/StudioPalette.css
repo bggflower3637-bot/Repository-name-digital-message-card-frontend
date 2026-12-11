@@ -1,0 +1,40 @@
+/* One pigment family per card path; ivory paper, gold and yellow actions are shared. */
+.simple-app .simple-create,
+.simple-app .simple-paths>button:first-child{
+ --card-ink:#71364f;--card-muted:#835967;--card-accent:#b64f76;
+ --card-line:#d8a2b4;--card-wash:#fbe6ec;--card-paper:#fff8fa;--card-hover:#f5d4df;
+}
+.simple-app .simple-create[data-card-mode=photo],
+.simple-app .simple-paths>button:nth-child(2){
+ --card-ink:#57416f;--card-muted:#746080;--card-accent:#8a62aa;
+ --card-line:#c2abd5;--card-wash:#eee5f6;--card-paper:#fcf9ff;--card-hover:#e3d4ef;
+}
+.simple-app .simple-paths>button,
+.simple-app .simple-paths>button:nth-child(2){background:linear-gradient(135deg,var(--card-paper),var(--card-wash));color:var(--card-ink);border-color:var(--card-line);box-shadow:inset 0 0 0 5px var(--card-paper),inset 0 0 0 6px #e5d3a7,0 7px 20px #73526310}
+.simple-app .simple-paths>button :is(h3,.simple-path-action,.simple-path-number){color:var(--card-ink)}
+.simple-app .simple-paths>button p{color:var(--card-muted)}
+.simple-app .simple-paths>button svg{stroke:var(--card-accent)}
+.simple-app .simple-create :is(.simple-mode-line,.simple-photo-upload,.card-concierge,.simple-atmosphere,.voice-input,.live-consultation){background:linear-gradient(120deg,var(--card-paper),var(--card-wash));border:1px solid var(--card-line);color:var(--card-ink)}
+.simple-app .simple-create .simple-mode-line{padding:14px 18px;border-radius:12px}
+.simple-app .simple-create :is(.simple-review,.concierge-result){background:var(--card-paper);border-color:var(--card-line);box-shadow:inset 0 0 0 5px var(--card-paper),inset 0 0 0 6px #e5d3a7}
+.simple-app .simple-create :is(.simple-mode-line>span,.simple-kicker,.simple-review-top h2,.concierge-intro h2,.concierge-intro h2 em,.concierge-result h3,.concierge-result h4,.simple-atmosphere h3,.concierge-reply,.field,.simple-review-bottom p,.simple-confirmation,.simple-path-action){color:var(--card-ink)}
+.simple-app .simple-create :is(.simple-mode-line p,.simple-photo-upload p,.simple-consent,.concierge-intro>p:last-child,.concierge-disclosure,.concierge-result p,.concierge-optional,.concierge-voice,.simple-help,.simple-review-top p,.simple-atmosphere p,.simple-atmosphere label,.voice-input-hint,.voice-input-status,.live-consultation>p,.live-consultation details p){color:var(--card-muted)!important}
+.simple-app .simple-create :is(input:not([type=checkbox]):not([type=file]),textarea,select){background:var(--card-paper);color:var(--card-ink);border-color:var(--card-line)}
+.simple-app .simple-create :is(input,textarea)::placeholder{color:var(--card-muted);opacity:.85}
+.simple-app .simple-create input[type=checkbox]{accent-color:var(--card-accent)}
+.simple-app .simple-create :is(.simple-delivery,.simple-confirmation,.concierge-question){border-color:var(--card-line)}
+.simple-app .simple-create :is(.text-button,.simple-review-top button,.simple-start-over){color:var(--card-ink);border-color:var(--card-line)}
+.simple-app .simple-create .concierge-actions>.text-button{background:var(--card-paper);color:var(--card-ink);border-color:var(--card-line)}
+.simple-app .simple-create .simple-steps li{color:var(--card-muted)}
+.simple-app .simple-create .simple-steps li[aria-current=step]{color:var(--card-ink)}
+.simple-app .simple-create .simple-steps li[aria-current=step]>span{background:var(--card-wash);border-color:var(--card-accent)}
+.simple-app .simple-create .live-consultation-button[aria-pressed=true]{background:var(--card-hover);color:var(--card-ink);border-color:var(--card-accent)}
+.simple-app .simple-create :is(.primary-button,.voice-input-button:not(.recording),.live-consultation-button:not([aria-pressed=true])){background:linear-gradient(110deg,#ffe28a,#f6d166);color:#63491d;border-color:#d3aa45;box-shadow:0 5px 15px #cda5451b}
+.simple-app .simple-create input[type=file]::file-selector-button{background:var(--card-paper);color:var(--card-ink);border:1px solid var(--card-line);border-radius:8px;padding:8px 12px;margin-right:10px}
+.simple-app .simple-create :is(button,a,input,textarea,select,summary):focus-visible{outline-color:var(--card-accent)}
+@media(hover:hover){
+ .simple-app .simple-paths>button:hover,.simple-app .simple-paths>button:nth-child(2):hover{background:linear-gradient(135deg,var(--card-paper),var(--card-hover));border-color:var(--card-accent);box-shadow:inset 0 0 0 5px var(--card-paper),inset 0 0 0 6px #e5d3a7,0 9px 24px #73526320}
+ .simple-app .simple-create :is(.text-button,.simple-review-top button,.simple-start-over,summary):hover:not(:disabled){background:var(--card-wash);color:var(--card-ink);box-shadow:0 0 0 4px var(--card-wash)}
+ .simple-app .simple-create :is(input,textarea,select):hover{background:var(--card-paper);border-color:var(--card-accent)}
+ .simple-app .simple-create :is(.primary-button,.voice-input-button:not(.recording),.live-consultation-button:not([aria-pressed=true])):hover:not(:disabled){background:linear-gradient(110deg,#ffda68,#efc24a);color:#553b13;border-color:#bc9232;box-shadow:0 7px 18px #bd943a2b}
+}
