@@ -1,0 +1,63 @@
+Music by Kevin MacLeod (incompetech.com), CC BY 4.0. Excerpts normalized; mixed under speech.
+https://creativecommons.org/licenses/by/4.0/
+
+happy-01: Carefree / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3
+happy-02: Cheery Monday / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cheery%20Monday.mp3
+happy-03: Happy Alley / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Happy%20Alley.mp3
+happy-04: Wallpaper / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Wallpaper.mp3
+happy-05: Allada / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Allada.mp3
+happy-06: Ambler / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ambler.mp3
+happy-07: Aurea Carmina / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Aurea%20Carmina.mp3
+happy-08: Balloon Game / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Balloon%20Game.mp3
+happy-09: Bama Country / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bama%20Country.mp3
+happy-10: Batty McFaddin - Slower / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Batty%20McFaddin%20-%20Slower.mp3
+energetic-01: Adventures in Adventureland / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Adventures%20in%20Adventureland.mp3
+energetic-02: AhDah / https://incompetech.com/music/royalty-free/mp3-royaltyfree/AhDah.mp3
+energetic-03: Ancient Mystery Waltz (Presto) / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ancient%20Mystery%20Waltz%20Presto.mp3
+energetic-04: Ancient Mystery Waltz (Vivace) / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ancient%20Mystery%20Waltz%20Vivace.mp3
+energetic-05: Apero Hour / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Apero%20Hour.mp3
+energetic-06: Aquarium / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Aquarium.mp3
+energetic-07: Arroz Con Pollo / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Arroz%20Con%20Pollo.mp3
+energetic-08: Ashton Manor / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ashton%20Manor.mp3
+energetic-09: Autumn Day / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Autumn%20Day.mp3
+energetic-10: Awesome Call / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Awesome%20Call.mp3
+gentle-01: Deliberate Thought / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deliberate%20Thought.mp3
+gentle-02: Easy Lemon / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Easy%20Lemon.mp3
+gentle-03: A Very Brady Special / https://incompetech.com/music/royalty-free/mp3-royaltyfree/A%20Very%20Brady%20Special.mp3
+gentle-04: Amazing Grace 2011 / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Amazing%20Grace%202011.mp3
+gentle-05: Avec Soin / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Avec%20Soin.mp3
+gentle-06: Beach Party / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beach%20Party.mp3
+gentle-07: Bittersweet / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bittersweet.mp3
+gentle-08: Blue Paint / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Blue%20Paint.mp3
+gentle-09: Canon in D for Autoharp / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Canon%20in%20D%20for%20Autoharp.mp3
+gentle-10: Canon in D for Two Harps / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Canon%20in%20D%20for%20Two%20Harps.mp3
+warm-01: Life of Riley / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3
+warm-02: Touching Story / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Story.mp3
+warm-03: Angel Share / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Angel%20Share.mp3
+warm-04: Angels We Have Heard on High / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Angels%20We%20Have%20Heard%20%28piano%29.mp3
+warm-05: Aretes / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Aretes.mp3
+warm-06: Awaiting Return / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Awaiting%20Return.mp3
+warm-07: Bright Wish / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bright%20Wish.mp3
+warm-08: Carpe Diem / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carpe%20Diem.mp3
+warm-09: Chipper Doodle / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chipper%20Doodle.mp3
+warm-10: Chipper Doodle v2 / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chipper%20Doodle%20v2.mp3
+romantic-01: Almost in F / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Almost%20in%20F.mp3
+romantic-02: Sunshine / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sunshine%20A.mp3
+romantic-03: Almost New / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Almost%20New.mp3
+romantic-04: Ambiment / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ambiment.mp3
+romantic-05: Ancient Winds / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ancient%20Winds.mp3
+romantic-06: Andreas Theme / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Andreas%20Theme.mp3
+romantic-07: BossaBossa / https://incompetech.com/music/royalty-free/mp3-royaltyfree/BossaBossa.mp3
+romantic-08: Canon in D for Two Renaissance Harps / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Canon%20in%20D%20for%20Two%20Renaissance%20Harps.mp3
+romantic-09: Clean Soul / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clean%20Soul.mp3
+romantic-10: Clear Air / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clear%20Air.mp3
+comfort-01: Airship Serenity / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Airship%20Serenity.mp3
+comfort-02: Ancient Rite / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ancient%20Rite.mp3
+comfort-03: Comfortable Mystery 2 / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Comfortable%20Mystery%202.mp3
+comfort-04: Consort for Brass / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Consort%20for%20Brass.mp3
+comfort-05: Continue Life / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Continue%20Life.mp3
+comfort-06: Healing / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Healing.mp3
+comfort-07: Danse Morialta / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Danse%20Morialta.mp3
+comfort-08: Daybreak / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Daybreak.mp3
+comfort-09: Peace of Mind / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Peace%20of%20Mind.mp3
+comfort-10: Relaxing Piano Music / https://incompetech.com/music/royalty-free/mp3-royaltyfree/Relaxing%20Piano%20Music.mp3

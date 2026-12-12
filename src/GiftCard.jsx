@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from "react";
 import "./GiftCard.css";
+import {MusicCredit} from "./MusicLibrary";
 
 export const defaultCard = {id:"champagne-rose", version:1, title:"Just for you", message:""};
 export const sampleCard = {...defaultCard, message:"A little reminder that you are loved. Wishing you a beautiful day."};
@@ -11,7 +12,7 @@ export function CardCover({card=defaultCard}) {
   </div>;
 }
 
-export function GiftCard({card, senderName, recipientName, videoUrl}) {
+export function GiftCard({card, senderName, recipientName, videoUrl,musicCredit}) {
   const [open,setOpen] = useState(false);
   return <div className="gift-experience">
     {!open ? <button className="gift-closed" onClick={()=>setOpen(true)} aria-label="Open your card">
@@ -23,6 +24,7 @@ export function GiftCard({card, senderName, recipientName, videoUrl}) {
         <p className="gift-message">{card.message}</p>
         {senderName && <p>With love, {senderName}</p>}
         {videoUrl && <video controls playsInline preload="none" src={videoUrl} aria-label="Play your personal video"/>}
+        {musicCredit&&<MusicCredit track={musicCredit}/>}
         <button type="button" onClick={()=>setOpen(false)}>See the cover again</button>
       </section>
     </div>}
