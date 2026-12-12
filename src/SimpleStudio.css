@@ -3,9 +3,4 @@
 .simple-start-over{display:block;margin:15px auto 0;padding:8px;background:none;color:#788573;font-size:11px;text-decoration:underline;text-underline-offset:4px}
 .simple-steps{max-width:1000px;margin:0 auto 24px}.simple-steps ol{display:flex;gap:16px;list-style:none;margin:0;padding:0}.simple-steps li{display:flex;align-items:center;gap:8px;flex:1;font-size:12px;color:#856875;opacity:.6}.simple-steps li>span{display:grid;place-items:center;width:27px;height:27px;flex-shrink:0;border:1px solid #cfb77d;border-radius:50%}.simple-steps li[aria-current=step]{opacity:1;font-weight:700;color:#65445a}.simple-steps li[aria-current=step]>span{background:#f9dc77}.simple-making .simple-mode-line{flex-wrap:wrap}.simple-making .simple-mode-line>button{margin-left:auto}@media(max-width:600px){.simple-steps ol{gap:8px;flex-wrap:wrap}.simple-steps li{flex-basis:44%;font-size:11px}}
 
-/* Wait for the existing scroll to arrive, then bring the next screen up from below. */
-.simple-making--enter-a{animation:studio-step-up-a 660ms cubic-bezier(.22,1,.36,1) 480ms both}
-.simple-making--enter-b{animation:studio-step-up-b 660ms cubic-bezier(.22,1,.36,1) 480ms both}
-@keyframes studio-step-up-a{from{transform:translateY(min(55svh, 380px));opacity:1}to{transform:translateY(0);opacity:1}}
-@keyframes studio-step-up-b{from{transform:translateY(min(55svh, 380px));opacity:1}to{transform:translateY(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){.simple-making--enter-a,.simple-making--enter-b{animation:none}}
+.simple-create{overflow-anchor:none}
