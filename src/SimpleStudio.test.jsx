@@ -7,7 +7,7 @@ function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
 test("creation navigation smoothly brings the newly available step into focus",()=>{
- render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with a little AI help/}));
+ render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with AI help/}));
  expect(document.activeElement).toBe(document.getElementById("create-with-ai"));
  expect(screen.getByRole("heading",{name:"Let’s make something personal."})).toBeVisible();
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
