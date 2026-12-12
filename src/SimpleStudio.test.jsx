@@ -13,10 +13,10 @@ test("creation navigation smoothly brings the newly available step into focus",(
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole("button",{name:"Continue without voice"}));
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- expect(document.getElementById("create-with-ai")).toHaveFocus();
+ expect(document.getElementById("create-card")).toHaveFocus();
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole("button",{name:"Back"}));fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));
- expect(document.getElementById("create-with-ai")).toHaveFocus();
+ expect(document.getElementById("create-card")).toHaveFocus();
  expect(screen.getByLabelText("Add your portrait")).toBeVisible();expect(fetch).not.toHaveBeenCalled();
 });
 test("voice review access survives navigation from the hero into the editor",()=>{
