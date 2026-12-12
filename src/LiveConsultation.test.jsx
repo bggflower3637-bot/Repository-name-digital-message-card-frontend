@@ -10,14 +10,14 @@ test("preview admission happens before microphone permission and denial leaves t
  fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await screen.findByText("Voice preview requires a review link.");expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
 });
 
-test("the preview warns before its limit and keeps the conversation after releasing media",async()=>{
+test.each([90,300])("the %s-second consultation warns and retains the conversation after releasing media",async seconds=>{
  const {stop,close}=setupAudio(),onHandoff=vi.fn();let socket;
  vi.stubGlobal("WebSocket",class {constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});
  global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});
  render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={vi.fn()} onHandoff={onHandoff}/>);
  fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await waitFor(()=>expect(socket).toBeDefined());
  const {act}=await import("@testing-library/react");vi.useFakeTimers();
- act(()=>{socket.onmessage({data:JSON.stringify({type:"ready",maxSeconds:90})});socket.onmessage({data:JSON.stringify({type:"transcript",role:"user",delta:"A card for Mom"})});vi.advanceTimersByTime(70000);});
+ act(()=>{socket.onmessage({data:JSON.stringify({type:"ready",maxSeconds:seconds})});socket.onmessage({data:JSON.stringify({type:"transcript",role:"user",delta:"A card for Mom"})});vi.advanceTimersByTime((seconds-20)*1000);});
  expect(screen.getByText(/Wrapping up — 20s/)).toBeVisible();expect(stop).not.toHaveBeenCalled();
  act(()=>vi.advanceTimersByTime(20000));
  expect(screen.getByText(/This short voice preview has ended/)).toBeVisible();expect(screen.getByText("A card for Mom")).toBeVisible();expect(stop).toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(onHandoff).toHaveBeenCalledTimes(1);expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
