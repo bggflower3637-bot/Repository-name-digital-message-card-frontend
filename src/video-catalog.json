@@ -1,0 +1,80 @@
+[
+  {
+    "id": "garden-bees",
+    "name": "Summer blossoms",
+    "category": "flowers",
+    "file": "garden-bees.mp4",
+    "poster": "garden-bees.jpg",
+    "duration": 9.46,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Bumblebee_on_flowers.webm",
+    "artist": "Роман Рябенко",
+    "sha256": "d2c5dce3e6c4507f2fa293c7026e0dfdb4be61396f89f2b60d85ec2b6615800a"
+  },
+  {
+    "id": "cloud-drift",
+    "name": "Cloud drift",
+    "category": "sky",
+    "file": "cloud-drift.mp4",
+    "poster": "cloud-drift.jpg",
+    "duration": 16.0,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:All4sounds_-_Cloud_Time_lapse.webm",
+    "artist": "All4sounds",
+    "sha256": "d53ea1b71ef0bd2f999c477b0545fcdf1ce96c7672437f8f7db909bbda64bc5a"
+  },
+  {
+    "id": "sunrise-beach",
+    "name": "Sunrise beach",
+    "category": "water",
+    "file": "sunrise-beach.mp4",
+    "poster": "sunrise-beach.jpg",
+    "duration": 16.0,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunrise_Glow_Over_Surf_Beach_with_Pink_Horizon_and_Vibrant_Sand_Tones.webm",
+    "artist": "JaredMcKenzie",
+    "sha256": "d66698f927ff7777e60cde7186bb68b071d0efcc05a1f1464fe33092578520b8"
+  },
+  {
+    "id": "river-stones",
+    "name": "Flowing river",
+    "category": "water",
+    "file": "river-stones.mp4",
+    "poster": "river-stones.jpg",
+    "duration": 11.17,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:River_Bank-Closeup.webm",
+    "artist": "Chazzie1769",
+    "sha256": "7f81b6becf0e9bbdeb470f1b1812e37de94793f9a7e848f9545bd078a0e4a00b"
+  },
+  {
+    "id": "sunset-lake",
+    "name": "Lake after sunset",
+    "category": "sky",
+    "file": "sunset-lake.mp4",
+    "poster": "sunset-lake.jpg",
+    "duration": 16.0,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:After_Sunset_on_the_Sandbar_at_the_Mouth_of_Mission_Creek.webm",
+    "artist": "Extemporalist",
+    "sha256": "212e071408b858e47fbd81f873a20e5a39eec537b1df489729ed945ad88c65b6"
+  },
+  {
+    "id": "quiet-lagoon",
+    "name": "Quiet lagoon",
+    "category": "water",
+    "file": "quiet-lagoon.mp4",
+    "poster": "quiet-lagoon.jpg",
+    "duration": 16.0,
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Barre_River_Mouth.webm",
+    "artist": "Lothur",
+    "sha256": "a56b060b217c7273205538c7a85bc7e8da089cd719dc30e3bc172c1982307494"
+  }
+]

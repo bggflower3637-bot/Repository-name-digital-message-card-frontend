@@ -34,7 +34,7 @@ export default function SenderCardReview({apiBase,order,status,onRefresh}){
     <label className="field">Spoken message and subtitles<textarea rows={4} maxLength={status.mode==="photo"?160:500} value={draft.script} onChange={e=>setDraft(p=>({...p,script:e.target.value}))}/></label>
     <MediaChoices plan={draft} onChange={setDraft}/>
     <p>Changes request a new version for production review. You will review that finished version before sending. The current card will not be sent.</p>
-    <button type="button" className="primary-button" disabled={busy} onClick={()=>request("revision",{script:draft.script,card:draft.card,tone:draft.tone,musicEnabled:draft.musicEnabled,backgroundId:draft.backgroundId,voiceStyle:draft.voiceStyle})}>{busy?"Saving changes…":"Save changes & request a new version"}</button>
+    <button type="button" className="primary-button" disabled={busy} onClick={()=>request("revision",{script:draft.script,card:draft.card,tone:draft.tone,musicId:draft.musicId||"",musicEnabled:draft.musicEnabled,backgroundId:draft.backgroundId,voiceStyle:draft.voiceStyle})}>{busy?"Saving changes…":"Save changes & request a new version"}</button>
    </div>:<div className="sender-delivery">
     <label className="field">Delivery email<input type="email" autoComplete="email" value={email} disabled={locked} onChange={e=>{setEmail(e.target.value);setConfirmed(false);}}/></label>
     <p>Use your own email to forward the card yourself, or enter the recipient’s email to send it directly.</p>
