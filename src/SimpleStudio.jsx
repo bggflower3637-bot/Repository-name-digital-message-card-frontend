@@ -74,7 +74,7 @@ export default function SimpleStudio({apiBase}){
  function previous(){if(submitting)return;if(order){if(requestView==="status")setRequestView("summary");else if(requestView==="summary"){setRequestView("choices");setChoosing(true);}else{setDestination({id:"top"});return;}}else if(choosing){setDestination({id:"top"});return;}else if(complete){setComplete(false);}else if(draft&&!editing){setReviewEditing(false);setEditing(true);}else{setChoosing(true);}setError("");setDestination({id:"create-with-ai"});}
  function resumeRequest(){setRequestView("status");setError("");setDestination({id:"create-with-ai"});}
  function choose(next){if(order){sessionStorage.setItem(activeKey+":previous",JSON.stringify(order));setLastRequest(order);sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);attempt.current=null;setOrder(null);setJob(null);setDraft(null);setConsultations({});setPhoto(null);setConsent(false);storePhoto(null,false);setOrderReference("");setCustomerName("");setEditing(false);setReviewEditing(false);setRequestView("status");window.history.replaceState(null,"",window.location.pathname+window.location.search+"#create-with-ai");}else if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:voiceEntry?"create-with-ai":"create-card",forwardOnly:!voiceEntry});}
- function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setReviewEditing(false);setComplete(false);setError("");setDestination({id:"create-with-ai"});}
+ function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setReviewEditing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true});}
  function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
  function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);storePhoto(file,false);setComplete(false);}
  function review(){
@@ -87,7 +87,7 @@ export default function SimpleStudio({apiBase}){
   if(phone.trim()&&(!/^[+\d() .-]+$/.test(phone.trim())||phone.replace(/\D/g,"").length<7||phone.replace(/\D/g,"").length>15))return showError("Enter a valid phone number, including the country code when needed.");
   if(externalOrder&&(!/^[a-zA-Z0-9][a-zA-Z0-9 #_-]{3,99}$/.test(orderReference.trim())||!customerName.trim()))return showError("Enter your order number and the name used on that order.");
   if(externalOrder&&draft.script.length>(mode==="photo"?160:500))return showError(mode==="photo"?"Keep the spoken photo message within 160 characters.":"Keep the spoken message within 500 characters.");
-  setReviewEditing(false);setComplete(true);setDestination({id:"message-preview"});
+  setReviewEditing(false);setComplete(true);setDestination({id:"message-preview",forwardOnly:true});
  }
  async function createCard(){
   if(submitting||order)return;
@@ -129,7 +129,7 @@ export default function SimpleStudio({apiBase}){
       <div><label htmlFor="simple-photo" className="simple-upload-label">{photo?"Change your portrait":"Add your portrait"}</label><input id="simple-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>selectPhoto(e.target.files?.[0])}/><p>One person, facing the camera. JPG, PNG or WebP · Up to 10 MB.</p><label className="simple-consent"><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);storePhoto(photo,e.target.checked);}}/>I have permission to use this photo and create an AI video of the person shown.</label></div>
      </div>}
      {(!draft||editing)&&<CardConcierge key={mode+":"+voiceHandoffVersion} apiBase={apiBase} mode={mode} onApply={apply} simple initialPlan={editing?draft:null} initialState={consultations[mode]} selfDirected={creationStyle==="manual"} voiceManaged={voiceEntry} onStateChange={state=>setConsultations(previous=>({...previous,[mode]:state}))}/>}
-     {draft&&editing&&<button type="button" className="primary-button simple-resume-review" onClick={()=>{setEditing(false);setReviewEditing(false);setComplete(false);setDestination({id:"create-with-ai"});}}>Continue to message review ↗</button>}
+     {draft&&editing&&<button type="button" className="primary-button simple-resume-review" onClick={()=>{setEditing(false);setReviewEditing(false);setComplete(false);setDestination({id:"create-card",forwardOnly:true});}}>Continue to message review ↗</button>}
      {draft&&!editing&&<section className="simple-review" aria-labelledby="simple-review-title">
       <div className="simple-review-top"><div><span className="simple-kicker">YOUR PERSONAL MESSAGE</span><h2 id="simple-review-title">A little more you.</h2><p>Read your message and preview the music and background.</p></div><button type="button" className="simple-edit-toggle" aria-expanded={reviewEditing} aria-controls="message-review-content" onClick={()=>setReviewEditing(value=>!value)}>{reviewEditing?"Done":"Edit"}</button></div>
       <div className="simple-review-grid" id="message-review-content"><div>{reviewEditing?<>
