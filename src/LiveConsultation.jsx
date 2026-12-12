@@ -11,6 +11,8 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useImperativeHandle(ref,()=>({start,stop}));
  useEffect(()=>{if(!guided){stop();return;}const s=current.current;if(s?.socket?.readyState===1&&s.ready)s.socket.send(JSON.stringify({type:"card_mode",mode:context.modeSelected?context.mode:null}));},[context.mode,context.modeSelected,guided]);
+ function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify({type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
+ useEffect(()=>{reportScreen(current.current);},[context.screen?.stage,context.screen?.photo,context.screen?.consent,guided]);
  async function start(overrides){
   const startingContext={...contextRef.current,...(overrides||{})};
   if(current.current)return;
@@ -32,7 +34,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.worklet.port.onmessage=event=>{if(s.socket.readyState!==1||!s.ready)return;const bytes=new Uint8Array(event.data);let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);if(s.socket.bufferedAmount<80000)s.socket.send(JSON.stringify({type:"audio",audio:btoa(binary)}));else{setMessage("The connection is slow. Please try again later.");stop();}};
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
-    if(data.type==="ready"){s.ready=true;if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:contextRef.current.mode}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(90,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
+    if(data.type==="ready"){s.ready=true;reportScreen(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:contextRef.current.mode}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(90,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
     else if(data.type==="transcript"){if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="thinking")setPhase("thinking");
