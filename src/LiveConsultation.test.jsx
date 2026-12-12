@@ -3,7 +3,7 @@ import {render,screen,fireEvent,waitFor,cleanup} from "@testing-library/react";
 import {vi,afterEach,test,expect} from "vitest";
 import LiveConsultation from "./LiveConsultation";
 function setupAudio(){const stop=vi.fn(),close=vi.fn().mockResolvedValue();window.AudioContext=vi.fn(function(){return {sampleRate:24000,resume:vi.fn().mockResolvedValue(),close,audioWorklet:{addModule:vi.fn().mockResolvedValue()},createMediaStreamSource:()=>({connect:vi.fn(),disconnect:vi.fn()})};});window.AudioWorkletNode=vi.fn(function(){return {port:{},connect:vi.fn(),disconnect:vi.fn()};});Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:vi.fn().mockResolvedValue({getTracks:()=>[{stop}]})}});return {stop,close};}
-afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();sessionStorage.clear();});
+afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();sessionStorage.clear();localStorage.clear();});
 test("preview admission happens before microphone permission and denial leaves text usable",async()=>{
  const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:false,json:async()=>({error:"Voice preview requires a review link."})});
  render(<LiveConsultation apiBase="https://api.example.test" context={{mode:"quick"}} onPlan={vi.fn()}/>);
@@ -49,4 +49,12 @@ test('guided entry starts imperatively and card choice keeps the same microphone
 
 test('guided screen changes report only bounded UI state without reconnecting or sending photo details',async()=>{
  setupAudio();let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})});const {act}=await import('@testing-library/react');const view=render(<LiveConsultation guided apiBase="/api" context={{mode:'photo',modeSelected:true,screen:{stage:'story',photo:false}}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());act(()=>socket.onmessage({data:JSON.stringify({type:'ready'})}));view.rerender(<LiveConsultation guided apiBase="/api" context={{mode:'photo',modeSelected:true,screen:{stage:'story',photo:true,consent:true,filename:'private.jpg'}}}/>);expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'screen_context',stage:'story',photo:true,consent:true}));expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private.jpg');expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+
+test("a new tab sends the browser's approved access before microphone admission",async()=>{
+ setupAudio();localStorage.setItem('dmc:voice-access',JSON.stringify({code:'a'.repeat(64),expiresAt:Date.now()+60000}));
+ global.fetch=vi.fn().mockResolvedValue({ok:false,status:429,json:async()=>({code:'VOICE_BUDGET_LIMIT',error:'The remaining approved voice test budget cannot cover another session.'})});
+ render(<LiveConsultation apiBase="https://api.example.test" context={{}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));
+ await screen.findByText(/remaining approved voice test budget/);expect(JSON.parse(fetch.mock.calls[0][1].body).reviewCode).toBe('a'.repeat(64));expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(localStorage.getItem('dmc:voice-access')).not.toBeNull();
 });
