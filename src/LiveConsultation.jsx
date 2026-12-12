@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
 import "./LiveConsultation.css";
 import {VoicePlayback} from "./voicePlayback";
-function reviewCode(){try{const value=new URLSearchParams(window.location.hash.slice(1)).get("voice_review");if(/^[a-f0-9]{64}$/.test(value||""))sessionStorage.setItem("dmc:voice-review",value);return sessionStorage.getItem("dmc:voice-review")||"";}catch{return "";}}
+import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const contextRef=useRef(context);contextRef.current=context;
@@ -21,8 +21,10 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    // Resume audio within this button gesture; microphone is requested only after preview admission.
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error("Live voice is not supported in this browser. You can still record or type below.");
    s.audio=new Audio({sampleRate:24000,latencyHint:"interactive"});s.playback=new VoicePlayback(s.audio);await s.audio.resume();
-   const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:reviewCode(),context:startingContext})});
-   const result=await response.json();if(!response.ok||!result.ticket)throw Error(response.status===404?"Voice consultation is being prepared. Please continue with text.":result.error||"Voice consultation is unavailable. Please continue with text.");
+   const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:voiceReviewCode(),context:startingContext})});
+   const result=await response.json().catch(()=>null);
+   if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code))clearVoiceAccess();throw Error(response.status===404?"Voice consultation is not enabled on this server yet.":result?.error||"The voice server could not be reached. Please retry in a moment.");}
+   if(result.accessExpiresAt)rememberVoiceAccess(voiceReviewCode(),result.accessExpiresAt);
    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
    if(s.cancelled){s.stream.getTracks().forEach(t=>t.stop());return;}
    if(s.audio.sampleRate!==24000)throw Error("This device cannot use live voice here. Please use the recording button or type below.");

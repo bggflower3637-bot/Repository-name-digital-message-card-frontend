@@ -1,7 +1,7 @@
 import React from "react";
 import {render,screen,fireEvent} from "@testing-library/react";
 import App from "./App";
-beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();window.scrollTo=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
+beforeEach(()=>{sessionStorage.clear();localStorage.clear();window.history.replaceState({},"","/");Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"test-request-1234567890"}});global.fetch=jest.fn();window.scrollTo=jest.fn();HTMLElement.prototype.scrollIntoView=jest.fn();});
 afterEach(()=>sessionStorage.clear());
 function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
@@ -22,9 +22,9 @@ test("creation navigation smoothly brings the newly available step into focus",(
 });
 test("voice review access survives navigation from the hero into the editor",()=>{
  const token="a".repeat(64);window.history.replaceState({},"","/#voice_review="+token);render(<App/>);
- expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
+ expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
  window.history.replaceState({},"","/#create-with-ai");fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(sessionStorage.getItem("dmc:voice-review")).toBe(token);
+ fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
 });
 test("the public creation flow exposes only two paths without the old character or gallery UI",()=>{
  render(<App/>);expect(screen.getByRole("button",{name:/Start with your words/})).toBeVisible();expect(screen.getByRole("button",{name:/Let your photo speak/})).toBeVisible();
