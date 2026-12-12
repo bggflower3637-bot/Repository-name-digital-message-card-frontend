@@ -64,6 +64,13 @@ export default function SimpleStudio({apiBase}){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){target.scrollIntoView({behavior:"instant",block:"start"});return;}
   const start=window.scrollY,offset=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+(parseFloat(getComputedStyle(target).scrollMarginTop)||0);
   const desired=Math.max(0,Math.min(start+target.getBoundingClientRect().top-offset,document.documentElement.scrollHeight-window.innerHeight));
+  // Align before paint, then slide only the incoming panel. Animating both
+  // the page scroll and panel caused different directions after layout shrank.
+  if(destination.enterFromBelow&&typeof target.animate==="function"){
+   window.scrollTo({top:desired,behavior:"instant"});
+   const arrival=target.animate([{transform:"translate3d(0, 88px, 0)",opacity:.55},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:640,easing:"cubic-bezier(0.4, 0, 0.2, 1)"});
+   return()=>arrival.cancel();
+  }
   const end=destination.forwardOnly?Math.max(start,desired):desired;
   const duration=520,started=performance.now();let frame;
   const cancel=()=>cancelAnimationFrame(frame);
@@ -80,8 +87,8 @@ export default function SimpleStudio({apiBase}){
  function showChoices(event){event.preventDefault();setSingingSelected(false);setChoosing(true);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});}
  function previous(){if(submitting)return;if(singingSelected){setSingingSelected(false);setChoosing(true);setDestination({id:"create-with-ai"});return;}if(order){if(requestView==="status")setRequestView("summary");else if(requestView==="summary"){setRequestView("choices");setChoosing(true);}else{setDestination({id:"top"});return;}}else if(choosing){setDestination({id:"top"});return;}else if(complete){setComplete(false);}else if(draft&&!editing){setReviewEditing(false);setEditing(true);}else{setChoosing(true);}setError("");setDestination({id:"create-with-ai"});}
  function resumeRequest(){setRequestView("status");setError("");setDestination({id:"create-with-ai"});}
- function choose(next){if(order){sessionStorage.setItem(activeKey+":previous",JSON.stringify(order));setLastRequest(order);sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);attempt.current=null;setOrder(null);setJob(null);setDraft(null);setConsultations({});setPhoto(null);setConsent(false);storePhoto(null,false);setOrderReference("");setCustomerName("");setEditing(false);setReviewEditing(false);setRequestView("status");window.history.replaceState(null,"",window.location.pathname+window.location.search+"#create-with-ai");}else if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-card",forwardOnly:true});}
- function chooseSinging(){setEntryPlan(null);guide.current?.stop();setVoiceEntry(false);setSingingSelected(true);setChoosing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true});}
+ function choose(next){if(order){sessionStorage.setItem(activeKey+":previous",JSON.stringify(order));setLastRequest(order);sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);attempt.current=null;setOrder(null);setJob(null);setDraft(null);setConsultations({});setPhoto(null);setConsent(false);storePhoto(null,false);setOrderReference("");setCustomerName("");setEditing(false);setReviewEditing(false);setRequestView("status");window.history.replaceState(null,"",window.location.pathname+window.location.search+"#create-with-ai");}else if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
+ function chooseSinging(){setEntryPlan(null);guide.current?.stop();setVoiceEntry(false);setSingingSelected(true);setChoosing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}
  function apply(plan){setDraft({...plan,backgroundId:backgroundFor(plan)});setEditing(false);setReviewEditing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true});}
  function update(key,value){setDraft(d=>({...d,...(key==="message"&&d.script===d.message?{script:value}:{}),[key]:value}));setComplete(false);}
