@@ -33,7 +33,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
         <div><span aria-hidden="true">03</span><p><strong>Set the feeling</strong>Choose a voice, an atmosphere, and gentle background music.</p></div>
       </div>
       <div className="hero-music-preview"><label htmlFor="hero-music">A little music changes the feeling</label><audio id="hero-music" controls preload="none" src="/collection/warm.mp3" aria-label="Gentle background music sample"/></div>
-      <div className="phone-hero-actions"><a className="primary-button" href="#create-with-ai" onClick={onCreate}>Create with AI help <span aria-hidden="true">↗</span></a><a className="primary-button" href="#create-with-ai" onClick={onCreateMyself}>Create it myself <span aria-hidden="true">↗</span></a><a className="phone-sample-link" href="/sample-card">Open a sample card</a></div>
+      <div className="phone-hero-actions"><div className="creation-split" role="group" aria-label="Create your card"><span className="creation-hub">Create</span><svg className="creation-branches" viewBox="0 0 60 160" fill="none" aria-hidden="true"><path d="M0 80H20Q30 80 30 60V40Q30 30 40 30H60M20 80Q30 80 30 100V120Q30 130 40 130H60"/></svg><div className="creation-options"><a className="creation-option" href="#create-with-ai" onClick={onCreate} aria-label="Create with AI help">AI Help</a><a className="creation-option" href="#create-with-ai" onClick={onCreateMyself} aria-label="Create it myself">Myself</a></div></div><a className="phone-sample-link" href="/sample-card">Open a sample card</a></div>
       <p className="photo-story-delivery">Made by you. Opened on their phone. Shared with one link.</p>
     </div>
     <div className="phone-demo">

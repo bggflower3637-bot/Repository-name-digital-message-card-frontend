@@ -9,3 +9,15 @@
 .phone-demo-cover{z-index:2}
 .phone-demo-message.turning{animation:phone-page-turn 1.3s cubic-bezier(.32,.05,.22,1) forwards}
 @media(prefers-reduced-motion:reduce){.phone-demo-message.turning{animation:none;visibility:hidden}}
+.simple-app .phone-hero .creation-split{display:flex;align-items:center;gap:0;width:max-content;max-width:100%;margin:4px 0 10px}
+.simple-app .phone-hero .creation-hub,.simple-app .phone-hero .creation-option{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;border:1px solid #d4b46b;color:#694459;font-family:"DMC Card Italic",Georgia,serif;font-style:italic;font-weight:700;text-decoration:none;letter-spacing:0;line-height:1.1;padding:0}
+.simple-app .phone-hero .creation-hub{width:100px;height:100px;font-size:28px;background:linear-gradient(135deg,#ffedac,#f7d975);box-shadow:0 5px 16px #c09a3b18}
+.simple-app .phone-hero .creation-options{display:flex;flex-direction:column;gap:14px}
+.simple-app .phone-hero .creation-option{width:86px;height:86px;font-size:23px;background:linear-gradient(140deg,#fff1c3,#ffe497);transition:background .2s,transform .2s,box-shadow .2s}
+.simple-app .phone-hero .creation-option:last-child{background:linear-gradient(140deg,#f9eafa,#e8dcf5);border-color:#c7afd5}
+.simple-app .phone-hero .creation-option:hover{transform:translateY(-2px);background:linear-gradient(140deg,#ffe8a2,#f4d274);box-shadow:0 6px 16px #b6873926}
+.simple-app .phone-hero .creation-option:last-child:hover{background:linear-gradient(140deg,#f1dcf4,#d9c6ec)}
+.simple-app .phone-hero .creation-option:focus-visible{outline:3px solid #9b709d;outline-offset:5px}
+.simple-app .phone-hero .creation-branches{width:44px;height:186px;flex-shrink:0;stroke:#c6a76b;stroke-width:1.3}
+@media(max-width:380px){.simple-app .phone-hero .creation-hub{width:86px;height:86px;font-size:25px}.simple-app .phone-hero .creation-option{width:78px;height:78px;font-size:21px}.simple-app .phone-hero .creation-branches{width:36px;height:170px}}
+@media(prefers-reduced-motion:reduce){.simple-app .phone-hero .creation-option{transition:none}}
