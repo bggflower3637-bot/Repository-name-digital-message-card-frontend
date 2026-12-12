@@ -11,16 +11,16 @@ test("preview admission happens before microphone permission and denial leaves t
 });
 
 test("the preview warns before its limit and keeps the conversation after releasing media",async()=>{
- const {stop,close}=setupAudio();let socket;
+ const {stop,close}=setupAudio(),onHandoff=vi.fn();let socket;
  vi.stubGlobal("WebSocket",class {constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});
  global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});
- render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={vi.fn()}/>);
+ render(<LiveConsultation apiBase="https://api.example.test" context={{}} onPlan={vi.fn()} onHandoff={onHandoff}/>);
  fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await waitFor(()=>expect(socket).toBeDefined());
  const {act}=await import("@testing-library/react");vi.useFakeTimers();
  act(()=>{socket.onmessage({data:JSON.stringify({type:"ready",maxSeconds:90})});socket.onmessage({data:JSON.stringify({type:"transcript",role:"user",delta:"A card for Mom"})});vi.advanceTimersByTime(70000);});
  expect(screen.getByText(/Wrapping up — 20s/)).toBeVisible();expect(stop).not.toHaveBeenCalled();
  act(()=>vi.advanceTimersByTime(20000));
- expect(screen.getByText(/This short voice preview has ended/)).toBeVisible();expect(screen.getByText("A card for Mom")).toBeVisible();expect(stop).toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
+ expect(screen.getByText(/This short voice preview has ended/)).toBeVisible();expect(screen.getByText("A card for Mom")).toBeVisible();expect(stop).toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(onHandoff).toHaveBeenCalledTimes(1);expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
 });
 test("microphone refusal releases the audio context and gives an actionable fallback",async()=>{
  const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});navigator.mediaDevices.getUserMedia.mockRejectedValue(Object.assign(Error("denied"),{name:"NotAllowedError"}));
