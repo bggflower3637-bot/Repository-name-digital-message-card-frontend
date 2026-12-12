@@ -1,0 +1,6 @@
+import {test,expect,vi} from 'vitest';
+import {VoicePlayback} from './voicePlayback';
+function setup(){const nodes=[];const audio={currentTime:0,destination:{},createBuffer:(_c,n)=>({duration:n/24000,getChannelData:()=>new Float32Array(n)}),createBufferSource:()=>{const node={connect:vi.fn(),disconnect:vi.fn(),start:vi.fn(),stop:vi.fn()};nodes.push(node);return node;}};return {audio,nodes,player:new VoicePlayback(audio)};}
+const pcm=btoa('\0'.repeat(4800));
+test('network jitter is buffered and provider bursts never chop scheduled speech',()=>{const {audio,nodes,player}=setup();player.append(pcm);expect(nodes[0].start).toHaveBeenCalledWith(.16);audio.currentTime=.12;player.append(pcm);expect(nodes[1].start).toHaveBeenCalledWith(.26);for(let i=0;i<16;i++)player.append(pcm);expect(nodes.every(n=>!n.stop.mock.calls.length)).toBe(true);expect(player.remaining()).toBeGreaterThan(1);});
+test('an underrun restarts with a cushion and teardown releases every source',()=>{const {audio,nodes,player}=setup();player.append(pcm);audio.currentTime=1;player.append(pcm);expect(nodes[1].start).toHaveBeenCalledWith(1.16);player.clear();expect(nodes.every(n=>n.stop.mock.calls.length===1&&n.disconnect.mock.calls.length===1)).toBe(true);expect(player.remaining()).toBe(0);});
