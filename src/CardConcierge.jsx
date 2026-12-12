@@ -10,7 +10,7 @@ function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.st
 export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false}) {
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
  const manual=selfDirected&&!aiHelp;
- const [story,setStory]=useState(initialState?.story||"");
+ const [story,setStory]=useState(manual&&initialPlan?.message?initialPlan.message:initialState?.story||"");
  const [music,setMusic]=useState(initialState?.music??initialPlan?.musicPreference??"");
  const [visual,setVisual]=useState(initialState?.visual??initialPlan?.visualPreference??"");
  const [history,setHistory]=useState(()=>initialState?.history||(initialPlan?[{role:"user",content:initialPlan.originalStory||initialPlan.message},{role:"assistant",content:historyPlan(initialPlan)}]:[]));
@@ -64,7 +64,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
     <label className="field">Background you have in mind <span className="concierge-optional">(optional)</span><input maxLength={300} value={visual} disabled={busy||liveActive} onChange={e=>setVisual(e.target.value)} placeholder="Flowers, a calm garden, or a setting that matters to you…"/></label>
     <p className="concierge-disclosure">Your text is sent to our AI provider to prepare a suggestion. We currently recommend from our existing music collection. Named songs are not used, and custom music generation is not available yet.</p></>}
     <div className="concierge-actions"><button className="primary-button" type="submit" disabled={busy||liveActive}>{manual?"Review my message":busy?"Thinking about your card…":plan?.stage==="clarify"?"Continue with my answer":plan?"Refine my recommendation":"Help me create something personal"}</button>{!manual&&simple&&!plan&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{if(requireStory())onApply({title:"Just for you",originalStory:story,message:story,script:story,tone:"warm",voiceStyle:"female_soft",musicEnabled:true,backgroundId:"blossoms",...(music?{musicPreference:music}:{}),...(visual?{visualPreference:visual}:{}),musicReason:"A gentle instrumental from our existing collection.",visualReason:"A warm, understated setting for your words."});}}>Use my words as written</button>}{!manual&&plan&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{setPlan(null);setHistory([]);setApplied(false);setError("");}}>Start a new idea</button>}</div>
-    {selfDirected&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{setAiHelp(!aiHelp);setMethod("type");}}>{manual?"Help me polish this":"Continue on my own"}</button>}
+    {selfDirected&&<button type="button" className="text-button" disabled={busy||liveActive} onClick={()=>{if(aiHelp&&plan?.message)setStory(plan.message);setAiHelp(!aiHelp);setMethod("type");}}>{manual?"Help me polish this":"Continue on my own"}</button>}
     {busy&&<p role="status">Preparing your words and a matching atmosphere…</p>}{error&&<p className="concierge-error" role="alert">{error}</p>}
     </>}
    </form>
