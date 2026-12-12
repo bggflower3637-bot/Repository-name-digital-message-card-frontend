@@ -115,7 +115,7 @@ export default function SimpleStudio({apiBase}){
 
   }catch(e){setError(e.name==="AbortError"?"The request timed out. Retry this same submission; do not submit a new order.":e.message);}finally{setSubmitting(false);}
  }
- return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)"}}>
+ return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)","--golden-art":"url(/occasions-watercolor/golden-poppies.webp)"}}>
   <div className="simple-preview-note">{externalOrder?"CARD STUDIO · Create something personal":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Create something personal"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><a href="#create-with-ai" onClick={showChoices}>Create a message <span aria-hidden="true">↗</span></a></header>
   <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={beginGuided} onCreateMyself={beginMyself}/>

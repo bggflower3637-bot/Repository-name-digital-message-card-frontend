@@ -47,3 +47,5 @@
 .simple-app .simple-create .simple-step-back>button:hover:not(:disabled){background:var(--card-wash);box-shadow:none}
 
 .simple-app .simple-paths>button:nth-child(3),.simple-app .simple-create[data-card-mode=singing]{--card-ink:#70501f;--card-muted:#8b7249;--card-accent:#b88a33;--card-line:#d9bc77;--card-wash:#fff0bf;--card-paper:#fffdf3;--card-hover:#ffe59b}
+
+.simple-paths>button:nth-child(3):after{background-image:var(--golden-art);transform:rotate(4deg)}
