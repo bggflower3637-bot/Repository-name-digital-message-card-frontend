@@ -26,7 +26,7 @@ test("voice review access survives navigation from the hero into the editor",()=
  window.history.replaceState({},"","/#create-with-ai");fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
 });
-test("the public creation flow exposes only two paths without the old character or gallery UI",()=>{
+test("the public creation flow includes singing without the old character gallery UI",()=>{
  render(<App/>);expect(screen.getByRole("button",{name:/Start with your words/})).toBeVisible();expect(screen.getByRole("button",{name:/Let your photo speak/})).toBeVisible();
  expect(screen.queryByText("The Quiet Collection")).not.toBeInTheDocument();expect(screen.queryByText("Character")).not.toBeInTheDocument();expect(screen.queryByText("Your video")).not.toBeInTheDocument();expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });

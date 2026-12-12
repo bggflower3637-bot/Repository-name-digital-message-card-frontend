@@ -1,0 +1,17 @@
+import React from 'react';
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {test,expect,beforeEach,afterEach,vi} from 'vitest';
+import SimpleStudio from './SimpleStudio';
+vi.mock('./LiveConsultation',()=>({default:React.forwardRef(function Guide(props,ref){React.useImperativeHandle(ref,()=>({start:vi.fn(),stop:vi.fn()}));return <p>Voice guide</p>;})}));
+beforeEach(()=>{sessionStorage.clear();localStorage.clear();global.fetch=vi.fn();window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();});
+afterEach(cleanup);
+test.each(['Create with AI help','Create it myself'])('both entry routes offer the same third singing card: %s',entry=>{
+ render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:entry}));
+ const group=screen.getByRole('group',{name:'Choose how to create'});expect(group.querySelectorAll('button')).toHaveLength(3);
+ fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('region',{name:'Create your singing card'})).toBeVisible();expect(document.activeElement.id).toBe('create-card');
+ expect(screen.getByRole('button',{name:/My photo/})).toHaveAttribute('aria-pressed','true');expect(fetch).not.toHaveBeenCalled();
+});
+test('singer selection survives refresh and back without creating an order',()=>{
+ const view=render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));
+ view.unmount();render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+});

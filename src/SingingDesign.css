@@ -1,0 +1,15 @@
+.simple-app .simple-paths{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1000px}
+.simple-app .simple-paths>button{min-width:0}
+.singing-design-paper{padding:32px;border:1px solid var(--card-line);border-radius:18px;background:linear-gradient(130deg,var(--card-paper),var(--card-wash));box-shadow:inset 0 0 0 5px var(--card-paper),inset 0 0 0 6px #e5d3a7;color:var(--card-ink)}
+.singing-design-paper h2{font:600 34px/1.2 Georgia,serif;margin:14px 0}
+.singing-design-paper>p{line-height:1.8}
+.singing-sources{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0 20px}
+.simple-app .singing-sources>button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;border:1px solid var(--card-line);border-radius:14px;padding:24px;background:var(--card-paper);color:var(--card-ink);min-height:168px}
+.singing-sources>button>span{font:28px Georgia,serif;color:var(--card-accent)}
+.singing-sources strong{font-size:19px}.singing-sources small{font-size:13px;line-height:1.7;color:var(--card-muted)}
+.simple-app .singing-sources>button[aria-pressed=true]{background:var(--card-wash);border-color:var(--card-accent);box-shadow:inset 0 0 0 1px var(--card-accent)}
+.singing-performers{display:flex;gap:10px;margin:18px 0}
+.simple-app .singing-performers>button{border:1px solid var(--card-line);border-radius:999px;padding:12px 26px;background:var(--card-paper);color:var(--card-ink)}
+.simple-app .singing-performers>button[aria-pressed=true]{background:#f8da82;border-color:var(--card-accent)}
+.singing-preview-note{font-size:12px;color:var(--card-muted);margin-top:24px}
+@media(max-width:760px){.simple-app .simple-paths,.singing-sources{grid-template-columns:1fr}.singing-design-paper{padding:24px}.singing-design-paper h2{font-size:29px}}
