@@ -6,13 +6,13 @@ vi.mock('./LiveConsultation',()=>({default:React.forwardRef(function Guide(props
 afterEach(()=>{cleanup();sessionStorage.clear();});
 test.each(['Classic message','Talking photo'])('expiry carries the spoken story into the selected %s editor',choice=>{
  sessionStorage.clear();window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();render(<SimpleStudio apiBase="/api"/>);
- fireEvent.click(screen.getByRole('link',{name:'Create with a little AI help'}));fireEvent.click(screen.getByRole('button',{name:choice}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:choice}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));
  expect(screen.getByRole('textbox',{name:/Who is it for/})).toHaveValue('For Mom, wishing her health and happiness.');expect(screen.queryByRole('heading',{name:'Let’s make something personal.'})).not.toBeInTheDocument();
 });
 
 test('a finished recommendation opens message review without another request',()=>{
- sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with a little AI help'}));fireEvent.click(screen.getByRole('button',{name:'Classic message'}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Finish with draft'}));expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Stay happy, Mom.');
+ sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:'Classic message'}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Finish with draft'}));expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Stay happy, Mom.');
 });
 test('new speech invalidates an earlier draft so unfinished corrections remain editable',()=>{
- sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with a little AI help'}));fireEvent.click(screen.getByRole('button',{name:'Classic message'}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));expect(screen.queryByRole('region',{name:'Message inside your card'})).not.toBeInTheDocument();expect(screen.getByRole('textbox',{name:/Who is it for/})).toHaveValue('For Mom, wishing her health and happiness.');
+ sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:'Classic message'}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));expect(screen.queryByRole('region',{name:'Message inside your card'})).not.toBeInTheDocument();expect(screen.getByRole('textbox',{name:/Who is it for/})).toHaveValue('For Mom, wishing her health and happiness.');
 });
