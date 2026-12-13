@@ -9,6 +9,7 @@ import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAcces
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const [speaking,setSpeaking]=useState(false);
+ const [verifiedViewport,setVerifiedViewport]=useState(null);
  useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}const timer=setInterval(()=>{setSpeaking(current.current?.playback?.isAudible()===true);},30);return()=>clearInterval(timer);},[phase]);
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
@@ -29,7 +30,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify({type:'viewport_context',...viewportContext()});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
-  let timer;const update=()=>{clearTimeout(timer);timer=setTimeout(()=>reportViewport(current.current),220);};
+  let timer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
   const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action']});
   window.addEventListener('scroll',update,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
   return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',update);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
@@ -39,7 +40,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  async function start(overrides){
   const startingContext={...contextRef.current,...(overrides||{})};
   if(current.current)return;
-  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setMessage("");setLines([]);setPhase("connecting");callbacks.current.onActiveChange?.(true);
+  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setMessage("");setLines([]);setVerifiedViewport(null);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   try{
    // Resume audio within this button gesture; microphone is requested only after preview admission.
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error("Live voice is not supported in this browser. You can still record or type below.");
@@ -60,6 +61,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
     if(data.type==="ready"){s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
+    else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
     else if(data.type==="transcript"){if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="thinking")setPhase("thinking");
@@ -74,7 +76,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   }catch(error){if(!s.cancelled){setMessage(error.name==="NotAllowedError"?"Microphone access was not allowed. You can still type or use the recording button.":error.message);stop();}}
  }
  const active=phase!=="idle";
- return <div className="live-consultation">
+ return <div className="live-consultation" data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
   {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="golden-guide-stop" aria-label="Stop AI voice guide" onClick={stop}>×</button></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
