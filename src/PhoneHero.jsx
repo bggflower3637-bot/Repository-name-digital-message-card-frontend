@@ -21,7 +21,8 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
     if (playing && stage === 2 && ready && (turned || reducedMotion)) video.current.play()?.catch(() => setPlaying(false));
     else video.current.pause();
   }, [playing, stage, ready, turned, reducedMotion]);
-  const caption = time < 2 ? "Hey Daniel, Happy Birthday!" : time < 4 ? "I hope your day is filled with laughter, love," : time < 6 ? "and everything you enjoy most." : time < 9 ? "You truly deserve all the happiness today." : time < 11 ? "Remember, you're so special and loved." : time < 12.2 ? "Enjoy every moment!" : "";
+  const speechTime = time / 1.3386;
+  const caption = speechTime < 2 ? "Hey Daniel, Happy Birthday!" : speechTime < 4 ? "I hope your day is filled with laughter, love," : speechTime < 6 ? "and everything you enjoy most." : speechTime < 9 ? "You truly deserve all the happiness today." : speechTime < 11 ? "Remember, you're so special and loved." : speechTime < 12.2 ? "Enjoy every moment!" : "";
   return <section className="phone-hero" aria-labelledby="phone-hero-title">
     <div className="phone-hero-copy">
       <p className="eyebrow">YOUR PHOTO. YOUR WORDS. BROUGHT TO LIFE.</p>
@@ -43,7 +44,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
           <div className="phone-demo-brand">dmc <span>✦</span></div>
           <div className="phone-demo-content">
             <div className="phone-demo-video-page" aria-hidden={stage!==2}>
-              <video ref={video} src="/demo/birthday-bright-v3.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
+              <video ref={video} src="/demo/birthday-natural-v4.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
               <div className="phone-demo-subtitle">{caption}</div>
             </div>
             <div className={"phone-demo-message "+(stage===2 && ready ? "turning" : "")} style={{animationPlayState:playing ? "running" : "paused"}} onAnimationEnd={()=>setTurned(true)} aria-hidden={stage===0 || (stage===2 && turned)}><span>FOR SOMEONE SPECIAL</span><h2>You make life<br/>more beautiful.</h2><p>A little reminder that you are loved. Today and always.</p><i>With love, Alex</i></div>
@@ -51,7 +52,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
           </div>
           <p className="phone-demo-caption">{["A card, just for you", "Words from the heart", "A message brought to life"][stage]}</p>
         </div>
-        {stage === 2 && <div className="photo-story-source" aria-label="Illustration of turning a still portrait into a video"><img src="/demo/birthday-preview-v1.jpg" width="360" height="640" alt="Still frame of the sample portrait"/><span>Start with<br/><strong>one photo</strong></span><svg className="photo-story-arrow" viewBox="0 0 60 45" fill="none" aria-hidden="true"><path d="M3 40C25 43 42 31 48 8M36 15L49 5L56 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>}
+        {stage === 2 && ready && (turned || reducedMotion) && time > 0.15 && <div className="photo-story-source" aria-label="Illustration of turning a still portrait into a video"><img src="/demo/birthday-preview-v1.jpg" width="360" height="640" alt="Still frame of the sample portrait"/><span>Start with<br/><strong>one photo</strong></span><svg className="photo-story-arrow" viewBox="0 0 60 45" fill="none" aria-hidden="true"><path d="M3 40C25 43 42 31 48 8M36 15L49 5L56 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>}
       </div>
       <div className="phone-demo-controls"><span>Photo → talking video → a card to keep</span><button type="button" onClick={()=>setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button><button type="button" onClick={()=>{setStage(0);setPlaying(true);}}>Replay</button><button type="button" aria-pressed={sound} onClick={()=>{if(!sound){setStage(2);setPlaying(true);}setSound(!sound);}}>{sound ? "Mute sample" : "Hear sample"}</button></div>
       <p className="phone-demo-note">Illustrative demo · Portrait shown is a still from the sample video · Sound starts only when you choose</p>
