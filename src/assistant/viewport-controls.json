@@ -174,5 +174,17 @@
   "background_preference": {
     "selector": "input[placeholder^=\"Flowers, a calm garden\"]",
     "label": "Background you have in mind (optional)"
+  },
+  "open_finished_video": {
+    "selector": ".singing-open-video",
+    "label": "Open my finished video"
+  },
+  "check_video_status": {
+    "selector": ".singing-check-status",
+    "label": "Check again"
+  },
+  "recover_saved_video": {
+    "selector": ".singing-recover-video",
+    "label": "Continue my saved video"
   }
 }

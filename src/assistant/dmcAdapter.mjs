@@ -3,7 +3,7 @@ export const selectors = {
   photo: '#singing-photo, #simple-photo', permission: '.singing-photo-step .singing-permission, .simple-consent',
   story: '.concierge-story-control textarea', message: '.simple-written-message, .concierge-story-control textarea',
   lyrics: '#singing-lyrics', music: '.singing-song-options, .simple-atmosphere',
-  lyrics_permission: '.singing-song .singing-permission', result: '.singing-finished-video, #message-preview',
+  lyrics_permission: '.singing-song .singing-permission', result: '.singing-finished-video, #message-preview', open_finished_video: '.singing-open-video', check_video_status: '.singing-check-status', recover_saved_video: '.singing-recover-video',
   error: '#studio-review-error, .simple-error, [role="alert"]', back: '.simple-step-back button'
 };
 const stages = new Set(['choose','story','message_review','preview_send','order_status','singing_library','singing_source','singing_singer','singing_photo','singing_lyrics','generating','finished']);
@@ -38,7 +38,7 @@ export function nextDmc(state) {
     case 'message_review': return hint('review', 'message', 'Read your message and preview the music. Use Edit if you want to change anything.');
     case 'preview_send': return hint('preview', 'result', 'Inspect the finished card first. Sending or confirming an order is always your decision.');
     case 'generating': return hint('generating', 'result', 'Your saved request is being processed. Keep this page or check its status; there is no need to start another video.');
-    case 'finished': return hint('finished', 'result', 'Your video is ready. Play it to check the words and music, then open the finished video to share its link.');
+    case 'finished': return hint('finished', 'result', 'Your video is ready. Play it here, or choose Open my finished video to view it in a new tab and share its link. Opening does not generate another video or send an email.');
     case 'order_status': return hint('order_status', 'result', 'This request has already been submitted. Check its status rather than submitting again.');
     default: return null;
   }

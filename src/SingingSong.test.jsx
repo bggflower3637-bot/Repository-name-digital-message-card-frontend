@@ -7,15 +7,17 @@ test('generation submits once, displays finished video and reload only polls the
  let saved;const onStageChange=vi.fn();
  const initial={source:'photo',gender:'Female',songId:'birthday-pop',lyrics:'A little song for you',lyricsConsent:true};
  function Harness({initialValue=initial}){const [value,setValue]=useState(initialValue);return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} photo={new File(['portrait'],'portrait.jpg',{type:'image/jpeg'})} consent apiBase="/api" reviewToken="private-review" generationEnabled onStageChange={onStageChange}/>;}
- global.fetch=vi.fn(async(url,options)=>({ok:true,json:async()=>options?.method==='POST'?{jobId:'sing_saved',accessToken:'private-job',status:'queued',step:'waiting'}:{jobId:'sing_saved',status:'completed',step:'ready',videoUrl:'https://example.test/finished.mp4'}}));
+ let finishStatus;const completed=new Promise(resolve=>{finishStatus=resolve;});
+ global.fetch=vi.fn(async(url,options)=>({ok:true,json:async()=>{if(options?.method==='POST')return {jobId:'sing_saved',accessToken:'private-job',status:'queued',step:'waiting'};await completed;return {jobId:'sing_saved',status:'completed',step:'ready',videoUrl:'https://example.test/finished.mp4'};}}));
  const view=render(<Harness/>);const button=screen.getByRole('button',{name:'Create my singing video'});
  fireEvent.click(button);fireEvent.click(button);
+ await waitFor(()=>expect(onStageChange).toHaveBeenCalledTimes(1));finishStatus();
  await screen.findByText('Your singing card is ready.');
  expect(fetch.mock.calls.filter(([,o])=>o?.method==='POST')).toHaveLength(1);
- expect(onStageChange).toHaveBeenCalledTimes(2);
+ await waitFor(()=>expect(onStageChange).toHaveBeenCalledTimes(2));
  const body=fetch.mock.calls.find(([,o])=>o?.method==='POST')[1].body;
  expect(body.get('source')).toBe('photo');expect(body.get('lyrics')).toBe(initial.lyrics);expect(body.get('photo').name).toBe('portrait.jpg');
- expect(document.querySelector('video')).toHaveAttribute('src','https://example.test/finished.mp4');
+ expect(document.querySelector('video')).toHaveAttribute('src','https://example.test/finished.mp4');expect(screen.queryByRole('button',{name:'Check again'})).not.toBeInTheDocument();expect(screen.getByRole('link',{name:'Open my finished video'})).toHaveAttribute('target','_blank');
  view.unmount();fetch.mockClear();render(<Harness initialValue={saved}/>);
  await waitFor(()=>expect(document.querySelector('video')).toBeInTheDocument());
  expect(fetch.mock.calls.every(([,o])=>o?.method!=='POST')).toBe(true);
@@ -43,4 +45,11 @@ test('public preview preserves custom Korean lyrics across song styles and block
 test('explains missing lyrics consent and enables the create button when checked',()=>{
  function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'love-ballad',lyrics:'For you'});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private-review" generationEnabled/>;}
  render(<Harness/>);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Check the lyrics permission box above to enable video creation.')).toBeVisible();fireEvent.click(screen.getByRole('checkbox'));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(screen.getByText('Ready to create your singing video.')).toBeVisible();
+});
+
+test('Check again retries only the saved status and disappears once the existing video is ready',async()=>{
+ const value={job:{jobId:'saved',accessToken:'private-job'}};
+ global.fetch=vi.fn().mockRejectedValueOnce(Error('Network')).mockResolvedValue({ok:true,json:async()=>({status:'completed',step:'ready',videoUrl:'https://example.test/saved.mp4'})});
+ render(<SingingSong value={value} onChange={()=>{}} apiBase="/api"/>);await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Check again'}));
+ await screen.findByRole('link',{name:'Open my finished video'});expect(screen.queryByRole('button',{name:'Check again'})).not.toBeInTheDocument();expect(fetch).toHaveBeenCalledTimes(2);expect(fetch.mock.calls.every(([url,options])=>url==='/api/singing-videos/saved'&&options.method!=='POST')).toBe(true);
 });
