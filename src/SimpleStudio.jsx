@@ -92,13 +92,14 @@ export default function SimpleStudio({apiBase,assistantV1=false}){
   const desired=Math.max(0,Math.min(start+target.getBoundingClientRect().top-offset,document.documentElement.scrollHeight-window.innerHeight));
   // Align before paint, then slide only the incoming panel. Animating both
   // the page scroll and panel caused different directions after layout shrank.
-  if(destination.enterFromBelow&&typeof target.animate==="function"){
+  if(destination.id!=="top"&&typeof target.animate==="function"){
    window.scrollTo({top:desired,behavior:"instant"});
-   const arrival=target.animate([{transform:"translate3d(0, 88px, 0)",opacity:.55},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:640,easing:"cubic-bezier(0.4, 0, 0.2, 1)"});
+   const travel=Math.round(Math.max(180,Math.min(280,window.innerHeight*.32)));
+   const arrival=target.animate([{transform:`translate3d(0, ${travel}px, 0)`,opacity:.72},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:880,easing:"cubic-bezier(0.25, 0.65, 0.3, 1)"});
    return()=>arrival.cancel();
   }
   const end=destination.forwardOnly?Math.max(start,desired):desired;
-  const duration=520,started=performance.now();let frame;
+  const duration=760,started=performance.now();let frame;
   const cancel=()=>cancelAnimationFrame(frame);
   const step=now=>{const progress=Math.min(1,(now-started)/duration),eased=1-Math.pow(1-progress,3);window.scrollTo({top:start+(end-start)*eased,behavior:"instant"});if(progress<1)frame=requestAnimationFrame(step);};
   frame=requestAnimationFrame(step);
