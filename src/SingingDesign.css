@@ -16,5 +16,15 @@
 .simple-app .singing-performers>button[aria-pressed=true]{background:#f8da82;border-color:var(--card-accent)}
 .simple-app .singing-performers>button:hover,.simple-app .singing-performers>button:focus-visible{background:#ffe39b;border-color:#a97b29;box-shadow:0 4px 12px #a17a3024}
 .singing-preview-note{font-size:12px;color:var(--card-muted);margin-top:24px}
+.singing-photo-step{margin:26px 0 12px}
+.singing-portrait-preview{display:block;max-width:100%;width:230px;max-height:290px;object-fit:contain;border:1px solid #d9bc77;border-radius:12px;padding:7px;background:#fffdf3;margin:0 auto 22px}
+.singing-upload-label{display:flex;flex-direction:column;align-items:center;gap:10px;border:1px dashed #c4a45d;border-radius:15px;padding:26px 18px;background:#fffdf3;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s;text-align:center}
+.singing-upload-label:hover{background:#ffedbb;border-color:#a97b29;box-shadow:0 7px 20px #a17a3018}
+.singing-upload-label strong{font:italic 700 28px/1.2 "DMC Card Italic",Georgia,serif}
+.singing-upload-label small{font-size:12px;color:var(--card-muted)}
+.singing-photo-step>input[type=file]{display:block;width:100%;max-width:100%;margin-top:16px;font-size:12px}
+.singing-permission{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.7;margin-top:22px}
+.singing-permission input{margin-top:4px;accent-color:#aa802d;flex-shrink:0}
+.singing-photo-ready{border-left:2px solid #b88a33;padding:8px 14px;background:#fff1c8;font-size:13px;line-height:1.7;margin-top:18px}
 @media(max-width:760px){.singing-sources{grid-template-columns:1fr}.singing-design-paper{padding:24px}.singing-design-paper h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){.simple-app .simple-create .singing-sources>button{transition:none;transform:none}}

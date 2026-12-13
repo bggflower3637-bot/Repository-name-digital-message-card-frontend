@@ -13,5 +13,24 @@ test.each(['Create with AI help','Create it myself'])('both entry routes offer t
 });
 test('singer selection survives refresh and back without creating an order',()=>{
  const view=render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));
- view.unmount();render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+ view.unmount();render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('heading',{name:'Who will sing?'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+});
+
+test('My photo opens upload step and retains portrait and permission when returning',()=>{
+ URL.createObjectURL=vi.fn(()=>"blob:singing-portrait");URL.revokeObjectURL=vi.fn();
+ render(<SimpleStudio apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+ fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));
+ fireEvent.click(screen.getByRole('button',{name:/My photo/}));
+ expect(screen.getByRole('heading',{name:'Add your photo.'})).toBeVisible();
+ expect(screen.queryByRole('button',{name:/K-pop singer/})).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText(/Choose a photo/),{target:{files:[new File(['portrait'],'portrait.jpg',{type:'image/jpeg'})]}});
+ expect(screen.getByAltText('Your singing portrait')).toHaveAttribute('src','blob:singing-portrait');
+ fireEvent.click(screen.getByRole('checkbox'));
+ expect(screen.getByText('Your photo is ready for your singing card.')).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));
+ fireEvent.click(screen.getByRole('button',{name:/My photo/}));
+ expect(screen.getByAltText('Your singing portrait')).toBeVisible();
+ expect(screen.getByRole('checkbox')).toBeChecked();
+ expect(fetch).not.toHaveBeenCalled();
 });
