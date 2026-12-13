@@ -49,7 +49,7 @@ test('live audio messages light the character only during scheduled playback and
   fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
   act(()=>socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision:0})}));
   audio.currentTime=.48;rerender(renderStage('story'));
-  await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_transition')).toBe(true));
+  await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_transition')).toBe(true),{timeout:2000});
   const revision=socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).findLast(m=>m.type==='view_transition').revision;
   const before=sources.length;expect(sources.at(-1).stop).toHaveBeenCalled();
   act(()=>{socket.onmessage({data:JSON.stringify({type:'viewport_ack',visible:['lyrics'],above:[],below:[]})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'obsolete screen sentence',revision:0})});});

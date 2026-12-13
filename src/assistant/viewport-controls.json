@@ -166,5 +166,13 @@
   "singing_photo_change": {
     "selector": ".singing-upload-label[data-assistant-photo-action=\"change\"]",
     "label": "Change your photo"
+  },
+  "music_preference": {
+    "selector": ".card-concierge input[placeholder^=\"Gentle and hopeful\"], input[placeholder^=\"Gentle and hopeful\"]",
+    "label": "Music you have in mind (optional)"
+  },
+  "background_preference": {
+    "selector": "input[placeholder^=\"Flowers, a calm garden\"]",
+    "label": "Background you have in mind (optional)"
   }
 }

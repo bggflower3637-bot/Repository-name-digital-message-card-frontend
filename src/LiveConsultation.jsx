@@ -28,14 +28,15 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useImperativeHandle(ref,()=>({start,stop}));
  useEffect(()=>{if(!guided){stop();return;}const s=current.current;if(s?.socket?.readyState===1&&s.ready)s.socket.send(JSON.stringify({type:"card_mode",mode:context.modeSelected?cardMode():null}));},[context.mode,context.modeSelected,context.product,guided]);
- function queueViewChange(s){
+ function queueViewChange(s,structural=false){
   if(!s?.ready||s.finishing||s.socket?.readyState!==1||contextRef.current.assistantVersion!==1)return;
+  if(structural)s.viewSettleUntil=performance.now()+950;
   if(!s.viewMuted||s.transitionSent){s.viewRevision=(s.viewRevision||0)+1;s.transitionSent=false;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear();setSpeaking(false);s.transcriptBreak=true;}
   clearTimeout(s.viewTimer);s.viewTimer=setTimeout(()=>{
    if(current.current!==s||s.cancelled||!s.ready)return;
    s.transitionSent=true;s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
    clearTimeout(s.viewTimeout);s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
-  },260);
+  },Math.max(260,(s.viewSettleUntil||0)-performance.now()));
  }
  function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');if(s.userScrollPending&&s.lastVisible!==undefined&&visible!==s.lastVisible&&(s.viewMuted||s.playback?.remaining()>.05))queueViewChange(s);s.userScrollPending=false;s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
@@ -48,7 +49,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
   return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('wheel',intent);window.removeEventListener('touchmove',intent);document.removeEventListener('pointerdown',intent);document.removeEventListener('keydown',intent);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
  },[phase,guided,context.assistantVersion]);
- function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product;if(s.lastStage&&s.lastStage!==stage)queueViewChange(s);s.lastStage=stage;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
+ function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product;if(s.lastStage&&s.lastStage!==stage)queueViewChange(s,true);s.lastStage=stage;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
  async function start(overrides){
   const startingContext={...contextRef.current,...(overrides||{})};
