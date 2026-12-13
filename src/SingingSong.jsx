@@ -1,0 +1,35 @@
+import React,{useEffect,useRef,useState} from 'react';
+import songs from './singing-songs.json';
+const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
+export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(null),[retry,setRetry]=useState(0);
+ const change=useRef(onChange);change.current=onChange;
+ const latest=useRef(value);latest.current=value;
+ const submitting=useRef(false);
+ const attempt=useRef(value.attemptId||'');
+ const job=value.job,locked=busy||!!value.attemptId;
+ useEffect(()=>{if(!job)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+job.accessToken},cache:'no-store',signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not check your video.');if(stopped)return;setStatus(data);setError('');if(!['completed','error','interrupted'].includes(data.status))timer=setTimeout(poll,5000);}catch{if(!stopped)setError('Your request is saved. Check again; do not start another video.');}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,job?.jobId,job?.accessToken,retry]);
+ function update(patch){attempt.current='';onChange({...value,...patch,attemptId:null});}
+ async function generate(){
+  if(submitting.current||job)return;
+  if(!reviewToken){setError('Video creation is currently a private test. Open your review link to continue. Public payment is closed.');return;}
+  if(value.source==='photo'&&(!photo||!consent)){setError('Return to your portrait and confirm permission.');return;}
+  submitting.current=true;setBusy(true);setError('');
+  const requestId=attempt.current||crypto.randomUUID();attempt.current=requestId;onChange({...value,attemptId:requestId});
+  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),requestId}))data.set(key,item);
+  if(value.source==='photo')data.set('photo',photo);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+  try{const r=await fetch(apiBase+'/singing-videos',{method:'POST',headers:{Authorization:'Bearer '+reviewToken},body:data,signal:controller.signal});const result=await r.json();if(!r.ok){if([400,403,429].includes(r.status)){attempt.current='';change.current({...latest.current,attemptId:null});}throw Error(result.error||'Could not start your singing video.');}change.current({...latest.current,attemptId:requestId,job:{jobId:result.jobId,accessToken:result.accessToken}});setStatus(result);}
+  catch(e){setError(e.name==='AbortError'?'The response took too long. Retry the same request to check it safely.':e.message);}finally{clearTimeout(timeout);submitting.current=false;setBusy(false);}
+ }
+ if(job)return <div className="singing-song"><h3>Your little performance.</h3><p role="status">{status?steps[status.step]||'Checking your saved video…':'Checking your saved video…'}</p>{['error','interrupted'].includes(status?.status)&&<p role="alert">{status.error}</p>}{status?.status==='completed'&&status.videoUrl&&<video className="singing-finished-video" src={status.videoUrl} controls playsInline preload="metadata"/>}{error&&<p role="alert">{error}</p>}<button type="button" className="simple-button" onClick={()=>setRetry(n=>n+1)}>Check again</button></div>;
+ return <div className="singing-song">
+  <div className="singing-song-options" role="group" aria-label="Choose your song">{songs.map(song=><button key={song.id} type="button" aria-pressed={value.songId===song.id} disabled={locked} onClick={()=>update({songId:song.id,lyrics:song.lyrics,lyricsConsent:false})}><strong>{song.name}</strong><small>{song.description}</small></button>)}</div>
+  <label htmlFor="singing-lyrics">Your lyrics</label><textarea id="singing-lyrics" value={value.lyrics||''} maxLength={180} rows={5} disabled={locked} onChange={e=>update({lyrics:e.target.value})}/>
+  <p className="singing-preview-note">A new 20-second song in your chosen style, with an AI singing voice. Your photo does not clone your voice.</p>
+  <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
+  {error&&<p role="alert">{error}</p>}
+  <button className="simple-button singing-continue" type="button" disabled={busy||!value.songId||!value.lyrics?.trim()||!value.lyricsConsent} onClick={generate}>{busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
+  <p className="singing-preview-note">Private test · No app payment · Your finished video will appear here.</p>
+ </div>;
+}

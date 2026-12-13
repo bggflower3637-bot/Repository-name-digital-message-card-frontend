@@ -3,7 +3,7 @@ const https=require('node:https');
 module.exports=function(app){
  app.use('/api',(req,res)=>{
   const route=req.url.split('?')[0];
-  if(!['/card-concierge','/transcribe-audio','/health','/voice-samples/ash.mp3','/voice-samples/nova.mp3','/review-card','/create-checkout-session'].includes(route)&&!/^\/orders\/(review_|order_)[a-zA-Z0-9-]+$/.test(route)&&!/^\/cards\/[a-f0-9]{64}$/.test(route)){
+  if(!['/card-concierge','/transcribe-audio','/health','/voice-samples/ash.mp3','/voice-samples/nova.mp3','/review-card','/create-checkout-session','/singing-options','/singing-videos'].includes(route)&&!/^\/singing-videos\/sing_[a-f0-9-]{36}$/.test(route)&&!/^\/orders\/(review_|order_)[a-zA-Z0-9-]+$/.test(route)&&!/^\/cards\/[a-f0-9]{64}$/.test(route)){
    res.writeHead(404,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Not found'}));
   }
   const headers={...req.headers,host:'digital-message-card-server.onrender.com'};

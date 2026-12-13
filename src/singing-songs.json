@@ -1,0 +1,5 @@
+[
+ {"id":"birthday-pop","name":"Birthday sunshine","description":"Bright celebration · uplifting pop","styles":["uplifting pop","bright piano","light drums","warm joyful melody","110 BPM"],"lyrics":"Today is yours, a shining start\nA little song from all my heart\nMay every wish come dancing through\nA world of joy, just for you"},
+ {"id":"love-ballad","name":"Always with you","description":"Tender affection · piano ballad","styles":["romantic piano ballad","gentle strings","soft percussion","intimate warm melody","75 BPM"],"lyrics":"Through every day, through skies of blue\nMy heart keeps finding home in you\nA little song, a promise true\nMy love is always here with you"},
+ {"id":"thank-you","name":"A little thank you","description":"Warm gratitude · acoustic pop","styles":["warm acoustic pop","fingerpicked guitar","gentle piano","light brushed drums","90 BPM"],"lyrics":"For all the little things you do\nThis little song belongs to you\nYou make the ordinary shine\nSo glad your life is part of mine"}
+]

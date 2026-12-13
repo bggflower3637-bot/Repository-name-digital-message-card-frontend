@@ -34,3 +34,17 @@ test('My photo opens upload step and retains portrait and permission when return
  expect(screen.getByRole('checkbox')).toBeChecked();
  expect(fetch).not.toHaveBeenCalled();
 });
+
+test('song choices retain lyrics on back and public visitors cannot start a billed generation',()=>{
+ render(<SimpleStudio apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));
+ fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));
+ fireEvent.click(screen.getByRole('button',{name:/Birthday sunshine/}));
+ expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
+ expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();
+ fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));
+ expect(screen.getByRole('alert')).toHaveTextContent('private test');expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');
+ fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
+});
