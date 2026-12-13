@@ -10,6 +10,20 @@ export function drawHologram(ctx,state,reduced=false){
  function project(lat,lon){const x=Math.cos(lat)*Math.cos(lon+angle),z=Math.cos(lat)*Math.sin(lon+angle),y=Math.sin(lat),tilt=.28;return {x:x*Math.cos(tilt)-y*Math.sin(tilt),y:x*Math.sin(tilt)+y*Math.cos(tilt),z};}
  function line(points){for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],front=(a.z+b.z)/2>0;ctx.beginPath();ctx.moveTo(cx+a.x*r,cy+a.y*r);ctx.lineTo(cx+b.x*r,cy+b.y*r);ctx.strokeStyle=front?`rgba(10,104,255,${.78+glow*.22})`:'rgba(16,112,244,.19)';ctx.lineWidth=front?1.05+glow*.2:.65;ctx.shadowBlur=front?2+glow*3:0;ctx.shadowColor='#24cfff';ctx.stroke();}}
  ctx.clearRect(0,0,180,180);const fill=ctx.createRadialGradient(cx-12,cy-14,3,cx,cy,r);fill.addColorStop(0,'rgba(131,224,255,.06)');fill.addColorStop(.7,'rgba(35,148,255,.05)');fill.addColorStop(1,'rgba(5,106,242,.15)');ctx.shadowBlur=0;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ // The inner light belongs to AI playback only. Its orbit follows the same
+ // speech-driven angle, so it cannot keep circling while the user speaks.
+ if(glow>.015){
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,r-2,0,Math.PI*2);ctx.clip();
+  const orbit=angle*1.7,lx=cx+Math.cos(orbit)*r*.32,ly=cy+Math.sin(orbit)*r*.22;
+  const light=ctx.createRadialGradient(lx,ly,0,lx,ly,r*.83);
+  light.addColorStop(0,`rgba(245,255,255,${glow*.98})`);
+  light.addColorStop(.14,`rgba(169,247,255,${glow*.94})`);
+  light.addColorStop(.4,`rgba(31,194,255,${glow*.64})`);
+  light.addColorStop(1,'rgba(20,132,255,0)');
+  ctx.fillStyle=light;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  ctx.shadowBlur=12*glow;ctx.shadowColor='#9af7ff';ctx.strokeStyle=`rgba(186,249,255,${glow*.7})`;ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.ellipse(cx,cy,r*.55,r*.22,orbit,orbit-.6,orbit+2.4);ctx.stroke();ctx.restore();
+ }
  for(let l=0;l<14;l++){const points=[];for(let k=0;k<=48;k++)points.push(project(-Math.PI/2+k*Math.PI/48,l*Math.PI*2/14));line(points);}
  for(let l=-4;l<=4;l++){const points=[];for(let k=0;k<=64;k++)points.push(project(l*Math.PI/10,k*Math.PI*2/64));line(points);}
  // A single luminous meridian and unevenly spaced beacons make orientation visible
