@@ -7,7 +7,7 @@ import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAcces
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const [speaking,setSpeaking]=useState(false);
- useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}const timer=setInterval(()=>setSpeaking(current.current?.playback?.isPlaying()===true),60);return()=>clearInterval(timer);},[phase]);
+ useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}let lastAudio=-Infinity;const timer=setInterval(()=>{const now=performance.now();if(current.current?.playback?.isPlaying()===true)lastAudio=now;setSpeaking(now-lastAudio<240);},60);return()=>clearInterval(timer);},[phase]);
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
  const screenKey=JSON.stringify(context.screen?.schemaVersion===1?{...sanitizeDmc(context.screen),schemaVersion:1}:{stage:context.screen?.stage,photo:context.screen?.photo===true,consent:context.screen?.consent===true});
