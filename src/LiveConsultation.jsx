@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
 import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
 import {VoicePlayback} from "./voicePlayback";
-import GoldenVoiceGuide from "./assistant/GoldenVoiceGuide";
+import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
@@ -66,7 +66,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  }
  const active=phase!=="idle";
  return <div className="live-consultation">
-  {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="Tinkerbell voice guide"><GoldenVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="golden-guide-stop" aria-label="Stop Tinkerbell voice guide" onClick={stop}>×</button></div>,document.body)}
+  {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="golden-guide-stop" aria-label="Stop AI voice guide" onClick={stop}>×</button></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
   {active&&context.assistantVersion!==1&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}

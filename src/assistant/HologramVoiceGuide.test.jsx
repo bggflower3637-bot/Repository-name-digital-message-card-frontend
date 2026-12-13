@@ -1,18 +1,28 @@
 import React from 'react';
 import {render,screen,cleanup,fireEvent,waitFor,act} from '@testing-library/react';
 import {test,expect,afterEach,vi} from 'vitest';
-import GoldenVoiceGuide from './GoldenVoiceGuide';
+import HologramVoiceGuide from './HologramVoiceGuide';
 import {VoicePlayback} from '../voicePlayback';
 import LiveConsultation from '../LiveConsultation';
+import {advanceHologram} from './hologramScene.mjs';
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
-test('halo and gold dust follow playback state, not an open connection',()=>{
- const {container,rerender}=render(<GoldenVoiceGuide phase="connecting"/>);
+test('hologram holds its orientation while listening and rotates only during speech',()=>{
+ let state={angle:.35,velocity:0,glow:0,time:0};
+ for(let i=0;i<100;i++)state=advanceHologram(state,.02,false);
+ expect(state.angle).toBe(.35);expect(state.time).toBeGreaterThan(0);
+ for(let i=0;i<100;i++)state=advanceHologram(state,.02,true);
+ expect(state.angle).toBeGreaterThan(.7);expect(state.glow).toBeGreaterThan(.9);
+ const orientation=state.angle;state=advanceHologram(state,.02,false);expect(state.angle).toBe(orientation);expect(state.velocity).toBe(0);
+ expect(advanceHologram(state,.02,true,true).angle).toBe(orientation);
+});
+test('hologram rotation state follows playback state, not an open connection',()=>{
+ const {container,rerender}=render(<HologramVoiceGuide phase="connecting"/>);
  expect(screen.getByRole('status')).toHaveTextContent('Connecting');
  expect(container.firstChild).not.toHaveClass('is-speaking');
- rerender(<GoldenVoiceGuide phase="listening" speaking/>);
+ rerender(<HologramVoiceGuide phase="listening" speaking/>);
  expect(container.firstChild).toHaveClass('is-speaking');
  expect(screen.getByRole('status')).toHaveTextContent('Speaking');
- rerender(<GoldenVoiceGuide phase="listening"/>);
+ rerender(<HologramVoiceGuide phase="listening"/>);
  expect(container.firstChild).not.toHaveClass('is-speaking');
  expect(screen.getByRole('status')).toHaveTextContent('listening');
 });
@@ -24,11 +34,11 @@ test('live audio messages light the character only during scheduled playback and
  try{
   const {container}=render(<div className="simple-app"><textarea id="singing-lyrics" aria-label="Test lyrics" defaultValue="private words"/><LiveConsultation guided apiBase="/api" context={{assistantVersion:1}}/></div>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
   act(()=>{socket.onmessage({data:JSON.stringify({type:'ready',maxSeconds:300})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0'.repeat(4800))})});});
-  expect(document.body.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking');
-  audio.currentTime=.18;await waitFor(()=>expect(document.body.querySelector('.golden-voice-guide')).toHaveClass('is-speaking'));
-  audio.currentTime=.3;await waitFor(()=>expect(document.body.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking'));
+  expect(document.body.querySelector('.hologram-voice-guide')).not.toHaveClass('is-speaking');
+  audio.currentTime=.18;await waitFor(()=>expect(document.body.querySelector('.hologram-voice-guide')).toHaveClass('is-speaking'));
+  audio.currentTime=.3;await waitFor(()=>expect(document.body.querySelector('.hologram-voice-guide')).not.toHaveClass('is-speaking'));
   fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
-  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.golden-voice-guide')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();
  }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}
 });
 test('actual audio clock controls speaking including cushion, gaps, suspend and cleanup',()=>{
