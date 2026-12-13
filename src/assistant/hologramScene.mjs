@@ -16,12 +16,12 @@ export function drawHologram(ctx,state,reduced=false){
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,r-2,0,Math.PI*2);ctx.clip();
   const orbit=angle*1.7,lx=cx+Math.cos(orbit)*r*.32,ly=cy+Math.sin(orbit)*r*.22;
   const light=ctx.createRadialGradient(lx,ly,0,lx,ly,r*.83);
-  light.addColorStop(0,`rgba(245,255,255,${glow*.98})`);
-  light.addColorStop(.14,`rgba(169,247,255,${glow*.94})`);
-  light.addColorStop(.4,`rgba(31,194,255,${glow*.64})`);
-  light.addColorStop(1,'rgba(20,132,255,0)');
+  light.addColorStop(0,`rgba(255,242,210,${glow*.98})`);
+  light.addColorStop(.14,`rgba(255,189,99,${glow*.94})`);
+  light.addColorStop(.4,`rgba(255,119,36,${glow*.64})`);
+  light.addColorStop(1,'rgba(255,98,24,0)');
   ctx.fillStyle=light;ctx.fillRect(cx-r,cy-r,r*2,r*2);
-  ctx.shadowBlur=12*glow;ctx.shadowColor='#9af7ff';ctx.strokeStyle=`rgba(186,249,255,${glow*.7})`;ctx.lineWidth=1.7;
+  ctx.shadowBlur=12*glow;ctx.shadowColor='#ff9b3d';ctx.strokeStyle=`rgba(255,207,134,${glow*.7})`;ctx.lineWidth=1.7;
   ctx.beginPath();ctx.ellipse(cx,cy,r*.55,r*.22,orbit,orbit-.6,orbit+2.4);ctx.stroke();ctx.restore();
  }
  for(let l=0;l<14;l++){const points=[];for(let k=0;k<=48;k++)points.push(project(-Math.PI/2+k*Math.PI/48,l*Math.PI*2/14));line(points);}
