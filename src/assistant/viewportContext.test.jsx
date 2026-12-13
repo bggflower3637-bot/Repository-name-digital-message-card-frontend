@@ -14,3 +14,9 @@ test('only the actual visible cover asset is described, not a hidden cover or pr
  document.body.innerHTML='<main class="simple-app"><div aria-hidden="true"><img data-assistant-cover="pink-poppy"/></div><img data-assistant-cover="champagne-rose"/><img alt="Your selected portrait" src="blob:private"/></main>';
  document.querySelectorAll('img').forEach(el=>rect(el,30));const state=viewportContext();expect(state.visible).toContain('cover_champagne-rose');expect(state.visible).not.toContain('cover_pink-poppy');expect(state.visible).toContain('portrait');expect(JSON.stringify(state)).not.toContain('blob:');
 });
+
+test('portrait action labels follow the actual classic/photo and singing controls',()=>{
+ document.body.innerHTML='<main class="simple-app"><input id="simple-photo" type="file"/><label class="singing-upload-label" data-assistant-photo-action="choose">Choose a photo</label></main>';
+ document.querySelectorAll('input,label').forEach(el=>rect(el,20));let state=viewportContext();expect(state.visible).toContain('photo');expect(state.visible).toContain('singing_photo_choose');
+ document.querySelector('label').dataset.assistantPhotoAction='change';state=viewportContext();expect(state.visible).toContain('singing_photo_change');expect(state.visible).not.toContain('singing_photo_choose');
+});

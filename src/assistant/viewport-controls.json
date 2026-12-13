@@ -28,8 +28,8 @@
     "label": "Female"
   },
   "photo": {
-    "selector": "#singing-photo, #simple-photo",
-    "label": "Choose a photo"
+    "selector": "#simple-photo",
+    "label": "Add your portrait"
   },
   "photo_permission": {
     "selector": ".singing-photo-step .singing-permission, .simple-consent",
@@ -158,5 +158,13 @@
   "scene_quiet-lagoon": {
     "selector": "video[data-assistant-scene=\"quiet-lagoon\"]",
     "label": "Selected background sample: Quiet lagoon (not finished card)"
+  },
+  "singing_photo_choose": {
+    "selector": ".singing-upload-label[data-assistant-photo-action=\"choose\"]",
+    "label": "Choose a photo"
+  },
+  "singing_photo_change": {
+    "selector": ".singing-upload-label[data-assistant-photo-action=\"change\"]",
+    "label": "Change your photo"
   }
 }
