@@ -1,0 +1,40 @@
+import React from 'react';
+import {render,screen,cleanup,fireEvent,waitFor,act} from '@testing-library/react';
+import {test,expect,afterEach,vi} from 'vitest';
+import GoldenVoiceGuide from './GoldenVoiceGuide';
+import {VoicePlayback} from '../voicePlayback';
+import LiveConsultation from '../LiveConsultation';
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
+test('halo and gold dust follow playback state, not an open connection',()=>{
+ const {container,rerender}=render(<GoldenVoiceGuide phase="connecting"/>);
+ expect(screen.getByRole('status')).toHaveTextContent('Connecting');
+ expect(container.firstChild).not.toHaveClass('is-speaking');
+ rerender(<GoldenVoiceGuide phase="listening" speaking/>);
+ expect(container.firstChild).toHaveClass('is-speaking');
+ expect(screen.getByRole('status')).toHaveTextContent('speaking');
+ rerender(<GoldenVoiceGuide phase="listening"/>);
+ expect(container.firstChild).not.toHaveClass('is-speaking');
+ expect(screen.getByRole('status')).toHaveTextContent('listening');
+});
+test('live audio messages light the character only during scheduled playback and stop removes it',async()=>{
+ const audio={currentTime:0,state:'running',sampleRate:24000,destination:{},resume:async()=>{},close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createBuffer:(_channels,length)=>({duration:length/24000,getChannelData:()=>new Float32Array(length)}),createBufferSource:()=>({connect(){},disconnect(){},start(){},stop(){}})};
+ vi.stubGlobal('AudioContext',function(){return audio;});vi.stubGlobal('AudioWorkletNode',function(){return {port:{},connect(){},disconnect(){}};});
+ const previous=navigator.mediaDevices;Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
+ let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;socket=this;}send(){}close(){}});vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})}));
+ try{
+  const {container}=render(<LiveConsultation apiBase="/api" context={{}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
+  act(()=>{socket.onmessage({data:JSON.stringify({type:'ready',maxSeconds:300})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0'.repeat(4800))})});});
+  expect(container.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking');
+  audio.currentTime=.18;await waitFor(()=>expect(container.querySelector('.golden-voice-guide')).toHaveClass('is-speaking'));
+  audio.currentTime=.3;await waitFor(()=>expect(container.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking'));
+  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(container.querySelector('.golden-voice-guide')).toBeNull();
+ }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}
+});
+test('actual audio clock controls speaking including cushion, gaps, suspend and cleanup',()=>{
+ const audio={currentTime:0,state:'running',destination:{},createBuffer:(_channels,length)=>({duration:length/24000,getChannelData:()=>new Float32Array(length)}),createBufferSource:()=>({connect(){},disconnect(){},start(){},stop(){}})};
+ const playback=new VoicePlayback(audio);playback.append(btoa('\0'.repeat(4800)));
+ expect(playback.isPlaying()).toBe(false);audio.currentTime=.18;expect(playback.isPlaying()).toBe(true);
+ audio.state='suspended';expect(playback.isPlaying()).toBe(false);audio.state='running';audio.currentTime=.3;expect(playback.isPlaying()).toBe(false);
+ playback.append(btoa('\0'.repeat(4800)));audio.currentTime=.47;expect(playback.isPlaying()).toBe(true);
+ playback.clear();expect(playback.isPlaying()).toBe(false);
+});

@@ -2,9 +2,12 @@ import React,{useEffect,useRef,useState,forwardRef,useImperativeHandle} from "re
 import "./LiveConsultation.css";
 import {sanitizeDmc} from "./assistant/dmcAdapter.mjs";
 import {VoicePlayback} from "./voicePlayback";
+import GoldenVoiceGuide from "./assistant/GoldenVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
+ const [speaking,setSpeaking]=useState(false);
+ useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}const timer=setInterval(()=>setSpeaking(current.current?.playback?.isPlaying()===true),60);return()=>clearInterval(timer);},[phase]);
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
  const screenKey=JSON.stringify(context.screen?.schemaVersion===1?{...sanitizeDmc(context.screen),schemaVersion:1}:{stage:context.screen?.stage,photo:context.screen?.photo===true,consent:context.screen?.consent===true});
@@ -55,6 +58,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  }
  const active=phase!=="idle";
  return <div className="live-consultation">
+  {active&&<GoldenVoiceGuide phase={phase} speaking={speaking}/>}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   <p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>
   {active&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}
