@@ -36,12 +36,15 @@ export default function SimpleStudio({apiBase}){
  const activeKey=externalOrder?"dmc:doordash-active":"dmc:active-card",attemptKey=externalOrder?"dmc:doordash-attempt":"dmc:generation-attempt";
  const [saved]=useState(readDraft);
  const [singingSelected,setSingingSelected]=useState(saved.singingSelected===true);
- const [singing,setSinging]=useState(saved.singing||{source:"photo",gender:"Female"});
+ const [singing,setSinging]=useState(saved.singing||{step:"choose"});
  const [singingCards,setSingingCards]=useState(Array.isArray(saved.singingCards)?saved.singingCards.filter(card=>card?.job?.jobId):[]);
  const [singingView,setSingingView]=useState(saved.singing?.job||['library','saved'].includes(saved.singingView)?'library':'create');
  const [viewingSinging,setViewingSinging]=useState(null);
- const savedSingingCards=[...(singing.job?[singing]:[]),...singingCards].filter((card,index,all)=>all.findIndex(other=>other.job.jobId===card.job.jobId)===index);
+ const savedSingingCards=[...(singing.job?[singing]:[]),...singingCards].filter(card=>card.job.status==="completed").filter((card,index,all)=>all.findIndex(other=>other.job.jobId===card.job.jobId)===index);
 
+ useEffect(()=>{let stopped=false;const candidates=[...(saved.singing?.job?[saved.singing]:[]),...(Array.isArray(saved.singingCards)?saved.singingCards:[])].filter(card=>card?.job?.jobId&&card.job.status!=='completed');
+  Promise.all(candidates.map(async card=>{try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(card.job.jobId),{headers:{Authorization:'Bearer '+card.job.accessToken},cache:'no-store',signal:AbortSignal.timeout(15000)});const result=await r.json();return r.ok?{...card,job:{...card.job,status:result.status,videoUrl:result.videoUrl}}:card;}catch{return card;}})).then(cards=>{if(!stopped&&cards.length)setSingingCards(previous=>{const merged=[...cards,...previous];return merged.filter((card,index)=>merged.findIndex(other=>other.job.jobId===card.job.jobId)===index);});});return()=>{stopped=true;};
+ },[apiBase]);
  const [creationStyle,setCreationStyle]=useState(saved.creationStyle==="manual"?"manual":"ai");
  const guide=useRef(null),voiceStory=useRef("");
  const [voiceHandoffVersion,setVoiceHandoffVersion]=useState(0);
@@ -105,7 +108,7 @@ export default function SimpleStudio({apiBase}){
  function choose(next){if(order){sessionStorage.setItem(activeKey+":previous",JSON.stringify(order));setLastRequest(order);sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);attempt.current=null;setOrder(null);setJob(null);setDraft(null);setConsultations({});setPhoto(null);setConsent(false);storePhoto(null,false);setOrderReference("");setCustomerName("");setEditing(false);setReviewEditing(false);setRequestView("status");window.history.replaceState(null,"",window.location.pathname+window.location.search+"#create-with-ai");}else if(mode&&mode!==next){setDraft(null);setEditing(false);}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
  function chooseSinging(){setSingingView(savedSingingCards.length?"library":"create");setViewingSinging(null);setSinging(p=>({...p,step:p.job||p.attemptId?"song":p.step||"choose"}));setEntryPlan(null);guide.current?.stop();setVoiceEntry(false);setSingingSelected(true);setChoosing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
  function newSingingCard(){
-  setSingingCards(savedSingingCards);setViewingSinging(null);setSinging({source:"photo",gender:"Female",step:"choose"});setSingingView("create");setPhoto(null);setConsent(false);storePhoto(null,false);setError("");setDestination({id:"create-card",enterFromBelow:true});
+  setSingingCards(previous=>[...(singing.job?[singing]:[]),...previous].filter((card,index,all)=>all.findIndex(other=>other.job.jobId===card.job.jobId)===index));setViewingSinging(null);setSinging({step:"choose"});setSingingView("create");setPhoto(null);setConsent(false);storePhoto(null,false);setError("");setDestination({id:"create-card",enterFromBelow:true});
  }
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}

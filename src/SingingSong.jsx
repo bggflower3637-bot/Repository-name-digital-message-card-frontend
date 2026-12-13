@@ -8,6 +8,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const job=value.job,locked=busy||!!value.attemptId;
+ useEffect(()=>{if(job&&status?.status==='completed'&&job.status!=='completed')change.current({...latest.current,job:{...job,status:'completed',videoUrl:status.videoUrl}});},[job?.jobId,job?.status,status?.status,status?.videoUrl]);
  const shownStage=useRef(''),stageCallback=useRef(onStageChange);stageCallback.current=onStageChange;
  useEffect(()=>{if(!job||!status)return;const stage=job.jobId+':'+(status.status==='completed'?'ready':'progress');if(shownStage.current!==stage){shownStage.current=stage;stageCallback.current?.();}},[job?.jobId,status?.status]);
  const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!value.lyrics?.trim()?'Add your lyrics above.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';

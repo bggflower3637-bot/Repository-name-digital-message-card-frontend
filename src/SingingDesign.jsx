@@ -14,7 +14,7 @@ export default function SingingDesign({value,onChange,photo,photoUrl,consent,onP
     <div className="singing-saved-cards" role="group" aria-label="Saved singing cards">{savedCards.map(card=><article key={card.job.jobId}><h3>{card.source==='character'?`K-pop singer · ${card.gender}`:'My photo'}</h3><p>{songs.find(song=>song.id===card.songId)?.name||'Singing card'}</p><p>{card.lyrics}</p><button type="button" className="simple-button" onClick={()=>onView(card)}>View my singing card</button></article>)}</div>
    </div>}
    {step==='choose'&&<div className="singing-sources" role="group" aria-label="Choose your singer">
-    <button type="button" aria-pressed={value.source==='photo'} onClick={()=>onChange({...value,source:'photo',step:'photo'})}><span className="singing-source-icon"><SingerIcon photo/></span>{value.source==='photo'&&<ChoiceMark/>}<strong>My photo</strong><small>Turn your portrait into a singing card.</small></button>
+    <button type="button" aria-pressed={value.source==='photo'} onClick={()=>onChange({...value,source:'photo',gender:value.gender||'Female',step:'photo'})}><span className="singing-source-icon"><SingerIcon photo/></span>{value.source==='photo'&&<ChoiceMark/>}<strong>My photo</strong><small>Turn your portrait into a singing card.</small></button>
     <button type="button" aria-pressed={value.source==='character'} onClick={()=>onChange({...value,source:'character',step:'character'})}><span className="singing-source-icon"><SingerIcon/></span>{value.source==='character'&&<ChoiceMark/>}<strong>K-pop singer</strong><small>A virtual performer, made for your celebration.</small></button>
    </div>}
    {step==='photo'&&<div className="singing-photo-step">
@@ -27,8 +27,8 @@ export default function SingingDesign({value,onChange,photo,photoUrl,consent,onP
     {photo&&consent&&<p role="status" className="singing-photo-ready">Your photo is ready for your singing card.</p>}
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="simple-error">{error}</p>}
    </div>}
-   {step==='character'&&<div className="singing-performers" role="group" aria-label="Choose your K-pop singer">{['Male','Female'].map(gender=><button type="button" key={gender} aria-pressed={value.gender===gender} onClick={()=>onChange({...value,gender})}>{gender}</button>)}</div>}
-   {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" aria-describedby={step==='photo'?'singing-photo-next':undefined} disabled={step==='photo'&&(!photo||!consent||restoring)} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
+   {step==='character'&&<><p id="singing-singer-next" className="singing-next-hint">{value.gender?'Choose your song below.':'Choose Male or Female to continue.'}</p><div className="singing-performers" role="group" aria-label="Choose your K-pop singer">{['Male','Female'].map(gender=><button type="button" key={gender} aria-pressed={value.gender===gender} onClick={()=>onChange({...value,gender})}>{gender}</button>)}</div></>}
+   {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" aria-describedby={step==='photo'?'singing-photo-next':'singing-singer-next'} disabled={step==='photo'?(!photo||!consent||restoring):!['Male','Female'].includes(value.gender)} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
    {step==='song'&&<SingingSong value={value} onChange={onChange} photo={photo} consent={consent} apiBase={apiBase} reviewToken={reviewToken} generationEnabled={!!reviewToken} onStageChange={onStageChange}/>}
    {!['song','library'].includes(step)&&<p className="singing-preview-note">Singing card preview · Choose your singer, then personalize the lyrics.</p>}
   </div>

@@ -9,7 +9,7 @@ test.each(['Create with AI help','Create it myself'])('both entry routes offer t
  render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:entry}));
  const group=screen.getByRole('group',{name:'Choose how to create'});expect(group.querySelectorAll('button')).toHaveLength(3);
  fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('region',{name:'Create your singing card'})).toBeVisible();expect(document.activeElement.id).toBe('create-card');
- expect(screen.getByRole('button',{name:/My photo/})).toHaveAttribute('aria-pressed','true');expect(fetch).not.toHaveBeenCalled();
+ expect(screen.getByRole('button',{name:/My photo/})).toHaveAttribute('aria-pressed','false');expect(fetch).not.toHaveBeenCalled();
 });
 test('singer selection survives refresh and back without creating an order',()=>{
  const view=render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));
@@ -63,11 +63,11 @@ test('song choices retain lyrics on back and public visitors cannot start a bill
  });
 
 test('saved card and fresh singing draft stay separate through back, view and refresh',async()=>{
- const old={source:'character',gender:'Male',songId:'love-ballad',lyrics:'Old lyrics',lyricsConsent:true,step:'song',attemptId:'old-attempt',job:{jobId:'old-card',accessToken:'old-token'}};
+ const old={source:'character',gender:'Male',songId:'love-ballad',lyrics:'Old lyrics',lyricsConsent:true,step:'song',attemptId:'old-attempt',job:{jobId:'old-card',accessToken:'old-token',status:'completed'}};
  sessionStorage.setItem('dmc:simple-draft',JSON.stringify({singingSelected:true,singing:old,creationStyle:'manual',choosing:false}));
  global.fetch=vi.fn(async()=>({ok:true,json:async()=>({status:'completed',step:'ready',videoUrl:'https://example.test/old.mp4'})}));
  const view=render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('heading',{name:'Your singing cards.'})).toBeVisible();expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();expect(fetch).not.toHaveBeenCalled();
- fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));expect(screen.getByRole('heading',{name:'Who will sing?'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));expect(screen.getByRole('button',{name:'Female',exact:true})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));expect(screen.getByRole('heading',{name:'Who will sing?'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));expect(screen.getByRole('button',{name:'Female',exact:true})).toHaveAttribute('aria-pressed','false');expect(screen.getByRole('button',{name:'Choose my song'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Female',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:/A little thank you/}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'New draft lyrics'}});
  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:'View my singing card'}));await screen.findByRole('link',{name:'Open my finished video'});expect(screen.getByRole('heading',{name:'Your singing card.'})).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('heading',{name:'Your singing cards.'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Continue my draft'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('New draft lyrics');
@@ -77,9 +77,9 @@ test('saved card and fresh singing draft stay separate through back, view and re
 test('real refresh clears the creation flow but keeps completed cards only in saved cards',()=>{
  const prior=Object.getOwnPropertyDescriptor(window.performance,'getEntriesByType');Object.defineProperty(window.performance,'getEntriesByType',{configurable:true,value:()=>[{type:'reload'}]});
  try{
-  sessionStorage.setItem('dmc:simple-draft',JSON.stringify({singingSelected:true,creationStyle:'manual',choosing:false,singing:{source:'character',gender:'Male',songId:'love-ballad',lyrics:'Old lyrics',lyricsConsent:true,job:{jobId:'saved',accessToken:'token'}},sender:'Old sender'}));
+  sessionStorage.setItem('dmc:simple-draft',JSON.stringify({singingSelected:true,creationStyle:'manual',choosing:false,singing:{source:'character',gender:'Male',songId:'love-ballad',lyrics:'Old lyrics',lyricsConsent:true,job:{jobId:'saved',accessToken:'token',status:'completed'}},sender:'Old sender'}));
   render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('heading',{name:'One story. Three ways to tell it.'})).toBeVisible();expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();expect(window.location.hash).toBe('#top');expect(fetch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('button',{name:'View my singing card'})).toBeVisible();expect(screen.queryByRole('button',{name:'Continue my draft'})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Female',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(fetch).not.toHaveBeenCalled();
  }finally{if(prior)Object.defineProperty(window.performance,'getEntriesByType',prior);else delete window.performance.getEntriesByType;}
 });
