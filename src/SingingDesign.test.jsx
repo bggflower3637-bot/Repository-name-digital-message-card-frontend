@@ -44,7 +44,7 @@ test('song choices retain lyrics on back and public visitors cannot start a bill
  expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();
  fireEvent.click(screen.getByRole('checkbox'));
  fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));
- expect(screen.getByRole('alert')).toHaveTextContent('private test');expect(fetch).not.toHaveBeenCalled();
+ expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Choose your singer and personalize your lyrics. Video creation is not open yet.')).toBeVisible();expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');
  fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
 });

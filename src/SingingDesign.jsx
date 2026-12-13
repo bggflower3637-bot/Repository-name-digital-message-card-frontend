@@ -23,7 +23,7 @@ export default function SingingDesign({value,onChange,photo,photoUrl,consent,onP
    {step==='character'&&<div className="singing-performers" role="group" aria-label="Choose your K-pop singer">{['Male','Female'].map(gender=><button type="button" key={gender} aria-pressed={value.gender===gender} onClick={()=>onChange({...value,gender})}>{gender}</button>)}</div>}
    {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" disabled={step==='photo'&&(!photo||!consent||restoring)} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
    {step==='song'&&<SingingSong value={value} onChange={onChange} photo={photo} consent={consent} apiBase={apiBase} reviewToken={reviewToken}/>}
-   {step!=='song'&&<p className="singing-preview-note">Singing cards · Private test · Public payment remains closed.</p>}
+   {step!=='song'&&<p className="singing-preview-note">Singing card preview · Choose your singer, then personalize the lyrics.</p>}
   </div>
  </section>;
 }
