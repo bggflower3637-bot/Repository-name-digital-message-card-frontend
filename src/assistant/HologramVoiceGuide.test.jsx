@@ -37,6 +37,11 @@ test('live audio messages light the character only during scheduled playback and
   expect(document.body.querySelector('.hologram-voice-guide')).not.toHaveClass('is-speaking');
   audio.currentTime=.18;await waitFor(()=>expect(document.body.querySelector('.hologram-voice-guide')).toHaveClass('is-speaking'));
   audio.currentTime=.3;await waitFor(()=>expect(document.body.querySelector('.hologram-voice-guide')).not.toHaveClass('is-speaking'));
+  const lyricsField=screen.getByLabelText('Test lyrics');
+  lyricsField.getBoundingClientRect=()=>({top:30,bottom:90,left:10,right:310,width:300,height:60});
+  fireEvent.scroll(window);await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>{const m=JSON.parse(raw);return m.type==='viewport_context'&&m.visible.includes('lyrics');})).toBe(true));
+  lyricsField.getBoundingClientRect=()=>({top:window.innerHeight+40,bottom:window.innerHeight+100,left:10,right:310,width:300,height:60});
+  fireEvent.scroll(window);await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>{const m=JSON.parse(raw);return m.type==='viewport_context'&&m.below.includes('lyrics')&&!m.visible.includes('lyrics');})).toBe(true));
   fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
   fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();
  }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}

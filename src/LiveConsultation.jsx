@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState,forwardRef,useImperativeHandle} from "re
 import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
 import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
+import {viewportContext} from './assistant/viewportContext.mjs';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
@@ -25,6 +26,14 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useImperativeHandle(ref,()=>({start,stop}));
  useEffect(()=>{if(!guided){stop();return;}const s=current.current;if(s?.socket?.readyState===1&&s.ready)s.socket.send(JSON.stringify({type:"card_mode",mode:context.modeSelected?cardMode():null}));},[context.mode,context.modeSelected,context.product,guided]);
+ function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify({type:'viewport_context',...viewportContext()});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
+ useEffect(()=>{
+  if(phase==='idle'||!guided||context.assistantVersion!==1)return;
+  let timer;const update=()=>{clearTimeout(timer);timer=setTimeout(()=>reportViewport(current.current),220);};
+  const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src']});
+  window.addEventListener('scroll',update,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
+  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',update);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
+ },[phase,guided,context.assistantVersion]);
  function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
  async function start(overrides){
@@ -50,7 +59,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.worklet.port.onmessage=event=>{if(s.socket.readyState!==1||!s.ready)return;const bytes=new Uint8Array(event.data);let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);if(s.socket.bufferedAmount<80000)s.socket.send(JSON.stringify({type:"audio",audio:btoa(binary)}));else{setMessage("The connection is slow. Please try again later.");stop();}};
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
-    if(data.type==="ready"){s.ready=true;reportScreen(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
+    if(data.type==="ready"){s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
     else if(data.type==="transcript"){if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="thinking")setPhase("thinking");

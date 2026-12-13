@@ -1,0 +1,162 @@
+{
+  "classic_choice": {
+    "selector": ".simple-paths > button:nth-child(1)",
+    "label": "Start with your words / Classic"
+  },
+  "photo_choice": {
+    "selector": ".simple-paths > button:nth-child(2)",
+    "label": "Let your photo speak / Talking photo"
+  },
+  "singing_choice": {
+    "selector": ".simple-paths > button:nth-child(3)",
+    "label": "Let your photo sing / Singing"
+  },
+  "my_photo": {
+    "selector": ".singing-sources > button:nth-child(1)",
+    "label": "My photo"
+  },
+  "kpop": {
+    "selector": ".singing-sources > button:nth-child(2)",
+    "label": "K-pop singer"
+  },
+  "male": {
+    "selector": ".singing-performers button:nth-child(1)",
+    "label": "Male"
+  },
+  "female": {
+    "selector": ".singing-performers button:nth-child(2)",
+    "label": "Female"
+  },
+  "photo": {
+    "selector": "#singing-photo, #simple-photo",
+    "label": "Choose a photo"
+  },
+  "photo_permission": {
+    "selector": ".singing-photo-step .singing-permission, .simple-consent",
+    "label": "Photo permission"
+  },
+  "story": {
+    "selector": ".concierge-story-control textarea",
+    "label": "Your story"
+  },
+  "message": {
+    "selector": ".simple-written-message",
+    "label": "Your card message"
+  },
+  "lyrics": {
+    "selector": "#singing-lyrics",
+    "label": "Your lyrics"
+  },
+  "song_styles": {
+    "selector": ".singing-song-options",
+    "label": "Song style choices"
+  },
+  "lyrics_permission": {
+    "selector": ".singing-song .singing-permission",
+    "label": "Original lyrics permission"
+  },
+  "create_singing": {
+    "selector": ".singing-song .singing-continue",
+    "label": "Create my singing video"
+  },
+  "music": {
+    "selector": ".music-library, .simple-atmosphere",
+    "label": "Music collection"
+  },
+  "backgrounds": {
+    "selector": ".scene-grid",
+    "label": "Background video choices"
+  },
+  "background_sample": {
+    "selector": ".media-choices video",
+    "label": "Selected background sample (not finished card)"
+  },
+  "message_preview": {
+    "selector": "#message-preview",
+    "label": "Message preview (not finished video)"
+  },
+  "finished_video": {
+    "selector": ".singing-finished-video, video[aria-label=\"Your generated card video\"]",
+    "label": "Finished video player"
+  },
+  "back": {
+    "selector": ".simple-step-back button",
+    "label": "Back"
+  },
+  "edit": {
+    "selector": ".simple-review button[aria-expanded]",
+    "label": "Edit message"
+  },
+  "contacts": {
+    "selector": ".simple-delivery",
+    "label": "Contact details"
+  },
+  "order": {
+    "selector": ".simple-order-reference",
+    "label": "Order number"
+  },
+  "card_cover": {
+    "selector": ".gift-cover img",
+    "label": "Card cover"
+  },
+  "portrait": {
+    "selector": "img[alt=\"Your selected portrait\"], img[alt=\"Your singing portrait\"]",
+    "label": "Selected portrait (contents not inspected)"
+  },
+  "hero_cover": {
+    "selector": ".phone-demo-cover:not(.turning) .gift-cover img",
+    "label": "Demo cover: single pink watercolor poppy with a fine gold border"
+  },
+  "hero_video": {
+    "selector": ".phone-demo-video-page video",
+    "label": "Demo video (contents not inspected)"
+  },
+  "choose_song": {
+    "selector": ".singing-continue[aria-describedby=\"singing-photo-next\"], .singing-continue[aria-describedby=\"singing-singer-next\"]",
+    "label": "Choose my song"
+  },
+  "hero_message": {
+    "selector": ".phone-demo-message",
+    "label": "Demo inside message: You make life more beautiful"
+  },
+  "cover_pink-poppy": {
+    "selector": "[data-assistant-cover=\"pink-poppy\"]",
+    "label": "Pink watercolor poppy with a fine gold border"
+  },
+  "cover_champagne-rose": {
+    "selector": "[data-assistant-cover=\"champagne-rose\"]",
+    "label": "Champagne watercolor roses with a fine gold border"
+  },
+  "scene_blossoms": {
+    "selector": "video[data-assistant-scene=\"blossoms\"]",
+    "label": "Selected background sample: Pink blossoms (not finished card)"
+  },
+  "scene_butterflies": {
+    "selector": "video[data-assistant-scene=\"butterflies\"]",
+    "label": "Selected background sample: Butterfly garden (not finished card)"
+  },
+  "scene_garden-bees": {
+    "selector": "video[data-assistant-scene=\"garden-bees\"]",
+    "label": "Selected background sample: Summer blossoms (not finished card)"
+  },
+  "scene_cloud-drift": {
+    "selector": "video[data-assistant-scene=\"cloud-drift\"]",
+    "label": "Selected background sample: Cloud drift (not finished card)"
+  },
+  "scene_sunrise-beach": {
+    "selector": "video[data-assistant-scene=\"sunrise-beach\"]",
+    "label": "Selected background sample: Sunrise beach (not finished card)"
+  },
+  "scene_river-stones": {
+    "selector": "video[data-assistant-scene=\"river-stones\"]",
+    "label": "Selected background sample: Flowing river (not finished card)"
+  },
+  "scene_sunset-lake": {
+    "selector": "video[data-assistant-scene=\"sunset-lake\"]",
+    "label": "Selected background sample: Lake after sunset (not finished card)"
+  },
+  "scene_quiet-lagoon": {
+    "selector": "video[data-assistant-scene=\"quiet-lagoon\"]",
+    "label": "Selected background sample: Quiet lagoon (not finished card)"
+  }
+}

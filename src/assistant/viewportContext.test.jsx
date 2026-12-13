@@ -1,0 +1,16 @@
+import {test,expect,afterEach,vi} from 'vitest';
+import {viewportContext} from './viewportContext.mjs';
+afterEach(()=>{document.body.innerHTML='';vi.restoreAllMocks();});
+function rect(el,top){el.getBoundingClientRect=()=>({top,bottom:top+60,left:10,right:310,width:300,height:60});}
+test('actual viewport replaces workflow guesses after scroll, and hidden choices are excluded',()=>{
+ document.body.innerHTML='<main class="simple-app"><div class="simple-paths"><button>Classic</button><button>Photo</button><button>Singing</button></div><textarea id="singing-lyrics">private story</textarea><input type="email" value="secret@example.test"/></main>';
+ const buttons=document.querySelectorAll('button'),lyrics=document.querySelector('textarea');
+ buttons.forEach((el,i)=>rect(el,20+i*80));rect(lyrics,window.innerHeight+100);
+ let state=viewportContext();expect(state.visible).toContain('classic_choice');expect(state.below).toContain('lyrics');expect(JSON.stringify(state)).not.toMatch(/private|secret/);
+ buttons.forEach(el=>rect(el,-100));rect(lyrics,40);state=viewportContext();expect(state.visible).toContain('lyrics');expect(state.visible).not.toContain('classic_choice');expect(state.above).toContain('classic_choice');
+ document.querySelector('.simple-paths').hidden=true;expect(viewportContext().above).not.toContain('classic_choice');
+});
+test('only the actual visible cover asset is described, not a hidden cover or private image contents',()=>{
+ document.body.innerHTML='<main class="simple-app"><div aria-hidden="true"><img data-assistant-cover="pink-poppy"/></div><img data-assistant-cover="champagne-rose"/><img alt="Your selected portrait" src="blob:private"/></main>';
+ document.querySelectorAll('img').forEach(el=>rect(el,30));const state=viewportContext();expect(state.visible).toContain('cover_champagne-rose');expect(state.visible).not.toContain('cover_pink-poppy');expect(state.visible).toContain('portrait');expect(JSON.stringify(state)).not.toContain('blob:');
+});
