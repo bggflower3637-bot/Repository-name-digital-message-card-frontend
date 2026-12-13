@@ -21,7 +21,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
     if (playing && stage === 2 && ready && (turned || reducedMotion)) video.current.play()?.catch(() => setPlaying(false));
     else video.current.pause();
   }, [playing, stage, ready, turned, reducedMotion]);
-  const speechTime = time / 1.3386;
+  const speechTime = time / 1.16217;
   const caption = speechTime < 2 ? "Hey Daniel, Happy Birthday!" : speechTime < 4 ? "I hope your day is filled with laughter, love," : speechTime < 6 ? "and everything you enjoy most." : speechTime < 9 ? "You truly deserve all the happiness today." : speechTime < 11 ? "Remember, you're so special and loved." : speechTime < 12.2 ? "Enjoy every moment!" : "";
   return <section className="phone-hero" aria-labelledby="phone-hero-title">
     <div className="phone-hero-copy">
@@ -44,7 +44,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
           <div className="phone-demo-brand">dmc <span>✦</span></div>
           <div className="phone-demo-content">
             <div className="phone-demo-video-page" aria-hidden={stage!==2}>
-              <video ref={video} src="/demo/birthday-young-female-v6.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
+              <video ref={video} src="/demo/birthday-approved-girl-v7.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
               <div className="phone-demo-subtitle">{caption}</div>
             </div>
             <div className={"phone-demo-message "+(stage===2 && ready ? "turning" : "")} style={{animationPlayState:playing ? "running" : "paused"}} onAnimationEnd={()=>setTurned(true)} aria-hidden={stage===0 || (stage===2 && turned)}><span>FOR SOMEONE SPECIAL</span><h2>You make life<br/>more beautiful.</h2><p>A little reminder that you are loved. Today and always.</p><i>With love, Alex</i></div>

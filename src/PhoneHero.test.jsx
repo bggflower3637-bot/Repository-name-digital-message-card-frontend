@@ -32,7 +32,7 @@ test("premium captions follow playback and the portrait bubble stays off the cov
  expect(screen.queryByLabelText("Illustration of turning a still portrait into a video")).toBeNull();
  fireEvent(container.querySelector(".phone-demo-message"),new Event("webkitAnimationEnd",{bubbles:true}));
  expect(screen.queryByLabelText("Illustration of turning a still portrait into a video")).toBeNull();
- fireEvent.timeUpdate(video,{target:{currentTime:7*1.3386}});
+ fireEvent.timeUpdate(video,{target:{currentTime:7*1.16217}});
  expect(container.querySelector(".phone-demo-subtitle")).toHaveTextContent("You truly deserve all the happiness today.");
  expect(screen.getByLabelText("Illustration of turning a still portrait into a video")).toBeInTheDocument();
  fireEvent.ended(video);
