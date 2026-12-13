@@ -15,13 +15,14 @@ export default function SingingDesign({value,onChange,photo,photoUrl,consent,onP
     {restoring&&<p role="status">Restoring your saved portrait…</p>}
     {photoUrl&&<img className="singing-portrait-preview" src={photoUrl} alt="Your singing portrait"/>}
     <label className="singing-upload-label" htmlFor="singing-photo"><span className="singing-source-icon"><SingerIcon photo/></span><strong>{photo?'Change your photo':'Choose a photo'}</strong><small>JPG, PNG or WebP · Up to 10 MB</small></label>
-    <input id="singing-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>onPhoto(e.target.files?.[0])}/>
+    <input className="singing-file-input" id="singing-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>onPhoto(e.target.files?.[0])}/>
+    <p id="singing-photo-next" className="singing-next-hint">{restoring?'Please wait while your saved photo is restored.':!photo?'Choose a photo first, then confirm permission to continue.':!consent?'Confirm photo permission below to choose your song.':'Your photo is ready. Choose your song below.'}</p>
     {photo&&<label className="singing-permission"><input type="checkbox" checked={consent} onChange={e=>onConsent(e.target.checked)}/>I have permission to use this photo in an AI-generated singing video.</label>}
     {photo&&consent&&<p role="status" className="singing-photo-ready">Your photo is ready for your singing card.</p>}
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="simple-error">{error}</p>}
    </div>}
    {step==='character'&&<div className="singing-performers" role="group" aria-label="Choose your K-pop singer">{['Male','Female'].map(gender=><button type="button" key={gender} aria-pressed={value.gender===gender} onClick={()=>onChange({...value,gender})}>{gender}</button>)}</div>}
-   {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" disabled={step==='photo'&&(!photo||!consent||restoring)} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
+   {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" aria-describedby={step==='photo'?'singing-photo-next':undefined} disabled={step==='photo'&&(!photo||!consent||restoring)} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
    {step==='song'&&<SingingSong value={value} onChange={onChange} photo={photo} consent={consent} apiBase={apiBase} reviewToken={reviewToken}/>}
    {step!=='song'&&<p className="singing-preview-note">Singing card preview · Choose your singer, then personalize the lyrics.</p>}
   </div>

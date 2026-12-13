@@ -24,10 +24,16 @@ test('My photo opens upload step and retains portrait and permission when return
  fireEvent.click(screen.getByRole('button',{name:/My photo/}));
  expect(screen.getByRole('heading',{name:'Add your photo.'})).toBeVisible();
  expect(screen.queryByRole('button',{name:/K-pop singer/})).not.toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Choose my song'})).toBeDisabled();
+ expect(screen.getByText('Choose a photo first, then confirm permission to continue.')).toBeVisible();
+ expect(screen.getByLabelText(/Choose a photo/)).toHaveClass('singing-file-input');
  fireEvent.change(screen.getByLabelText(/Choose a photo/),{target:{files:[new File(['portrait'],'portrait.jpg',{type:'image/jpeg'})]}});
  expect(screen.getByAltText('Your singing portrait')).toHaveAttribute('src','blob:singing-portrait');
+ expect(screen.getByRole('button',{name:'Choose my song'})).toBeDisabled();
+ expect(screen.getByText('Confirm photo permission below to choose your song.')).toBeVisible();
  fireEvent.click(screen.getByRole('checkbox'));
  expect(screen.getByText('Your photo is ready for your singing card.')).toBeVisible();
+ expect(screen.getByRole('button',{name:'Choose my song'})).toBeEnabled();
  fireEvent.click(screen.getByRole('button',{name:'Back'}));
  fireEvent.click(screen.getByRole('button',{name:/My photo/}));
  expect(screen.getByAltText('Your singing portrait')).toBeVisible();
