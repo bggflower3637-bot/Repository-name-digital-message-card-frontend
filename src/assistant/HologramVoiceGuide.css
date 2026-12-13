@@ -3,3 +3,5 @@
 .golden-guide-dock .hologram-canvas{width:63px;height:63px;left:31.5px;top:0}.golden-guide-dock .hologram-aura{width:63px;height:63px;left:31.5px;top:0}.golden-guide-dock .hologram-scene{height:55px}
 
 .hologram-voice-guide .hologram-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;border:0}.hologram-aura{transition:opacity .22s ease,transform .3s ease}
+
+.golden-guide-dock .hologram-stop-hitarea{position:absolute;z-index:2;left:31.5px;top:0;width:63px;height:55px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.golden-guide-dock .hologram-stop-hitarea:focus-visible{outline:2px solid #318ad7;outline-offset:2px}

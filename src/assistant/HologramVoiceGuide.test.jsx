@@ -55,7 +55,8 @@ test('live audio messages light the character only during scheduled playback and
   act(()=>{socket.onmessage({data:JSON.stringify({type:'viewport_ack',visible:['lyrics'],above:[],below:[]})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'obsolete screen sentence',revision:0})});});
   expect(sources).toHaveLength(before);expect(screen.queryByText('obsolete screen sentence')).not.toBeInTheDocument();
   act(()=>{socket.onmessage({data:JSON.stringify({type:'playback_ready',revision})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});});expect(sources).toHaveLength(before+1);
-  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();
+  expect(document.querySelector('.golden-guide-stop')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();
  }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}
 });
 test('actual audio clock controls speaking including cushion, gaps, suspend and cleanup',()=>{
