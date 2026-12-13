@@ -27,12 +27,13 @@ test('hologram rotation state follows playback state, not an open connection',()
  expect(screen.getByRole('status')).toHaveTextContent('listening');
 });
 test('live audio messages light the character only during scheduled playback and stop removes it',async()=>{
- const audio={currentTime:0,state:'running',sampleRate:24000,destination:{},resume:async()=>{},close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createBuffer:(_channels,length)=>({duration:length/24000,getChannelData:()=>new Float32Array(length)}),createBufferSource:()=>({connect(){},disconnect(){},start(){},stop(){}})};
+ const sources=[];const audio={currentTime:0,state:'running',sampleRate:24000,destination:{},resume:async()=>{},close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createBuffer:(_channels,length)=>({duration:length/24000,getChannelData:()=>new Float32Array(length)}),createBufferSource:()=>{const node={connect(){},disconnect(){},start(){},stop:vi.fn()};sources.push(node);return node;}};
  vi.stubGlobal('AudioContext',function(){return audio;});vi.stubGlobal('AudioWorkletNode',function(){return {port:{},connect(){},disconnect(){}};});
  const previous=navigator.mediaDevices;Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
  let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();socket=this;}close(){}});vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})}));
  try{
-  const {container}=render(<div className="simple-app"><textarea id="singing-lyrics" aria-label="Test lyrics" defaultValue="private words"/><LiveConsultation guided apiBase="/api" context={{assistantVersion:1}}/></div>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
+  const renderStage=stage=><div className="simple-app"><textarea id="singing-lyrics" aria-label="Test lyrics" defaultValue="private words"/><LiveConsultation guided apiBase="/api" context={{assistantVersion:1,screen:{schemaVersion:1,stage,product:stage==="choose"?"unselected":"classic"}}}/></div>;
+  const {container,rerender}=render(renderStage("choose"));fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
   act(()=>{socket.onmessage({data:JSON.stringify({type:'ready',maxSeconds:300})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400))})});});
   expect(document.body.querySelector('.hologram-voice-guide')).not.toHaveClass('is-speaking');
   audio.currentTime=.18;await waitFor(()=>expect(document.body.querySelector('.hologram-voice-guide')).toHaveClass('is-speaking'));
@@ -46,6 +47,14 @@ test('live audio messages light the character only during scheduled playback and
   lyricsField.getBoundingClientRect=()=>({top:window.innerHeight+40,bottom:window.innerHeight+100,left:10,right:310,width:300,height:60});
   fireEvent.scroll(window);await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>{const m=JSON.parse(raw);return m.type==='viewport_context'&&m.below.includes('lyrics')&&!m.visible.includes('lyrics');})).toBe(true));
   fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
+  act(()=>socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision:0})}));
+  audio.currentTime=.48;rerender(renderStage('story'));
+  await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_transition')).toBe(true));
+  const revision=socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).findLast(m=>m.type==='view_transition').revision;
+  const before=sources.length;expect(sources.at(-1).stop).toHaveBeenCalled();
+  act(()=>{socket.onmessage({data:JSON.stringify({type:'viewport_ack',visible:['lyrics'],above:[],below:[]})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'obsolete screen sentence',revision:0})});});
+  expect(sources).toHaveLength(before);expect(screen.queryByText('obsolete screen sentence')).not.toBeInTheDocument();
+  act(()=>{socket.onmessage({data:JSON.stringify({type:'playback_ready',revision})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});});expect(sources).toHaveLength(before+1);
   fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();
  }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}
 });

@@ -10,6 +10,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const [speaking,setSpeaking]=useState(false);
  const [verifiedViewport,setVerifiedViewport]=useState(null);
+ const [outputRevision,setOutputRevision]=useState(0);
  useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}const timer=setInterval(()=>{setSpeaking(current.current?.playback?.isAudible()===true);},30);return()=>clearInterval(timer);},[phase]);
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
@@ -22,30 +23,40 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   document.addEventListener('pointerover',inspect);document.addEventListener('focusin',inspect);
   return()=>{clearTimeout(timer);document.removeEventListener('pointerover',inspect);document.removeEventListener('focusin',inspect);};
  },[phase,guided,context.assistantVersion]);
- function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
+ function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
  function finish(){const s=current.current;if(!s||s.finishing)return;s.finishing=true;s.ready=false;if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();clearTimeout(s.timer);clearInterval(s.clock);const complete=()=>{stop();callbacks.current.onHandoff?.();};setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");const delay=Math.min(3000,(s.playback?.remaining()||0)*1000);if(delay>0)s.drainTimer=setTimeout(complete,delay);else complete();}
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useImperativeHandle(ref,()=>({start,stop}));
  useEffect(()=>{if(!guided){stop();return;}const s=current.current;if(s?.socket?.readyState===1&&s.ready)s.socket.send(JSON.stringify({type:"card_mode",mode:context.modeSelected?cardMode():null}));},[context.mode,context.modeSelected,context.product,guided]);
- function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify({type:'viewport_context',...viewportContext()});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
+ function queueViewChange(s){
+  if(!s?.ready||s.finishing||s.socket?.readyState!==1||contextRef.current.assistantVersion!==1)return;
+  if(!s.viewMuted||s.transitionSent){s.viewRevision=(s.viewRevision||0)+1;s.transitionSent=false;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear();setSpeaking(false);s.transcriptBreak=true;}
+  clearTimeout(s.viewTimer);s.viewTimer=setTimeout(()=>{
+   if(current.current!==s||s.cancelled||!s.ready)return;
+   s.transitionSent=true;s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
+   clearTimeout(s.viewTimeout);s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
+  },260);
+ }
+ function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');if(s.userScrollPending&&s.lastVisible!==undefined&&visible!==s.lastVisible&&(s.viewMuted||s.playback?.remaining()>.05))queueViewChange(s);s.userScrollPending=false;s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
   let timer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
   const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action']});
-  window.addEventListener('scroll',update,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
-  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',update);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
+  const scroll=()=>{const s=current.current;if(s){s.userScrollPending=true;if(s.viewMuted)queueViewChange(s);}update();};
+  window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
+  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
  },[phase,guided,context.assistantVersion]);
- function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
+ function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product;if(s.lastStage&&s.lastStage!==stage)queueViewChange(s);s.lastStage=stage;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
  async function start(overrides){
   const startingContext={...contextRef.current,...(overrides||{})};
   if(current.current)return;
-  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setMessage("");setLines([]);setVerifiedViewport(null);setPhase("connecting");callbacks.current.onActiveChange?.(true);
+  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setMessage("");setLines([]);setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   try{
    // Resume audio within this button gesture; microphone is requested only after preview admission.
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error("Live voice is not supported in this browser. You can still record or type below.");
    s.audio=new Audio({sampleRate:24000,latencyHint:"interactive"});s.playback=new VoicePlayback(s.audio);await s.audio.resume();
-   const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:voiceReviewCode(),context:startingContext})});
+   const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:voiceReviewCode(),context:{...startingContext,screenInterruptions:guided&&startingContext.assistantVersion===1}})});
    const result=await response.json().catch(()=>null);
    if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code))clearVoiceAccess();throw Error(response.status===404?(window.location.hostname==="127.0.0.1"||window.location.hostname==="localhost"?"Voice is available on dmcgreetings.com. This is a design preview.":"Voice consultation is not enabled on this server yet."):result?.error||"The voice server could not be reached. Please retry in a moment.");}
    if(result.accessExpiresAt)rememberVoiceAccess(voiceReviewCode(),result.accessExpiresAt);
@@ -61,12 +72,15 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
     if(data.type==="ready"){s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
+    else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear();setSpeaking(false);s.transcriptBreak=true;}}
+    else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
-    else if(data.type==="transcript"){if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
+    else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="thinking")setPhase("thinking");
     else if(data.type==="plan"){callbacks.current.onPlan?.(data);setPhase("listening");}
     else if(data.type==="audio"){
+     if(s.viewMuted||(data.revision??0)<(s.viewRevision||0))return;
      try{s.playback.append(data.audio);}catch{setMessage("Audio playback could not keep up. Your conversation is saved; continue with text.");finish();}
     }else if(data.type==="error"){setMessage(data.message);stop();}
     else if(data.type==="closed")finish();
@@ -76,7 +90,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   }catch(error){if(!s.cancelled){setMessage(error.name==="NotAllowedError"?"Microphone access was not allowed. You can still type or use the recording button.":error.message);stop();}}
  }
  const active=phase!=="idle";
- return <div className="live-consultation" data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
+ return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
   {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="golden-guide-stop" aria-label="Stop AI voice guide" onClick={stop}>×</button></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
