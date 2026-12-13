@@ -1,5 +1,6 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {voiceReviewCode} from "./voiceAccess";
+import {readReviewAccess} from "./reviewAccess";
 import CardPathChoices from "./CardPathChoices";
 import SingingDesign from "./SingingDesign";
 import "./SingingDesign.css";
@@ -20,7 +21,7 @@ import "./WatercolorTheme.css";
 import "./StudioPalette.css";
 
 function readDraft(){try{return JSON.parse(sessionStorage.getItem("dmc:simple-draft")||"null")||{};}catch{return {};}}
-function reviewAccess(){try{voiceReviewCode();const params=new URLSearchParams(window.location.hash.slice(1));const token=params.get("review");if(/^[a-f0-9]{64}$/.test(token||"")){sessionStorage.setItem("dmc:review-token",token);params.delete("review");window.history.replaceState(null,"",window.location.pathname+window.location.search+(params.toString()?"#"+params.toString():"#create-with-ai"));}return sessionStorage.getItem("dmc:review-token")||"";}catch{return "";}}
+function reviewAccess(){voiceReviewCode();return readReviewAccess();}
 export default function SimpleStudio({apiBase}){
  const [reviewToken]=useState(reviewAccess);
  const externalOrder=!reviewToken||new URLSearchParams(window.location.search).get("source")==="doordash";

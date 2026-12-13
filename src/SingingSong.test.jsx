@@ -38,3 +38,8 @@ test('public preview preserves custom Korean lyrics across song styles and block
  fireEvent.click(screen.getByRole('checkbox'));const create=screen.getByRole('button',{name:'Create my singing video'});expect(create).toBeDisabled();fireEvent.click(create);expect(fetch).not.toHaveBeenCalled();
  expect(screen.getByText('Choose your singer and personalize your lyrics. Video creation is not open yet.')).toBeVisible();
 });
+
+test('explains missing lyrics consent and enables the create button when checked',()=>{
+ function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'love-ballad',lyrics:'For you'});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private-review" generationEnabled/>;}
+ render(<Harness/>);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Check the lyrics permission box above to enable video creation.')).toBeVisible();fireEvent.click(screen.getByRole('checkbox'));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(screen.getByText('Ready to create your singing video.')).toBeVisible();
+});

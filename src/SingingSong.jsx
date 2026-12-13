@@ -8,6 +8,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const job=value.job,locked=busy||!!value.attemptId;
+ const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!value.lyrics?.trim()?'Add your lyrics above.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';
  useEffect(()=>{if(!job)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+job.accessToken},cache:'no-store',signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not check your video.');if(stopped)return;setStatus(data);setError('');if(!['completed','error','interrupted'].includes(data.status))timer=setTimeout(poll,5000);}catch{if(!stopped)setError('Your request is saved. Check again; do not start another video.');}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,job?.jobId,job?.accessToken,retry]);
  function update(patch){attempt.current='';onChange({...value,...patch,attemptId:null});}
  async function recover(){
@@ -36,7 +37,8 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   <p className="singing-preview-note">Your lyrics, with an AI singing voice. Your photo does not clone your voice.</p>
   <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
   {error&&<p role="alert">{error}</p>}
-  <button className="simple-button singing-continue" type="button" disabled={!generationEnabled||busy||!value.songId||!value.lyrics?.trim()||!value.lyricsConsent} onClick={generate}>{busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
+  <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={generate}>{busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
+  <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||'Ready to create your singing video.'}</p>
   <p className="singing-preview-note">{generationEnabled?'Your finished video will appear here.':'Preview only · No payment required.'}</p>
  </div>;
 }

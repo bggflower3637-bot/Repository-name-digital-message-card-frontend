@@ -39,3 +39,8 @@
 .singing-finished-video{display:block;width:100%;max-width:360px;max-height:65vh;margin:20px auto;border:1px solid #d9bc77;border-radius:14px;background:#fffdf3}
 @media(max-width:760px){.singing-sources{grid-template-columns:1fr}.singing-design-paper{padding:24px}.singing-design-paper h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){.simple-app .simple-create .singing-sources>button{transition:none;transform:none}}
+
+.simple-app .simple-create .singing-design .simple-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:54px;padding:15px 22px;border:1px solid #b89242;border-radius:14px;background:linear-gradient(120deg,#ffe89a,#f8d572);color:#70501f;font:italic 700 25px/1.25 "DMC Card Italic",Georgia,serif;text-align:center;text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.simple-app .simple-create .singing-design .simple-button:hover:not(:disabled){background:linear-gradient(120deg,#ffe39b,#f3c75d);border-color:#9d752a;box-shadow:0 5px 16px #a17a3025}
+.simple-app .simple-create .singing-design .simple-button:focus-visible{outline:2px solid #997024;outline-offset:3px}
+.simple-app .simple-create .singing-design .simple-button:disabled{opacity:1;background:#f8edcb;color:#8d7c57;border-color:#d6c395;cursor:not-allowed;box-shadow:none}
