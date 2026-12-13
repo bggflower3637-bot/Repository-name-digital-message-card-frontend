@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
+import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
-import {sanitizeDmc} from "./assistant/dmcAdapter.mjs";
+import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
 import {VoicePlayback} from "./voicePlayback";
 import GoldenVoiceGuide from "./assistant/GoldenVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
@@ -12,6 +13,13 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
  const screenKey=JSON.stringify(context.screen?.schemaVersion===1?{...sanitizeDmc(context.screen),schemaVersion:1}:{stage:context.screen?.stage,photo:context.screen?.photo===true,consent:context.screen?.consent===true});
  const current=useRef(null),callbacks=useRef({onPlan,onActiveChange,onTranscript,onHandoff});callbacks.current={onPlan,onActiveChange,onTranscript,onHandoff};
+ useEffect(()=>{
+  if(phase==='idle'||!guided||context.assistantVersion!==1)return;
+  let timer,lastTarget='';
+  const inspect=event=>{const node=event.target;if(!(node instanceof Element)||!node.closest('.simple-app')||node.closest('.golden-guide-dock'))return;const target=Object.keys(interactionSelectors).find(key=>node.closest(interactionSelectors[key]))||'';clearTimeout(timer);timer=setTimeout(()=>{const s=current.current;if(target===lastTarget||!s?.ready||s.socket?.readyState!==1)return;lastTarget=target;s.socket.send(JSON.stringify({type:'control_context',target}));},2100);};
+  document.addEventListener('pointerover',inspect);document.addEventListener('focusin',inspect);
+  return()=>{clearTimeout(timer);document.removeEventListener('pointerover',inspect);document.removeEventListener('focusin',inspect);};
+ },[phase,guided,context.assistantVersion]);
  function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
  function finish(){const s=current.current;if(!s||s.finishing)return;s.finishing=true;s.ready=false;if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();clearTimeout(s.timer);clearInterval(s.clock);const complete=()=>{stop();callbacks.current.onHandoff?.();};setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");const delay=Math.min(3000,(s.playback?.remaining()||0)*1000);if(delay>0)s.drainTimer=setTimeout(complete,delay);else complete();}
  useEffect(()=>{const hide=()=>{if(document.hidden)stop();};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
@@ -58,7 +66,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  }
  const active=phase!=="idle";
  return <div className="live-consultation">
-  {active&&<GoldenVoiceGuide phase={phase} speaking={speaking}/>}
+  {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="Tinkerbell voice guide"><GoldenVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="golden-guide-stop" aria-label="Stop Tinkerbell voice guide" onClick={stop}>×</button></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
   {active&&context.assistantVersion!==1&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}

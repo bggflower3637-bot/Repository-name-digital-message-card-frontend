@@ -20,14 +20,15 @@ test('live audio messages light the character only during scheduled playback and
  const audio={currentTime:0,state:'running',sampleRate:24000,destination:{},resume:async()=>{},close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createBuffer:(_channels,length)=>({duration:length/24000,getChannelData:()=>new Float32Array(length)}),createBufferSource:()=>({connect(){},disconnect(){},start(){},stop(){}})};
  vi.stubGlobal('AudioContext',function(){return audio;});vi.stubGlobal('AudioWorkletNode',function(){return {port:{},connect(){},disconnect(){}};});
  const previous=navigator.mediaDevices;Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
- let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;socket=this;}send(){}close(){}});vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})}));
+ let socket;vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();socket=this;}close(){}});vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})}));
  try{
-  const {container}=render(<LiveConsultation apiBase="/api" context={{}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
+  const {container}=render(<div className="simple-app"><textarea id="singing-lyrics" aria-label="Test lyrics" defaultValue="private words"/><LiveConsultation guided apiBase="/api" context={{assistantVersion:1}}/></div>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());
   act(()=>{socket.onmessage({data:JSON.stringify({type:'ready',maxSeconds:300})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0'.repeat(4800))})});});
-  expect(container.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking');
-  audio.currentTime=.18;await waitFor(()=>expect(container.querySelector('.golden-voice-guide')).toHaveClass('is-speaking'));
-  audio.currentTime=.3;await waitFor(()=>expect(container.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking'));
-  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(container.querySelector('.golden-voice-guide')).toBeNull();
+  expect(document.body.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking');
+  audio.currentTime=.18;await waitFor(()=>expect(document.body.querySelector('.golden-voice-guide')).toHaveClass('is-speaking'));
+  audio.currentTime=.3;await waitFor(()=>expect(document.body.querySelector('.golden-voice-guide')).not.toHaveClass('is-speaking'));
+  fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
+  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));expect(document.body.querySelector('.golden-voice-guide')).toBeNull();
  }finally{Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:previous});}
 });
 test('actual audio clock controls speaking including cushion, gaps, suspend and cleanup',()=>{

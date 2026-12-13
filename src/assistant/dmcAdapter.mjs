@@ -7,6 +7,7 @@ export const selectors = {
   error: '#studio-review-error, .simple-error, [role="alert"]', back: '.simple-step-back button'
 };
 const stages = new Set(['choose','story','message_review','preview_send','order_status','singing_library','singing_source','singing_singer','singing_photo','singing_lyrics','generating','finished']);
+export const interactionSelectors={classic_choice:'.simple-paths > button:nth-child(1)',photo_choice:'.simple-paths > button:nth-child(2)',singing_choice:'.simple-paths > button:nth-child(3)',...selectors};
 const flags = ['photo','consent','storyReady','messageReady','musicSelected','singerSelected','lyricsPermission','contactReady','orderNumberReady'];
 export function sanitizeDmc(raw = {}) {
   const state = {stage: stages.has(raw.stage) ? raw.stage : 'choose', product: ['classic','photo','singing'].includes(raw.product) ? raw.product : 'unselected', error: ['input','upload','network','generation','delivery'].includes(raw.error) ? raw.error : ''};
