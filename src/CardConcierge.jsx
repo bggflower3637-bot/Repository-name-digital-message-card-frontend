@@ -7,8 +7,9 @@ import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,...(p.musicId?{musicId:p.musicId}:{}),musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
 
-export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false}) {
+export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false}) {
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
+ useEffect(()=>{if(followParentMode)setAiHelp(!selfDirected);},[followParentMode,selfDirected]);
  const manual=selfDirected&&!aiHelp;
  const [story,setStory]=useState(manual&&initialPlan?.message?initialPlan.message:initialState?.story||"");
  const [music,setMusic]=useState(initialState?.music??initialPlan?.musicPreference??"");

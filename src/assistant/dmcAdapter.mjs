@@ -1,0 +1,45 @@
+export const selectors = {
+  card: '.simple-paths', source: '.singing-sources, .singing-library', singer: '.singing-performers',
+  photo: '#singing-photo, #simple-photo', permission: '.singing-photo-step .singing-permission, .simple-consent',
+  story: '.concierge-story-control textarea', message: '.simple-written-message, .concierge-story-control textarea',
+  lyrics: '#singing-lyrics', music: '.singing-song-options, .simple-atmosphere',
+  lyrics_permission: '.singing-song .singing-permission', result: '.singing-finished-video, #message-preview',
+  error: '#studio-review-error, .simple-error, [role="alert"]', back: '.simple-step-back button'
+};
+const stages = new Set(['choose','story','message_review','preview_send','order_status','singing_library','singing_source','singing_singer','singing_photo','singing_lyrics','generating','finished']);
+const flags = ['photo','consent','storyReady','messageReady','musicSelected','singerSelected','lyricsPermission','contactReady','orderNumberReady'];
+export function sanitizeDmc(raw = {}) {
+  const state = {stage: stages.has(raw.stage) ? raw.stage : 'choose', product: ['classic','photo','singing'].includes(raw.product) ? raw.product : 'unselected', error: ['input','upload','network','generation','delivery'].includes(raw.error) ? raw.error : ''};
+  for (const key of flags) state[key] = raw[key] === true;
+  return state;
+}
+const hint = (id, target, text) => ({id, target, text});
+export function nextDmc(state) {
+  if (state.error) return hint('error_' + state.error, 'error', 'There is a problem on this step. Let’s check the highlighted message; your work stays here.');
+  switch (state.stage) {
+    case 'choose': return hint('choose', 'card', 'Choose Classic for a spoken message, Talking photo for a portrait that speaks, or Singing for a personal song.');
+    case 'singing_library': return hint('saved_or_new', 'source', 'Choose Create a new singing card to start fresh, or View my singing card to open a saved performance.');
+    case 'singing_source': return hint('singing_source', 'source', 'Choose My photo for your own portrait, or K-pop singer for a virtual performer.');
+    case 'singing_singer': return state.singerSelected ? hint('song_next', 'singer', 'Your singer is selected. Choose my song opens the music and lyrics step.') : hint('singer', 'singer', 'Choose Male or Female, then choose your song.');
+    case 'singing_photo':
+      if (!state.photo) return hint('upload', 'photo', 'Choose a clear portrait. The photo stays local until you explicitly start video creation.');
+      if (!state.consent) return hint('permission', 'permission', 'Your photo is selected. Confirm permission to use it, then choose your song.');
+      return hint('photo_ready', 'permission', 'Your portrait and permission are ready. Choose my song to continue.');
+    case 'singing_lyrics':
+      if (!state.musicSelected) return hint('music', 'music', 'Choose a song style first. You can write your own lyrics for it.');
+      if (!state.messageReady) return hint('lyrics', 'lyrics', 'Write the lyrics you want your singer to sing.');
+      if (!state.lyricsPermission) return hint('lyrics_permission', 'lyrics_permission', 'Your lyrics are entered. Confirm that you wrote them or have permission to use them.');
+      return hint('creation_ready', 'lyrics', 'Review your singer and lyrics. Video creation may use your approved budget; only you can press Create my singing video.');
+    case 'story':
+      if (state.product === 'photo' && !state.photo) return hint('portrait', 'photo', 'Choose a portrait, then tell me who the card is for and what you want to say.');
+      if (state.product === 'photo' && !state.consent) return hint('portrait_permission', 'permission', 'Your portrait is selected. Confirm permission before continuing.');
+      return state.storyReady ? hint('story_ready', 'story', 'Your story is entered. You can request a recommendation or keep your own words.') : hint('story', 'story', 'Tell me who it is for and the feeling you want to share. You can type or use voice.');
+    case 'message_review': return hint('review', 'message', 'Read your message and preview the music. Use Edit if you want to change anything.');
+    case 'preview_send': return hint('preview', 'result', 'Inspect the finished card first. Sending or confirming an order is always your decision.');
+    case 'generating': return hint('generating', 'result', 'Your saved request is being processed. Keep this page or check its status; there is no need to start another video.');
+    case 'finished': return hint('finished', 'result', 'Your video is ready. Play it to check the words and music, then open the finished video to share its link.');
+    case 'order_status': return hint('order_status', 'result', 'This request has already been submitted. Check its status rather than submitting again.');
+    default: return null;
+  }
+}
+export function dmcAdapter(applySuggestion) { return {sanitize: sanitizeDmc, next: nextDmc, targets: Object.keys(selectors), editable: ['message','lyrics'], applySuggestion}; }
