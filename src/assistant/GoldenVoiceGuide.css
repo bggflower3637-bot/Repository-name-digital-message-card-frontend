@@ -4,4 +4,4 @@
 @property --gold-wing-angle{syntax:"<angle>";inherits:true;initial-value:3deg}
 @property --gold-wing-ripple{syntax:"<angle>";inherits:true;initial-value:2deg}
 @property --gold-wing-fold{syntax:"<number>";inherits:true;initial-value:.99}
-.golden-voice-guide{--gold-wing-angle:3deg;--gold-wing-ripple:2deg;--gold-wing-fold:.99;transition:--gold-wing-angle 1s ease,--gold-wing-ripple 1s ease,--gold-wing-fold 1s ease}.golden-voice-guide.is-speaking{--gold-wing-angle:16deg;--gold-wing-ripple:10deg;--gold-wing-fold:.84}@media(prefers-reduced-motion:reduce){.golden-voice-guide{transition:none}}
+.golden-voice-guide{--gold-wing-angle:3deg;--gold-wing-ripple:2deg;--gold-wing-fold:.99;transition:--gold-wing-angle 1s ease,--gold-wing-ripple 1s ease,--gold-wing-fold 1s ease}.golden-voice-guide.is-speaking{--gold-wing-angle:28deg;--gold-wing-ripple:10deg;--gold-wing-fold:.72}@media(prefers-reduced-motion:reduce){.golden-voice-guide{transition:none}}
