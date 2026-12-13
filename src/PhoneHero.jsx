@@ -44,7 +44,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
           <div className="phone-demo-brand">dmc <span>✦</span></div>
           <div className="phone-demo-content">
             <div className="phone-demo-video-page" aria-hidden={stage!==2}>
-              <video ref={video} src="/demo/birthday-natural-v4.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
+              <video ref={video} src="/demo/birthday-young-male-v5.mp4" poster="/demo/birthday-preview-v1.jpg" muted={!sound} playsInline preload="auto" onLoadedData={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onEnded={()=>setStage(0)} aria-label="Example birthday video"/>
               <div className="phone-demo-subtitle">{caption}</div>
             </div>
             <div className={"phone-demo-message "+(stage===2 && ready ? "turning" : "")} style={{animationPlayState:playing ? "running" : "paused"}} onAnimationEnd={()=>setTurned(true)} aria-hidden={stage===0 || (stage===2 && turned)}><span>FOR SOMEONE SPECIAL</span><h2>You make life<br/>more beautiful.</h2><p>A little reminder that you are loved. Today and always.</p><i>With love, Alex</i></div>
