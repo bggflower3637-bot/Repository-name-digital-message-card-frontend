@@ -9,5 +9,5 @@ export default function App(){
  if(path==="/doordash-orders")return <DoorDashOrders apiBase={API_BASE}/>;
  if(["/card","/sample-card"].includes(path))return <RecipientCard apiBase={API_BASE}/>;
  if(["/success","/cancel"].includes(path))return <CheckoutReturn apiBase={API_BASE} enabled={false}/>;
- return <SimpleStudio apiBase={API_BASE} assistantV1={new URLSearchParams(window.location.search).get("assistant")==="v1"}/>;
+ return <SimpleStudio apiBase={API_BASE} assistantV1={new URLSearchParams(window.location.search).get("assistant")!=="control"}/>;
 }
