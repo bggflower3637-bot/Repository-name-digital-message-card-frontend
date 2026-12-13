@@ -1,7 +1,9 @@
 export function advanceHologram(state,dt,speaking,reduced=false){
  const step=Math.max(0,Math.min(.05,dt));
- const velocity=speaking&&!reduced?state.velocity+(.33-state.velocity)*Math.min(1,step*2):0;
- return {angle:state.angle+velocity*step,velocity,time:state.time+step,glow:state.glow+((speaking?1:0)-state.glow)*Math.min(1,step*2)};
+ const target=speaking&&!reduced?1.15:0;
+ const delta=step*(target?7:12);
+ const velocity=reduced?0:state.velocity+Math.sign(target-state.velocity)*Math.min(Math.abs(target-state.velocity),delta);
+ return {angle:state.angle+velocity*step,velocity,time:state.time+step,glow:state.glow+((speaking?1:0)-state.glow)*(1-Math.exp(-step*10))};
 }
 export function drawHologram(ctx,state,reduced=false){
  const {angle,time,glow}=state,cx=90,cy=87+(reduced?0:Math.sin(time*.8)*3.5),r=47;
@@ -10,5 +12,10 @@ export function drawHologram(ctx,state,reduced=false){
  ctx.clearRect(0,0,180,180);const fill=ctx.createRadialGradient(cx-12,cy-14,3,cx,cy,r);fill.addColorStop(0,'rgba(131,224,255,.06)');fill.addColorStop(.7,'rgba(35,148,255,.05)');fill.addColorStop(1,'rgba(5,106,242,.15)');ctx.shadowBlur=0;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
  for(let l=0;l<14;l++){const points=[];for(let k=0;k<=48;k++)points.push(project(-Math.PI/2+k*Math.PI/48,l*Math.PI*2/14));line(points);}
  for(let l=-4;l<=4;l++){const points=[];for(let k=0;k<=64;k++)points.push(project(l*Math.PI/10,k*Math.PI*2/64));line(points);}
+ // A single luminous meridian and unevenly spaced beacons make orientation visible
+ // even at the small dock size, without changing the globe silhouette.
+ const meridian=[];for(let k=0;k<=64;k++)meridian.push(project(-Math.PI/2+k*Math.PI/64,.4));
+ for(let i=1;i<meridian.length;i++){const a=meridian[i-1],b=meridian[i];ctx.beginPath();ctx.moveTo(cx+a.x*r,cy+a.y*r);ctx.lineTo(cx+b.x*r,cy+b.y*r);ctx.strokeStyle=(a.z+b.z)>0?'rgba(173,246,255,.95)':'rgba(76,167,255,.22)';ctx.lineWidth=2.3;ctx.shadowBlur=5+glow*7;ctx.shadowColor='#5ceaff';ctx.stroke();}
+ for(const [lat,lon] of [[.35,.4],[-.55,1.9],[.7,3.6]]){const p=project(lat,lon);if(p.z<=0)continue;ctx.fillStyle='#d7fbff';ctx.shadowBlur=7+glow*8;ctx.beginPath();ctx.arc(cx+p.x*r,cy+p.y*r,2.4,0,Math.PI*2);ctx.fill();}
  ctx.shadowBlur=4+glow*5;ctx.shadowColor='#20caff';ctx.strokeStyle=`rgba(13,135,255,${.55+glow*.3})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
 }

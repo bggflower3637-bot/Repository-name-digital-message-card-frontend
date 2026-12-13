@@ -12,12 +12,12 @@ test('hologram holds its orientation while listening and rotates only during spe
  expect(state.angle).toBe(.35);expect(state.time).toBeGreaterThan(0);
  for(let i=0;i<100;i++)state=advanceHologram(state,.02,true);
  expect(state.angle).toBeGreaterThan(.7);expect(state.glow).toBeGreaterThan(.9);
- const orientation=state.angle;state=advanceHologram(state,.02,false);expect(state.angle).toBe(orientation);expect(state.velocity).toBe(0);
+ const moving=state.angle;for(let i=0;i<6;i++)state=advanceHologram(state,.02,false);expect(state.velocity).toBe(0);expect(state.angle-moving).toBeLessThan(.07);const orientation=state.angle;state=advanceHologram(state,.02,false);expect(state.angle).toBe(orientation);
  expect(advanceHologram(state,.02,true,true).angle).toBe(orientation);
 });
 test('hologram rotation state follows playback state, not an open connection',()=>{
  const {container,rerender}=render(<HologramVoiceGuide phase="connecting"/>);
- expect(screen.getByRole('status')).toHaveTextContent('Connecting');
+ expect(screen.getByRole('status')).toHaveTextContent('Connecting');expect(screen.getByRole('status')).toHaveClass('hologram-sr-only');
  expect(container.firstChild).not.toHaveClass('is-speaking');
  rerender(<HologramVoiceGuide phase="listening" speaking/>);
  expect(container.firstChild).toHaveClass('is-speaking');
