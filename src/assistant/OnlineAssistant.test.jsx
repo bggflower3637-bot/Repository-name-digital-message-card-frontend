@@ -18,11 +18,15 @@ test('consent precedes observation or voice, and mode switching keeps the typed 
  await waitFor(()=>expect(screen.getByRole('heading',{name:'Write your message.'})).toBeVisible());expect(screen.getByPlaceholderText(/It’s my mom/)).toHaveValue('A birthday wish for my sister');expect(screen.queryByRole('complementary',{name:'Your online card assistant'})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));expect(screen.getByPlaceholderText(/It’s my mom/)).toHaveValue('A birthday wish for my sister');expect(calls.start).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
 });
-test('screen guidance highlights the known target without clicking its action',()=>{
- const voice=vi.fn(),myself=vi.fn();const {container}=render(<><textarea id="singing-lyrics" aria-label="Test lyrics"/><OnlineAssistant intent mode="ai" snapshot={{stage:'singing_lyrics',product:'singing',musicSelected:true}} voiceActive={false} onEnable={vi.fn()} onMyself={myself} onVoice={voice}/></>);
- fireEvent.click(screen.getByRole('button',{name:'Use screen guidance'}));fireEvent.click(screen.getByRole('button',{name:'Show next step'}));expect(container.querySelector('#singing-lyrics')).toHaveClass('online-assistant-highlight');expect(voice).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
- fireEvent.click(screen.getByRole('button',{name:'End AI help & erase guidance data'}));expect(container.querySelector('#singing-lyrics')).not.toHaveClass('online-assistant-highlight');expect(sessionStorage.getItem('dmc:assistant-v1:metrics')).toBeNull();expect(myself).toHaveBeenCalled();
+test('choosing guidance removes the duplicate card guide panel and toolbar',()=>{
+ render(<OnlineAssistant intent mode="ai" snapshot={{stage:'choose',product:'unselected'}} voiceActive={false} onEnable={vi.fn()} onMyself={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Use screen guidance'}));
+ expect(screen.queryByText('Your card guide')).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Talk with AI'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Show next step'})).not.toBeInTheDocument();
+ expect(fetch).not.toHaveBeenCalled();
 });
+
 test('voice starts only when the customer explicitly selects voice after the disclosure',()=>{
  render(<SimpleStudio apiBase="/api" assistantV1/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));expect(calls.start).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Use voice guidance'}));expect(calls.start).toHaveBeenCalledTimes(1);
 });
