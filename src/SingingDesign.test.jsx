@@ -54,3 +54,10 @@ test('song choices retain lyrics on back and public visitors cannot start a bill
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');
  fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
 });
+
+ test('private app connects singer and custom lyrics to the real generation controller',async()=>{
+ sessionStorage.setItem('dmc:review-token','a'.repeat(64));
+ global.fetch=vi.fn(async(_url,options)=>({ok:true,json:async()=>options?.method==='POST'?{jobId:'existing',accessToken:'job-token',status:'completed',step:'ready',videoUrl:'https://example.test/existing.mp4'}:{status:'completed',step:'ready',videoUrl:'https://example.test/existing.mp4'}}));
+ render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByRole('button',{name:/Always with you/}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My own lyrics'}});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));
+ await screen.findByRole('link',{name:'Open my finished video'});const [,options]=fetch.mock.calls.find(([,o])=>o?.method==='POST');expect(options.body.get('gender')).toBe('Male');expect(options.body.get('lyrics')).toBe('My own lyrics');expect(options.body.get('songId')).toBe('love-ballad');expect(document.querySelector('video.singing-finished-video')).toHaveAttribute('src','https://example.test/existing.mp4');
+ });
