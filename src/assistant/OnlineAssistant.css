@@ -15,3 +15,4 @@
 @media(max-width:600px){.online-assistant-choices{gap:8px;max-width:350px;margin-top:18px;padding:1px}.simple-app .online-assistant .assistant-choice{min-height:94px;padding:8px 3px;font-size:17px;gap:3px}.assistant-choice-flower{width:24px;height:29px}.simple-app .online-assistant .assistant-choice small{font-size:9px;letter-spacing:0}}
 @media(prefers-reduced-motion:reduce){.simple-app .online-assistant .assistant-choice{transition:none;transform:none}}
 .online-assistant-inline{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--card-ink,#704b61);font-size:13px;line-height:1.7}.online-assistant-inline button{flex-shrink:0;border:0;background:transparent;color:inherit;font-size:21px;cursor:pointer;min-width:44px;min-height:44px}
+.online-assistant .assistant-short-disclosure{max-width:370px;margin:8px auto 16px;text-align:center;font-size:11px;line-height:1.6;color:#947d88}

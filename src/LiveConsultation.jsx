@@ -29,7 +29,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.audio=new Audio({sampleRate:24000,latencyHint:"interactive"});s.playback=new VoicePlayback(s.audio);await s.audio.resume();
    const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:voiceReviewCode(),context:startingContext})});
    const result=await response.json().catch(()=>null);
-   if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code))clearVoiceAccess();throw Error(response.status===404?"Voice consultation is not enabled on this server yet.":result?.error||"The voice server could not be reached. Please retry in a moment.");}
+   if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code))clearVoiceAccess();throw Error(response.status===404?(window.location.hostname==="127.0.0.1"||window.location.hostname==="localhost"?"Voice is available on dmcgreetings.com. This is a design preview.":"Voice consultation is not enabled on this server yet."):result?.error||"The voice server could not be reached. Please retry in a moment.");}
    if(result.accessExpiresAt)rememberVoiceAccess(voiceReviewCode(),result.accessExpiresAt);
    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
    if(s.cancelled){s.stream.getTracks().forEach(t=>t.stop());return;}
@@ -60,8 +60,8 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  return <div className="live-consultation">
   {active&&<GoldenVoiceGuide phase={phase} speaking={speaking}/>}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
-  <p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>
-  {active&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}
+  {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
+  {active&&context.assistantVersion!==1&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}
   {active&&remaining!==null&&<p role={remaining<=25?"status":undefined}>{remaining<=25?`Wrapping up — ${remaining}s left in this short preview. Finish your thought. We’ll carry your story into the next step.`:`Voice preview · ${remaining}s remaining`}</p>}
   {message&&<p role="status">{message}</p>}
   {!!lines.length&&<details open><summary>Voice conversation text</summary>{lines.map((line,i)=><p key={i}><strong>{line.role==="user"?"You":"Assistant"}:</strong> {line.text}</p>)}</details>}

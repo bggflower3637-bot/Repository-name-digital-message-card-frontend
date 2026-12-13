@@ -11,7 +11,7 @@ test('halo and gold dust follow playback state, not an open connection',()=>{
  expect(container.firstChild).not.toHaveClass('is-speaking');
  rerender(<GoldenVoiceGuide phase="listening" speaking/>);
  expect(container.firstChild).toHaveClass('is-speaking');
- expect(screen.getByRole('status')).toHaveTextContent('speaking');
+ expect(screen.getByRole('status')).toHaveTextContent('Speaking');
  rerender(<GoldenVoiceGuide phase="listening"/>);
  expect(container.firstChild).not.toHaveClass('is-speaking');
  expect(screen.getByRole('status')).toHaveTextContent('listening');
