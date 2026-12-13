@@ -3,6 +3,17 @@
 export class VoicePlayback {
  constructor(audio){this.audio=audio;this.next=0;this.nodes=new Set();this.windows=new Map();}
  isPlaying(){const time=this.audio.currentTime;return this.audio.state!=="suspended"&&this.audio.state!=="closed"&&[...this.windows.values()].some(w=>time>=w.start&&time<w.end);}
+ isAudible(){
+  if(!this.isPlaying())return false;
+  const time=this.audio.currentTime;
+  for(const w of this.windows.values()){
+   if(time<w.start||time>=w.end)continue;
+   const offset=Math.floor((time-w.start)*24000),end=Math.min(w.samples.length,offset+480);
+   let energy=0;for(let i=offset;i<end;i++)energy+=w.samples[i]*w.samples[i];
+   if(end>offset&&Math.sqrt(energy/(end-offset))>.008)return true;
+  }
+  return false;
+ }
  remaining(){return Math.max(0,this.next-this.audio.currentTime);}
  clear(){for(const node of this.nodes){node.onended=null;try{node.stop();}catch{}node.disconnect();}this.nodes.clear();this.windows.clear();this.next=0;}
  append(encoded){
@@ -13,6 +24,6 @@ export class VoicePlayback {
   const node=this.audio.createBufferSource();node.buffer=buffer;node.connect(this.audio.destination);this.nodes.add(node);
   node.onended=()=>{this.nodes.delete(node);this.windows.delete(node);node.disconnect();};
   const now=this.audio.currentTime,start=this.next>now+.01?this.next:now+.16;
-  node.start(start);this.next=start+buffer.duration;this.windows.set(node,{start,end:this.next});
+  node.start(start);this.next=start+buffer.duration;this.windows.set(node,{start,end:this.next,samples});
  }
 }
