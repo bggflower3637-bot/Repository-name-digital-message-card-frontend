@@ -1,13 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react';
 import songs from './singing-songs.json';
 const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
-export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false}){
+export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(null),[retry,setRetry]=useState(0);
  const change=useRef(onChange);change.current=onChange;
  const latest=useRef(value);latest.current=value;
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const job=value.job,locked=busy||!!value.attemptId;
+ const shownStage=useRef(''),stageCallback=useRef(onStageChange);stageCallback.current=onStageChange;
+ useEffect(()=>{if(!job||!status)return;const stage=job.jobId+':'+(status.status==='completed'?'ready':'progress');if(shownStage.current!==stage){shownStage.current=stage;stageCallback.current?.();}},[job?.jobId,status?.status]);
  const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!value.lyrics?.trim()?'Add your lyrics above.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';
  useEffect(()=>{if(!job)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+job.accessToken},cache:'no-store',signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not check your video.');if(stopped)return;setStatus(data);setError('');if(!['completed','error','interrupted'].includes(data.status))timer=setTimeout(poll,5000);}catch{if(!stopped)setError('Your request is saved. Check again; do not start another video.');}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,job?.jobId,job?.accessToken,retry]);
  function update(patch){attempt.current='';onChange({...value,...patch,attemptId:null});}

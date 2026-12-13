@@ -73,3 +73,13 @@ test('saved card and fresh singing draft stay separate through back, view and re
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('heading',{name:'Your singing cards.'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Continue my draft'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('New draft lyrics');
  view.unmount();render(<SimpleStudio apiBase="/api"/>);expect(screen.getByLabelText('Your lyrics')).toHaveValue('New draft lyrics');fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('button',{name:'View my singing card'})).toBeVisible();expect(fetch.mock.calls.every(([,options])=>options?.method!=='POST')).toBe(true);
 });
+
+test('real refresh clears the creation flow but keeps completed cards only in saved cards',()=>{
+ const prior=Object.getOwnPropertyDescriptor(window.performance,'getEntriesByType');Object.defineProperty(window.performance,'getEntriesByType',{configurable:true,value:()=>[{type:'reload'}]});
+ try{
+  sessionStorage.setItem('dmc:simple-draft',JSON.stringify({singingSelected:true,creationStyle:'manual',choosing:false,singing:{source:'character',gender:'Male',songId:'love-ballad',lyrics:'Old lyrics',lyricsConsent:true,job:{jobId:'saved',accessToken:'token'}},sender:'Old sender'}));
+  render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('heading',{name:'One story. Three ways to tell it.'})).toBeVisible();expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();expect(window.location.hash).toBe('#top');expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('button',{name:'View my singing card'})).toBeVisible();expect(screen.queryByRole('button',{name:'Continue my draft'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(fetch).not.toHaveBeenCalled();
+ }finally{if(prior)Object.defineProperty(window.performance,'getEntriesByType',prior);else delete window.performance.getEntriesByType;}
+});
