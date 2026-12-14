@@ -8,7 +8,7 @@ import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,...(p.musicId?{musicId:p.musicId}:{}),musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
 
-export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false}) {
+export default function CardConcierge({apiBase, mode, onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false,incomingVoiceDraft=null}) {
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
  useEffect(()=>{if(followParentMode)setAiHelp(!selfDirected);},[followParentMode,selfDirected]);
  const manual=selfDirected&&!aiHelp;
@@ -20,6 +20,8 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
  const [plan,setPlan]=useState(initialPlan||initialState?.plan||null);
  const [method,setMethod]=useState(!voiceManaged&&initialState?.method==="talk"?"talk":"type");
  const methodId=useId();
+ const lastVoiceDraft=useRef(null);
+ useEffect(()=>{if(!incomingVoiceDraft){if(lastVoiceDraft.current){setPlan(null);setStory(initialState?.story||"");}lastVoiceDraft.current=null;return;}lastVoiceDraft.current=incomingVoiceDraft;setStory(incomingVoiceDraft.plan.message);if(manual)setPlan(incomingVoiceDraft.plan);setMethod("type");},[incomingVoiceDraft]);
  const stateCallback=useRef(onStateChange);stateCallback.current=onStateChange;
  useEffect(()=>{stateCallback.current?.({story,music,visual,history,plan,method,aiHelp});},[story,music,visual,history,plan,method,aiHelp]);
  const [busy,setBusy]=useState(false);
@@ -84,7 +86,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
      <details><summary>Words for the video</summary><p className="concierge-written">{plan.script}</p></details>
      <h4>Music & atmosphere · {plan.musicEnabled?musicFor(plan).name:'No background music'}</h4><p>{plan.musicReason}</p>
      <MediaChoices plan={plan} onChange={p=>{setPlan(p);setApplied(false);}} audioLabel="Recommended music sample"/>
-     <p>{plan.visualReason}</p><p className="concierge-voice">Suggested voice: {plan.voiceStyle.replaceAll("_"," ")}</p>
+     <p>{plan.visualReason}</p><p className="concierge-voice">Suggested voice: {(plan.voiceStyle||"female_soft").replaceAll("_"," ")}</p>
      {plan.question&&<p className="concierge-question">{plan.question}</p>}
      <button className="primary-button" type="button" disabled={busy||liveActive} onClick={()=>{onApply(plan);setApplied(true);}}>Use this draft in my card</button><p className="concierge-disclosure">Applies these words, voice and atmosphere to your editor. Review and edit them before ordering. No payment or video generation starts here.</p>
      {applied&&<p role="status">Draft applied. Your editor is ready below.</p>}

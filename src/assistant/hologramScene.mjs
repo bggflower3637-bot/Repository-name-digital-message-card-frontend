@@ -1,6 +1,6 @@
-export function advanceHologram(state,dt,speaking,reduced=false){
+export function advanceHologram(state,dt,speaking,reduced=false,standby=false){
  const step=Math.max(0,Math.min(.05,dt));
- const target=speaking&&!reduced?1.15:0;
+ const target=!reduced?(speaking?1.15:standby?.55:0):0;
  const delta=step*(target?7:12);
  const velocity=reduced?0:state.velocity+Math.sign(target-state.velocity)*Math.min(Math.abs(target-state.velocity),delta);
  return {angle:state.angle+velocity*step,velocity,time:state.time+step,glow:state.glow+((speaking?1:0)-state.glow)*(1-Math.exp(-step*10))};
