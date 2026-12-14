@@ -7,12 +7,13 @@ import {meaningfulScrollChange} from './assistant/scrollGuidance';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
-export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,disabled=false,guided=false},ref){
+export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  useEffect(()=>{onNotice?.(message);},[message,onNotice]);
  const dock=useRef(null);const [launchOrigin,setLaunchOrigin]=useState(null);
  useLayoutEffect(()=>{const node=dock.current;if(!node||!launchOrigin||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const box=node.getBoundingClientRect(),x=launchOrigin.x-(box.left+box.width/2),y=launchOrigin.y-(box.top+box.height/2);const animation=node.animate?.([{transform:`translateX(-50%) translate(${x}px,${y}px)`,opacity:.8},{transform:'translateX(-50%) translate(0,0)',opacity:1}],{duration:850,easing:'cubic-bezier(.22,.65,.3,1)'});return()=>animation?.cancel();},[launchOrigin,phase==='idle']);
  const [speaking,setSpeaking]=useState(false);
+ const [navigationProposal,setNavigationProposal]=useState(null);
  const [deviceLink,setDeviceLink]=useState('');
  const [verifiedViewport,setVerifiedViewport]=useState(null);
  const [outputRevision,setOutputRevision]=useState(0);
@@ -20,7 +21,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
  const screenKey=JSON.stringify(context.screen?.schemaVersion===1?{...sanitizeDmc(context.screen),schemaVersion:1}:{stage:context.screen?.stage,photo:context.screen?.photo===true,consent:context.screen?.consent===true});
- const current=useRef(null),callbacks=useRef({onPlan,onActiveChange,onTranscript,onHandoff});callbacks.current={onPlan,onActiveChange,onTranscript,onHandoff};
+ const current=useRef(null),callbacks=useRef({onPlan,onActiveChange,onTranscript,onHandoff,onNavigate});callbacks.current={onPlan,onActiveChange,onTranscript,onHandoff,onNavigate};
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
   let timer,lastTarget='';
@@ -28,7 +29,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   document.addEventListener('pointerover',inspect);document.addEventListener('focusin',inspect);
   return()=>{clearTimeout(timer);document.removeEventListener('pointerover',inspect);document.removeEventListener('focusin',inspect);};
  },[phase,guided,context.assistantVersion]);
- function stop(){const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.connectTimer);clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
+ function stop(){setNavigationProposal(null);const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.connectTimer);clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
  function finish(){const s=current.current;if(!s||s.finishing)return;s.finishing=true;s.ready=false;if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();clearTimeout(s.timer);clearInterval(s.clock);const complete=()=>{stop();callbacks.current.onHandoff?.();};setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");const delay=Math.min(3000,(s.playback?.remaining()||0)*1000);if(delay>0)s.drainTimer=setTimeout(complete,delay);else complete();}
  useEffect(()=>{const hide=()=>{if(document.hidden&&current.current){setMessage("Voice paused while you were away. Your work is kept. Tap Voice guide to reconnect.");stop();}};document.addEventListener("visibilitychange",hide);return()=>{document.removeEventListener("visibilitychange",hide);stop();};},[]);
  useImperativeHandle(ref,()=>({start,stop}));
@@ -80,7 +81,10 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.worklet.port.onmessage=event=>{if(s.socket.readyState!==1||!s.ready)return;const bytes=new Uint8Array(event.data);let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);if(s.socket.bufferedAmount<80000)s.socket.send(JSON.stringify({type:"audio",audio:btoa(binary)}));else{setMessage("The connection is slow. Please try again later.");stop();}};
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
-    if(data.type==="ready"){clearTimeout(s.connectTimer);s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
+    if(data.type==='navigation_proposal'){if(typeof data.id==='string'&&['choose_classic','choose_photo','choose_singing','photo','message','music','review','choices','up','down'].includes(data.target))setNavigationProposal(data);}
+    else if(data.type==='navigation_clear')setNavigationProposal(null);
+    else if(data.type==='navigation_command'){setNavigationProposal(null);Promise.resolve(callbacks.current.onNavigate?.(data.target)).then(moved=>{if(!s.cancelled&&current.current===s&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:'navigation_result',id:data.id,moved:moved===true}));}).catch(()=>{if(!s.cancelled&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:'navigation_result',id:data.id,moved:false}));});}
+    else if(data.type==="ready"){clearTimeout(s.connectTimer);s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
     else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}}
     else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
@@ -100,6 +104,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  }
  const active=phase!=="idle";
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
+  {active&&navigationProposal&&createPortal(<aside className="voice-navigation-confirm" role="dialog" aria-label="AI navigation confirmation"><p>Go to {navigationProposal.label}?</p><button type="button" onClick={()=>{current.current?.socket?.send(JSON.stringify({type:'navigation_confirm',id:navigationProposal.id,accepted:true}));setNavigationProposal(null);}}>Go there</button><button type="button" onClick={()=>{current.current?.socket?.send(JSON.stringify({type:'navigation_confirm',id:navigationProposal.id,accepted:false}));setNavigationProposal(null);}}>Stay here</button></aside>,document.body)}
   {active&&createPortal(<div ref={dock} className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="hologram-stop-hitarea" aria-label="Stop AI voice guide" title="End voice consultation" onClick={stop}/></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}

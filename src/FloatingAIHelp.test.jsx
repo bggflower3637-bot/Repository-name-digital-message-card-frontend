@@ -1,9 +1,9 @@
 import React from 'react';
-import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,act} from '@testing-library/react';
 import {vi,test,expect,afterEach} from 'vitest';
 import SimpleStudio from './SimpleStudio';
-const calls=vi.hoisted(()=>({start:vi.fn()}));
-vi.mock('./LiveConsultation',()=>({default:React.forwardRef(function Guide(props,ref){const[active,setActive]=React.useState(false);React.useImperativeHandle(ref,()=>({start:()=>{calls.start(props.context);setActive(true);props.onActiveChange(true);},stop:()=>{setActive(false);props.onActiveChange(false);}}));return active?<button onClick={()=>{setActive(false);props.onActiveChange(false);}}>Stop AI voice guide</button>:null;})}));
+const calls=vi.hoisted(()=>({start:vi.fn(),props:null}));
+vi.mock('./LiveConsultation',()=>({default:React.forwardRef(function Guide(props,ref){calls.props=props;const[active,setActive]=React.useState(false);React.useImperativeHandle(ref,()=>({start:()=>{calls.start(props.context);setActive(true);props.onActiveChange(true);},stop:()=>{setActive(false);props.onActiveChange(false);}}));return active?<button onClick={()=>{setActive(false);props.onActiveChange(false);}}>Stop AI voice guide</button>:null;})}));
 afterEach(()=>{cleanup();sessionStorage.clear();calls.start.mockClear();});
 function begin(){window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();global.fetch=vi.fn();render(<SimpleStudio assistantV1 apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));}
 test.each([/01 \/ CLASSIC/,/02 \/ TALKING PHOTO/])('summoning and stopping voice keeps manual writing and screen: %s',card=>{
@@ -13,4 +13,9 @@ test.each([/01 \/ CLASSIC/,/02 \/ TALKING PHOTO/])('summoning and stopping voice
 });
 test('singing can summon AI with current lyrics without changing singer or style',()=>{
  begin();fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My own chorus'}});fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide'}));expect(calls.start).toHaveBeenCalledWith(expect.objectContaining({product:'singing',story:'My own chorus',screen:expect.objectContaining({stage:'singing_lyrics',singerSelected:true})}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('My own chorus');
+});
+
+
+test.each([['choose_classic','Create your message video'],['choose_photo','Create your talking photo'],['choose_singing','Create your singing card']])('confirmed AI navigation opens only the selected %s screen',async(target,region)=>{
+ begin();fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide'}));expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();let accepted,pending;act(()=>{pending=calls.props.onNavigate(target);});await act(async()=>{accepted=await pending;});expect(accepted).toBe(true);expect(screen.getByRole('region',{name:region})).toBeVisible();expect(calls.props.onNavigate('generate_video')).toBe(false);expect(fetch).not.toHaveBeenCalled();
 });
