@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
 import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
 import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
@@ -7,8 +7,11 @@ import {meaningfulScrollChange} from './assistant/scrollGuidance';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
-export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
+export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
+ useEffect(()=>{onNotice?.(message);},[message,onNotice]);
+ const dock=useRef(null);const [launchOrigin,setLaunchOrigin]=useState(null);
+ useLayoutEffect(()=>{const node=dock.current;if(!node||!launchOrigin||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const box=node.getBoundingClientRect(),x=launchOrigin.x-(box.left+box.width/2),y=launchOrigin.y-(box.top+box.height/2);const animation=node.animate?.([{transform:`translateX(-50%) translate(${x}px,${y}px)`,opacity:.8},{transform:'translateX(-50%) translate(0,0)',opacity:1}],{duration:850,easing:'cubic-bezier(.22,.65,.3,1)'});return()=>animation?.cancel();},[launchOrigin,phase==='idle']);
  const [speaking,setSpeaking]=useState(false);
  const [deviceLink,setDeviceLink]=useState('');
  const [verifiedViewport,setVerifiedViewport]=useState(null);
@@ -56,7 +59,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  async function start(overrides){
   const startingContext={...contextRef.current,...(overrides||{})};
   if(current.current)return;
-  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
+  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   s.connectTimer=setTimeout(()=>{if(current.current===s&&!s.ready){setMessage("Voice could not connect in time. Your work is kept. Tap Voice guide to try again.");stop();}},25000);
   try{
    // Resume audio within this button gesture; microphone is requested only after preview admission.
@@ -97,7 +100,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  }
  const active=phase!=="idle";
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
-  {active&&createPortal(<div className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="hologram-stop-hitarea" aria-label="Stop AI voice guide" title="End voice consultation" onClick={stop}/></div>,document.body)}
+  {active&&createPortal(<div ref={dock} className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="hologram-stop-hitarea" aria-label="Stop AI voice guide" title="End voice consultation" onClick={stop}/></div>,document.body)}
   <button type="button" className="live-consultation-button" disabled={!active&&disabled} onClick={active?stop:()=>start()} aria-pressed={active}>{active?"End voice conversation":"Talk to the card assistant"}</button>
   {context.assistantVersion!==1&&<p>Have a conversation about your story, words and music. AI voice consultation · The available session time is shown when connected. Your microphone audio is sent to our AI provider only after you choose to start.</p>}
   {active&&context.assistantVersion!==1&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}

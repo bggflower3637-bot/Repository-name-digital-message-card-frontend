@@ -10,3 +10,15 @@
 .simple-photo-upload .simple-upload-label{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border:1px solid var(--card-line,#d5b9d9);border-radius:24px;background:var(--card-paper,#fff3f8);color:var(--card-ink,#795380);cursor:pointer;margin-bottom:0;transition:background-color .22s ease,border-color .22s ease}
 .simple-photo-upload .simple-upload-label:hover{background:var(--card-wash,#f4edfc)}
 .simple-photo-upload:has(.simple-portrait-file:focus-visible) .simple-upload-label{outline:2px solid currentColor;outline-offset:4px}
+
+.studio-ai-launcher{position:fixed;z-index:1300;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 32px);pointer-events:none}
+.studio-ai-launcher button{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-height:44px;padding:9px 19px;border:1px solid #cab9df;border-radius:999px;background:linear-gradient(135deg,#fff7fb,#eee6fa);color:#675079;box-shadow:0 3px 16px #80689825;font:700 italic 17px/1.3 "DMC Card Italic",Georgia,serif;cursor:pointer;transition:background .2s,box-shadow .2s}
+.studio-ai-launcher button:hover{background:#e6daf5;box-shadow:0 4px 18px #80689840}.studio-ai-launcher button:focus-visible{outline:2px solid #87619e;outline-offset:3px}.studio-ai-launcher p{pointer-events:auto;margin:0;width:min(300px,calc(100vw - 40px));padding:10px 14px;background:#fffaf5f5;border:1px solid #ded1e7;border-radius:14px;color:#675079;font-size:12px;line-height:1.5;box-shadow:0 3px 16px #80689820}
+
+/* A quiet, always reachable AI orb; active voice travels to its existing dock. */
+.studio-ai-launcher{left:auto;right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;transform:none;align-items:flex-end}
+.studio-ai-launcher button{order:-1;width:52px;height:52px;min-height:52px;padding:0;display:block;border-radius:50%;background:#f4faffd9;border:1px solid #b8d7ec;box-shadow:0 2px 12px #438ac427;animation:ai-orb-return .3s ease-out}
+.studio-ai-launcher button:hover{background:#e7f4ff;box-shadow:0 3px 16px #438ac445}
+.studio-ai-launcher .hologram-voice-guide{width:52px;margin:0}.studio-ai-launcher .hologram-scene{height:52px}.studio-ai-launcher .hologram-canvas,.studio-ai-launcher .hologram-aura{width:76px;height:76px;left:-12px;top:-12px}
+@keyframes ai-orb-return{from{opacity:0;scale:.85}to{opacity:1;scale:1}}
+@media(prefers-reduced-motion:reduce){.studio-ai-launcher button{animation:none}}

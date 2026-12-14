@@ -9,7 +9,7 @@ function words(){fireEvent.click(screen.getByRole("button",{name:/Start with you
 test("creation navigation smoothly brings the newly available step into focus",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with AI help/}));
  expect(document.activeElement).toBe(document.getElementById("online-assistant-panel"));
- expect(screen.getByText("Ready when you are.")).toBeVisible();
+ expect(screen.getByRole("button",{name:"Use voice guidance"})).toBeVisible();
  expect(screen.getByRole("group",{name:"Choose how to create"})).toBeVisible();
  expect(screen.getByRole("button",{name:/Start with your words/}).querySelector("svg")).not.toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Continue myself"}));
