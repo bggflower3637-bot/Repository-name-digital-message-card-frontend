@@ -19,3 +19,7 @@ test('singing can summon AI with current lyrics without changing singer or style
 test.each([['choose_classic','Create your message video'],['choose_photo','Create your talking photo'],['choose_singing','Create your singing card']])('confirmed AI navigation opens only the selected %s screen',async(target,region)=>{
  begin();fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide'}));expect(screen.getByRole('group',{name:'Choose how to create'})).toBeVisible();let accepted,pending;act(()=>{pending=calls.props.onNavigate(target);});await act(async()=>{accepted=await pending;});expect(accepted).toBe(true);expect(screen.getByRole('region',{name:region})).toBeVisible();expect(calls.props.onNavigate('generate_video')).toBe(false);expect(fetch).not.toHaveBeenCalled();
 });
+
+test('header language invitation replaces the create link and summons the same guide in place',()=>{
+ window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();global.fetch=vi.fn();render(<SimpleStudio assistantV1 apiBase="/api"/>);expect(screen.queryByRole('link',{name:/Create a message/})).not.toBeInTheDocument();const invitation=screen.getByRole('button',{name:'Speak your language'});fireEvent.click(invitation);expect(calls.start).toHaveBeenCalledTimes(1);expect(invitation).toHaveAttribute('aria-pressed','true');expect(window.scrollTo).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
+});
