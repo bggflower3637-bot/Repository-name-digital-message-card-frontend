@@ -83,3 +83,9 @@ test('real refresh clears the creation flow but keeps completed cards only in sa
   fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Female',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(fetch).not.toHaveBeenCalled();
  }finally{if(prior)Object.defineProperty(window.performance,'getEntriesByType',prior);else delete window.performance.getEntriesByType;}
 });
+
+test('AI lyric story and edited lyrics survive repeated back and return without requests',()=>{
+ render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));
+ fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'A birthday for Mom'}});fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My edited chorus'}});
+ for(let i=0;i<5;i++){fireEvent.click(screen.getByRole('button',{name:'Back'}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByText('Let AI help with my lyrics'));expect(screen.getByLabelText('Who is it for, and what would you like to say?')).toHaveValue('A birthday for Mom');expect(screen.getByLabelText('Your lyrics')).toHaveValue('My edited chorus');}expect(fetch).not.toHaveBeenCalled();
+});

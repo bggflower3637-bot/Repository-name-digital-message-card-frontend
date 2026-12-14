@@ -72,3 +72,17 @@ test('too many lyric lines are explained before any video request starts',()=>{
  render(<Harness/>);expect(screen.getByText(/7 \/ 6 lines/)).toBeVisible();expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Keep your lyrics within 180 characters and 6 lines.')).toBeVisible();
  fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'one\ntwo\nthree\nfour\nfive\nsix'}});expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(fetch).not.toHaveBeenCalled();
 });
+
+test('pending lyric drafts can be cancelled without starting a video or accepting stale results',async()=>{
+ let resolve;global.fetch=vi.fn(()=>new Promise(r=>resolve=r));
+ function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'love-ballad',lyrics:'My original words',lyricStory:'For Mom',lyricsConsent:true});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private" generationEnabled/>;}
+ render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));
+ const write=screen.getByRole('button',{name:'Help me write my lyrics'});fireEvent.click(write);fireEvent.click(write);
+ expect(fetch).toHaveBeenCalledTimes(1);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByRole('button',{name:/Always with you/})).toBeDisabled();
+ const signal=fetch.mock.calls[0][1].signal;fireEvent.click(screen.getByRole('button',{name:'Cancel lyric draft'}));expect(signal.aborted).toBe(true);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();
+ resolve({ok:true,json:async()=>({plan:{stage:'draft',message:'Late draft'}})});await waitFor(()=>expect(screen.getByText(/Writing cancelled/)).toBeVisible());expect(screen.getByLabelText('Your lyrics')).toHaveValue('My original words');expect(screen.getByLabelText('Who is it for, and what would you like to say?')).toHaveValue('For Mom');
+});
+
+test('leaving a pending lyric draft aborts its request',()=>{
+ global.fetch=vi.fn(()=>new Promise(()=>{}));const view=render(<SingingSong value={{lyrics:'Keep me'}} onChange={()=>{}} apiBase="/api"/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));const signal=fetch.mock.calls[0][1].signal;view.unmount();expect(signal.aborted).toBe(true);
+});
