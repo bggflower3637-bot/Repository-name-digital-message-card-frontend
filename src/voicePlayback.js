@@ -15,11 +15,11 @@ export class VoicePlayback {
   return false;
  }
  remaining(){return Math.max(0,this.next-this.audio.currentTime);}
- fadeOutAndClear(){
+ fadeOutAndClear(fadeSeconds=.06){
   if(!this.output){this.clear();return;}
-  const output=this.output,now=this.audio.currentTime;
-  output.gain.cancelScheduledValues(now);output.gain.setValueAtTime(output.gain.value,now);output.gain.linearRampToValueAtTime(0,now+.06);
-  for(const node of this.nodes){if(this.windows.has(node)){try{node.stop(now+.06);}catch{}this.windows.delete(node);}}
+  const output=this.output,now=this.audio.currentTime,fade=Math.min(.25,Math.max(.02,fadeSeconds));
+  output.gain.cancelScheduledValues(now);output.gain.setValueAtTime(output.gain.value,now);output.gain.linearRampToValueAtTime(0,now+fade);
+  for(const node of this.nodes){if(this.windows.has(node)){try{node.stop(now+fade);}catch{}this.windows.delete(node);}}
   this.next=0;this.output=null;if(!output.sources){output.disconnect();this.groups.delete(output);}
  }
  clear(){for(const node of this.nodes){node.onended=null;try{node.stop();}catch{}node.disconnect();}this.nodes.clear();this.windows.clear();this.next=0;for(const group of this.groups||[])group.disconnect();this.groups?.clear();this.output=null;}

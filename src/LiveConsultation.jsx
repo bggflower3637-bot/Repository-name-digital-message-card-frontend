@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
 import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
 import {viewportContext} from './assistant/viewportContext.mjs';
+import {meaningfulScrollChange} from './assistant/scrollGuidance';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
@@ -32,23 +33,23 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  function queueViewChange(s,structural=false){
   if(!s?.ready||s.finishing||s.socket?.readyState!==1||contextRef.current.assistantVersion!==1)return;
   if(structural)s.viewSettleUntil=performance.now()+950;
-  if(!s.viewMuted||s.transitionSent){s.viewRevision=(s.viewRevision||0)+1;s.transitionSent=false;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear();setSpeaking(false);s.transcriptBreak=true;}
+  if(!s.viewMuted||s.transitionSent){s.viewRevision=(s.viewRevision||0)+1;s.transitionSent=false;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}
   clearTimeout(s.viewTimer);s.viewTimer=setTimeout(()=>{
    if(current.current!==s||s.cancelled||!s.ready)return;
    s.transitionSent=true;s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
    clearTimeout(s.viewTimeout);s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
   },Math.max(260,(s.viewSettleUntil||0)-performance.now()));
  }
- function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');if(s.userScrollPending&&s.lastVisible!==undefined&&visible!==s.lastVisible&&(s.viewMuted||s.playback?.remaining()>.05))queueViewChange(s);s.userScrollPending=false;s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
+ function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
-  let timer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
+  let timer,scrollTimer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
   const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action']});
   const intent=event=>{if(event.type==='keydown'&&!['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(event.key))return;const s=current.current;if(s)s.userScrollIntent=performance.now();};
-  const scroll=()=>{const s=current.current;if(s){if(performance.now()-(s.userScrollIntent??-Infinity)<1500)s.userScrollPending=true;if(s.viewMuted)queueViewChange(s);}update();};
+  const scroll=()=>{const s=current.current;if(s&&performance.now()-(s.userScrollIntent??-Infinity)<1500){s.scrollBaseline??=s.lastVisible||'';clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(current.current!==s)return;reportViewport(s);const changed=meaningfulScrollChange(s.scrollBaseline,s.lastVisible||'');delete s.scrollBaseline;if(changed&&!s.viewMuted&&s.playback?.remaining()>.05)queueViewChange(s);},500);}if(s?.viewMuted)queueViewChange(s);update();};
   window.addEventListener('wheel',intent,{passive:true});window.addEventListener('touchmove',intent,{passive:true});document.addEventListener('pointerdown',intent);document.addEventListener('keydown',intent);
   window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
-  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('wheel',intent);window.removeEventListener('touchmove',intent);document.removeEventListener('pointerdown',intent);document.removeEventListener('keydown',intent);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
+  return()=>{clearTimeout(timer);clearTimeout(scrollTimer);observer.disconnect();window.removeEventListener('wheel',intent);window.removeEventListener('touchmove',intent);document.removeEventListener('pointerdown',intent);document.removeEventListener('keydown',intent);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
  },[phase,guided,context.assistantVersion]);
  function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product;if(s.lastStage&&s.lastStage!==stage)queueViewChange(s,true);s.lastStage=stage;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
@@ -76,7 +77,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.socket.onmessage=event=>{
     if(s.cancelled)return;let data;try{data=JSON.parse(event.data);}catch{return;}
     if(data.type==="ready"){s.ready=true;reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
-    else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear();setSpeaking(false);s.transcriptBreak=true;}}
+    else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}}
     else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
     else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
