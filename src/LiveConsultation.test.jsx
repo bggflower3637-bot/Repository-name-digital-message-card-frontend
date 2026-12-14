@@ -64,7 +64,7 @@ test("a new tab sends the browser's approved access before microphone admission"
  setupAudio();localStorage.setItem('dmc:voice-access',JSON.stringify({code:'a'.repeat(64),expiresAt:Date.now()+60000}));
  global.fetch=vi.fn().mockResolvedValue({ok:false,status:429,json:async()=>({code:'VOICE_BUDGET_LIMIT',error:'The remaining approved voice test budget cannot cover another session.'})});
  render(<LiveConsultation apiBase="https://api.example.test" context={{}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));
- await screen.findByText(/remaining approved voice test budget/);expect(JSON.parse(fetch.mock.calls[0][1].body).reviewCode).toBe('a'.repeat(64));expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(localStorage.getItem('dmc:voice-access')).not.toBeNull();
+ await screen.findByText(/Voice test budget reached/);expect(JSON.parse(fetch.mock.calls[0][1].body).reviewCode).toBe('a'.repeat(64));expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(localStorage.getItem('dmc:voice-access')).not.toBeNull();
 });
 
 test('a stalled connection times out and allows another start without refresh',async()=>{
