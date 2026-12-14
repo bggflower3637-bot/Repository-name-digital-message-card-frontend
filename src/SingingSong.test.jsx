@@ -27,7 +27,7 @@ test('uncertain responses keep the same request id on retry',async()=>{
  function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'thank-you',lyrics:'Thank you',lyricsConsent:true});return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} apiBase="/api" reviewToken="private-review" generationEnabled/>;}
  global.fetch=vi.fn().mockRejectedValue(Error('Connection lost.'));render(<Harness/>);
  fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));await screen.findByRole('alert');
- const id=saved.attemptId;expect(screen.getByLabelText('Your lyrics')).toBeDisabled();
+ const id=saved.attemptId;expect(screen.getByLabelText('Your lyrics')).toBeDisabled();expect(screen.getByText(/Retry checks the same saved request/)).toBeVisible();expect(screen.queryByText('Ready to create your singing video.')).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Retry the same request'}));
  await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
  expect(fetch.mock.calls[0][1].body.get('requestId')).toBe(id);expect(fetch.mock.calls[1][1].body.get('requestId')).toBe(id);

@@ -133,7 +133,7 @@ export default function SimpleStudio({apiBase,assistantV1=false}){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return showError("Enter your email address for this request.");
   if(phone.trim()&&(!/^[+\d() .-]+$/.test(phone.trim())||phone.replace(/\D/g,"").length<7||phone.replace(/\D/g,"").length>15))return showError("Enter a valid phone number, including the country code when needed.");
   if(externalOrder&&(!/^[a-zA-Z0-9][a-zA-Z0-9 #_-]{3,99}$/.test(orderReference.trim())||!customerName.trim()))return showError("Enter your order number and the name used on that order.");
-  if(externalOrder&&draft.script.length>(mode==="photo"?160:500))return showError(mode==="photo"?"Keep the spoken photo message within 160 characters.":"Keep the spoken message within 500 characters.");
+  if(draft.script.length>(mode==="photo"?160:500))return showError(mode==="photo"?"Keep the spoken photo message within 160 characters.":"Keep the spoken message within 500 characters.");
   setReviewEditing(false);setComplete(true);setDestination({id:"message-preview",forwardOnly:true});
  }
  async function createCard(){

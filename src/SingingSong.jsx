@@ -57,7 +57,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
   {error&&<p role="alert">{error}</p>}
   <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={generate}>{busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
-  <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||'Ready to create your singing video.'}</p>
+  <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||(value.attemptId?'Retry checks the same saved request. Your lyrics are kept until its status is known.':'Ready to create your singing video.')}</p>
   <p className="singing-preview-note">{generationEnabled?'Your finished video will appear here.':'Preview only · No payment required.'}</p>
  </div>;
 }

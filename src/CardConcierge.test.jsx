@@ -79,3 +79,13 @@ test("music and background are chosen independently and request details survive 
 test("refinement keeps the original story across the editor and latest changes",async()=>{
  const originalStory="엄마 생신이고 군 복무 중이라 멀리 있어요.";render(<CardConcierge apiBase="https://api.example.test" mode="quick" onApply={jest.fn()} simple initialPlan={{...plan,originalStory}}/>);fireEvent.change(screen.getByRole("textbox",{name:/Tell us what/}),{target:{value:"배경만 바꿔줘"}});fireEvent.click(screen.getByRole("button",{name:"Refine my recommendation"}));await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));const data=JSON.parse(fetch.mock.calls[0][1].body);expect(data.originalStory).toBe(originalStory);expect(data.history[0].content).toBe(originalStory);expect(JSON.parse(data.history[1].content).message).toBe(plan.message);
 });
+
+test('manual message limits are visible before review and do not truncate an existing long draft',()=>{
+ const onApply=jest.fn();render(<CardConcierge apiBase="/api" mode="photo" selfDirected simple initialPlan={{...plan,message:'x'.repeat(170),script:'x'.repeat(170)}} onApply={onApply}/>);
+ const field=screen.getByRole('textbox',{name:'Your message'});expect(field).toHaveAttribute('maxlength','160');expect(field).toHaveValue('x'.repeat(170));expect(screen.getByText(/170 \/ 160 characters/)).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Review my message'}));expect(onApply).not.toHaveBeenCalled();expect(field).toHaveFocus();expect(screen.getByText(/Keep the video message within 160 characters/)).toBeVisible();
+ fireEvent.change(field,{target:{value:'My short personal message'}});fireEvent.click(screen.getByRole('button',{name:'Review my message'}));expect(onApply).toHaveBeenCalledWith(expect.objectContaining({script:'My short personal message'}));
+});
+test('AI story input stays long while exact-word handoff explains the video limit',()=>{
+ const onApply=jest.fn();render(<CardConcierge apiBase="/api" mode="photo" simple onApply={onApply}/>);const field=screen.getByRole('textbox',{name:/Who is it for/});expect(field).toHaveAttribute('maxlength','2000');fireEvent.change(field,{target:{value:'x'.repeat(161)}});fireEvent.click(screen.getByRole('button',{name:'Use my words as written'}));expect(onApply).not.toHaveBeenCalled();expect(field).toHaveValue('x'.repeat(161));expect(screen.getByText(/160 characters/)).toBeVisible();
+});
