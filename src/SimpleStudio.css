@@ -4,3 +4,9 @@
 .simple-steps{max-width:1000px;margin:0 auto 24px}.simple-steps ol{display:flex;gap:16px;list-style:none;margin:0;padding:0}.simple-steps li{display:flex;align-items:center;gap:8px;flex:1;font-size:12px;color:#856875;opacity:.6}.simple-steps li>span{display:grid;place-items:center;width:27px;height:27px;flex-shrink:0;border:1px solid #cfb77d;border-radius:50%}.simple-steps li[aria-current=step]{opacity:1;font-weight:700;color:#65445a}.simple-steps li[aria-current=step]>span{background:#f9dc77}.simple-making .simple-mode-line{flex-wrap:wrap}.simple-making .simple-mode-line>button{margin-left:auto}@media(max-width:600px){.simple-steps ol{gap:8px;flex-wrap:wrap}.simple-steps li{flex-basis:44%;font-size:11px}}
 
 .simple-create{overflow-anchor:none}
+
+/* Keep the native picker accessible without browser-localized file text. */
+.simple-app .simple-photo-upload input.simple-portrait-file{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.simple-photo-upload .simple-upload-label{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border:1px solid var(--card-line,#d5b9d9);border-radius:24px;background:var(--card-paper,#fff3f8);color:var(--card-ink,#795380);cursor:pointer;margin-bottom:0;transition:background-color .22s ease,border-color .22s ease}
+.simple-photo-upload .simple-upload-label:hover{background:var(--card-wash,#f4edfc)}
+.simple-photo-upload:has(.simple-portrait-file:focus-visible) .simple-upload-label{outline:2px solid currentColor;outline-offset:4px}
