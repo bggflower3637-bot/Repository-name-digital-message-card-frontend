@@ -89,6 +89,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
     else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
+    else if(data.type==="recommendation_cancelled"){setPhase("listening");setMessage(data.message);}
     else if(data.type==="thinking")setPhase("thinking");
     else if(data.type==="plan"){const applied=callbacks.current.onPlan?.(data);if(data.draftId&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:"draft_applied",draftId:data.draftId,applied:applied?.applied===true,target:applied?.target}));setPhase("listening");}
     else if(data.type==="audio"){
