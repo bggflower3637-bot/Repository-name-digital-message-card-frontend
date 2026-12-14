@@ -11,6 +11,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const job=value.job,locked=busy||!!value.attemptId;
+ const lyricText=(value.lyrics||'').replace(/\r\n?/g,'\n').trim(),lyricLines=lyricText?lyricText.split('\n').length:0;
  async function writeLyrics(){
   if(writing||locked)return;const request=++lyricRequest.current,original=value.lyrics||'';setWriting(true);setLyricNotice('');
   try{
@@ -25,7 +26,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  useEffect(()=>{if(job&&status?.status==='completed'&&job.status!=='completed')change.current({...latest.current,job:{...job,status:'completed',videoUrl:status.videoUrl}});},[job?.jobId,job?.status,status?.status,status?.videoUrl]);
  const shownStage=useRef(''),stageCallback=useRef(onStageChange);stageCallback.current=onStageChange;
  useEffect(()=>{if(!job||!status)return;const stage=job.jobId+':'+(status.status==='completed'?'ready':'progress');if(shownStage.current!==stage){shownStage.current=stage;stageCallback.current?.();}},[job?.jobId,status?.status]);
- const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!value.lyrics?.trim()?'Add your lyrics above.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';
+ const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!lyricText?'Add your lyrics above.':lyricText.length>180||lyricLines>6?'Keep your lyrics within 180 characters and 6 lines.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';
  useEffect(()=>{if(!job)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+job.accessToken},cache:'no-store',signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not check your video.');if(stopped)return;setStatus(data);setError('');if(!['completed','error','interrupted'].includes(data.status))timer=setTimeout(poll,5000);}catch{if(!stopped)setError('Your request is saved. Check again; do not start another video.');}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,job?.jobId,job?.accessToken,retry]);
  function update(patch){attempt.current='';onChange({...value,...patch,attemptId:null});}
  async function recover(){
@@ -50,7 +51,8 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   {generationEnabled&&<p role="status">Private singing test · Uses the remaining approved test budget. An identical finished video is reused at no new generation cost.</p>}
   {!generationEnabled&&<p role="status">Choose your singer and personalize your lyrics. Video creation is not open yet.</p>}
   <div className="singing-song-options" role="group" aria-label="Choose your song">{songs.map(song=><button key={song.id} type="button" aria-pressed={value.songId===song.id} disabled={locked} onClick={()=>update({songId:song.id,lyrics:!value.lyrics?.trim()||value.lyrics===songs.find(s=>s.id===value.songId)?.lyrics?song.lyrics:value.lyrics,lyricsConsent:false})}><strong>{song.name}</strong><small>{song.description}</small></button>)}</div>
-  <label htmlFor="singing-lyrics">Your lyrics</label><textarea id="singing-lyrics" value={value.lyrics||''} maxLength={180} rows={5} disabled={locked} onChange={e=>update({lyrics:e.target.value})}/>
+  <label htmlFor="singing-lyrics">Your lyrics</label><textarea aria-describedby="singing-lyrics-limit" id="singing-lyrics" value={value.lyrics||''} maxLength={180} rows={5} disabled={locked} onChange={e=>update({lyrics:e.target.value})}/>
+  <p id="singing-lyrics-limit" className="singing-preview-note">{lyricText.length} / 180 characters · {lyricLines} / 6 lines. A short chorus works best.</p>
   <details><summary>Let AI help with my lyrics</summary><label htmlFor="lyric-story">Who is it for, and what would you like to say?</label><textarea id="lyric-story" rows={3} maxLength={2000} value={lyricStory} disabled={locked||writing} onChange={e=>setLyricStory(e.target.value)} placeholder="A birthday song for my wife, thanking her for always being by my side…"/><button type="button" className="simple-button" disabled={locked||writing||!(lyricStory.trim()||value.lyrics?.trim())} onClick={writeLyrics}>{writing?'Writing your lyrics…':'Help me write my lyrics'}</button></details>
   {lyricNotice&&<p role="status">{lyricNotice}</p>}
   <p className="singing-preview-note">Your lyrics, with an AI singing voice. Your photo does not clone your voice.</p>

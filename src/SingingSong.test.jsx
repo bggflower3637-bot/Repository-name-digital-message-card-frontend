@@ -66,3 +66,9 @@ test('late AI lyrics do not overwrite edits made while waiting',async()=>{
  render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My new edit'}});resolve({ok:true,json:async()=>({plan:{stage:'draft',message:'Stale AI draft'}})});
  await screen.findByText(/Your edits have been kept/);expect(screen.getByLabelText('Your lyrics')).toHaveValue('My new edit');
 });
+
+test('too many lyric lines are explained before any video request starts',()=>{
+ global.fetch=vi.fn();function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'thank-you',lyrics:'one\ntwo\nthree\nfour\nfive\nsix\nseven',lyricsConsent:true});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private" generationEnabled/>;}
+ render(<Harness/>);expect(screen.getByText(/7 \/ 6 lines/)).toBeVisible();expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Keep your lyrics within 180 characters and 6 lines.')).toBeVisible();
+ fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'one\ntwo\nthree\nfour\nfive\nsix'}});expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(fetch).not.toHaveBeenCalled();
+});
