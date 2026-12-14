@@ -3,6 +3,12 @@ import {render,screen,fireEvent,waitFor} from "@testing-library/react";
 import CardConcierge from "./CardConcierge";
 import App from "./App";
 const plan={reply:"A warm birthday gift.",title:"For Mom",message:"엄마 사랑해요.",script:"Happy birthday, Mom. I love you.",tone:"calm",voiceStyle:"female_soft",musicEnabled:false,musicReason:"Keep the focus on your words.",visualReason:"A peaceful setting.",question:"Would you like it brighter?"};
+test('recommendation title follows the selected track and the music off switch',()=>{
+ render(<CardConcierge apiBase="/api" mode="quick" onApply={jest.fn()} initialPlan={{...plan,musicEnabled:true,musicId:'happy-01'}}/>);
+ expect(screen.getByRole('heading',{name:'Music & atmosphere · Carefree'})).toBeVisible();
+ fireEvent.click(screen.getByRole('checkbox',{name:'Include background music'}));
+ expect(screen.getByRole('heading',{name:'Music & atmosphere · No background music'})).toBeVisible();
+});
 beforeEach(()=>{sessionStorage.clear();global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({ok:true,plan})});});
 
 test("text and live voice are separate modes and switching preserves typed input",()=>{

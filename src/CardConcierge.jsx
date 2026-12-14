@@ -3,6 +3,7 @@ import MediaChoices from "./MediaChoices";
 import VoiceInput from "./VoiceInput";
 import LiveConsultation from "./LiveConsultation";
 import {collection} from "./CollectionStudio";
+import {musicFor} from "./MusicLibrary";
 import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,...(p.musicId?{musicId:p.musicId}:{}),musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
@@ -74,7 +75,7 @@ export default function CardConcierge({apiBase, mode, onApply, simple=false, ini
      <p className="concierge-reply">{plan.reply}</p>
      <h3>{plan.title}</h3><p className="concierge-written">{plan.message}</p>
      <details><summary>Words for the video</summary><p className="concierge-written">{plan.script}</p></details>
-     <h4>Music & atmosphere · {collection[plan.tone].name}</h4><p>{plan.musicReason}</p>
+     <h4>Music & atmosphere · {plan.musicEnabled?musicFor(plan).name:'No background music'}</h4><p>{plan.musicReason}</p>
      <MediaChoices plan={plan} onChange={p=>{setPlan(p);setApplied(false);}} audioLabel="Recommended music sample"/>
      <p>{plan.visualReason}</p><p className="concierge-voice">Suggested voice: {plan.voiceStyle.replaceAll("_"," ")}</p>
      {plan.question&&<p className="concierge-question">{plan.question}</p>}
