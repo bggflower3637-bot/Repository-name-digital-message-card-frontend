@@ -3,11 +3,25 @@ import songs from './singing-songs.json';
 const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
 export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(null),[retry,setRetry]=useState(0);
+ const [lyricStory,setLyricStory]=useState(''),[writing,setWriting]=useState(false),[lyricNotice,setLyricNotice]=useState('');
+ const lyricRequest=useRef(0);
+ useEffect(()=>()=>{lyricRequest.current++;},[]);
  const change=useRef(onChange);change.current=onChange;
  const latest=useRef(value);latest.current=value;
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const job=value.job,locked=busy||!!value.attemptId;
+ async function writeLyrics(){
+  if(writing||locked)return;const request=++lyricRequest.current,original=value.lyrics||'';setWriting(true);setLyricNotice('');
+  try{
+   const response=await fetch(apiBase+'/card-concierge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:'singing',mode:'quick',story:lyricStory.trim()||original,music:songs.find(song=>song.id===value.songId)?.description||''})});
+   const result=await response.json();if(request!==lyricRequest.current)return;if(!response.ok)throw Error(result.error||'Lyrics could not be prepared. Please try again.');
+   if(result.plan?.stage==='clarify'){setLyricNotice(result.plan.question);return;}
+   const text=result.plan?.message;if(!text||text.length>180)throw Error('Please try a shorter lyric draft.');
+   if(latest.current.job||latest.current.attemptId||(latest.current.lyrics||'')!==original){setLyricNotice('Your lyrics changed while AI was writing. Your edits have been kept; try again to update them.');return;}
+   change.current({...latest.current,lyrics:text,lyricsConsent:false});setLyricNotice('AI lyrics added. Review and edit them before creating your video.');
+  }catch(error){if(request===lyricRequest.current)setLyricNotice(error.message);}finally{if(request===lyricRequest.current)setWriting(false);}
+ }
  useEffect(()=>{if(job&&status?.status==='completed'&&job.status!=='completed')change.current({...latest.current,job:{...job,status:'completed',videoUrl:status.videoUrl}});},[job?.jobId,job?.status,status?.status,status?.videoUrl]);
  const shownStage=useRef(''),stageCallback=useRef(onStageChange);stageCallback.current=onStageChange;
  useEffect(()=>{if(!job||!status)return;const stage=job.jobId+':'+(status.status==='completed'?'ready':'progress');if(shownStage.current!==stage){shownStage.current=stage;stageCallback.current?.();}},[job?.jobId,status?.status]);
@@ -37,6 +51,8 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   {!generationEnabled&&<p role="status">Choose your singer and personalize your lyrics. Video creation is not open yet.</p>}
   <div className="singing-song-options" role="group" aria-label="Choose your song">{songs.map(song=><button key={song.id} type="button" aria-pressed={value.songId===song.id} disabled={locked} onClick={()=>update({songId:song.id,lyrics:!value.lyrics?.trim()||value.lyrics===songs.find(s=>s.id===value.songId)?.lyrics?song.lyrics:value.lyrics,lyricsConsent:false})}><strong>{song.name}</strong><small>{song.description}</small></button>)}</div>
   <label htmlFor="singing-lyrics">Your lyrics</label><textarea id="singing-lyrics" value={value.lyrics||''} maxLength={180} rows={5} disabled={locked} onChange={e=>update({lyrics:e.target.value})}/>
+  <details><summary>Let AI help with my lyrics</summary><label htmlFor="lyric-story">Who is it for, and what would you like to say?</label><textarea id="lyric-story" rows={3} maxLength={2000} value={lyricStory} disabled={locked||writing} onChange={e=>setLyricStory(e.target.value)} placeholder="A birthday song for my wife, thanking her for always being by my side…"/><button type="button" className="simple-button" disabled={locked||writing||!(lyricStory.trim()||value.lyrics?.trim())} onClick={writeLyrics}>{writing?'Writing your lyrics…':'Help me write my lyrics'}</button></details>
+  {lyricNotice&&<p role="status">{lyricNotice}</p>}
   <p className="singing-preview-note">Your lyrics, with an AI singing voice. Your photo does not clone your voice.</p>
   <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
   {error&&<p role="alert">{error}</p>}

@@ -53,3 +53,16 @@ test('Check again retries only the saved status and disappears once the existing
  render(<SingingSong value={value} onChange={()=>{}} apiBase="/api"/>);await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Check again'}));
  await screen.findByRole('link',{name:'Open my finished video'});expect(screen.queryByRole('button',{name:'Check again'})).not.toBeInTheDocument();expect(fetch).toHaveBeenCalledTimes(2);expect(fetch.mock.calls.every(([url,options])=>url==='/api/singing-videos/saved'&&options.method!=='POST')).toBe(true);
 });
+
+test('AI writes editable lyrics without generating a song and requires permission review again',async()=>{
+ let saved;function Harness(){const [value,setValue]=useState({songId:'birthday-pop',lyrics:'Old words',lyricsConsent:true});return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} apiBase="/api"/>;}
+ global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({plan:{stage:'draft',message:'Shine today, Mom'}})});
+ render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'Birthday lyrics for Mom'}});fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));
+ await screen.findByText(/AI lyrics added/);expect(saved.lyrics).toBe('Shine today, Mom');expect(saved.lyricsConsent).toBe(false);expect(fetch).toHaveBeenCalledTimes(1);expect(fetch.mock.calls[0][0]).toBe('/api/card-concierge');expect(JSON.parse(fetch.mock.calls[0][1].body).product).toBe('singing');
+});
+
+test('late AI lyrics do not overwrite edits made while waiting',async()=>{
+ let resolve;global.fetch=vi.fn().mockImplementation(()=>new Promise(r=>resolve=r));function Harness(){const [value,setValue]=useState({lyrics:'Original'});return <SingingSong value={value} onChange={setValue} apiBase="/api"/>;}
+ render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My new edit'}});resolve({ok:true,json:async()=>({plan:{stage:'draft',message:'Stale AI draft'}})});
+ await screen.findByText(/Your edits have been kept/);expect(screen.getByLabelText('Your lyrics')).toHaveValue('My new edit');
+});
