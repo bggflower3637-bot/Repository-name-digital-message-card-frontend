@@ -96,7 +96,7 @@ export default function SimpleStudio({apiBase,assistantV1=false}){
   const plan=result.plan;
   if(plan?.stage!=='draft'){setEntryPlan(result);return {applied:false};}
   if(order||choosing||result.mode!==mode&&!singingSelected)return {applied:false};
-  if(singingSelected){if(result.product!=='singing'||singing.job||singing.attemptId||singingView!=='create'||!plan.message||plan.message.length>180)return {applied:false};setSinging(previous=>({...previous,lyrics:plan.message,lyricsConsent:false}));return {applied:true,target:'lyrics'};}
+  if(singingSelected){if(result.product!=='singing'||singing.job||singing.attemptId||singingView!=='create'||!plan.message||plan.message.length>180||plan.message.split('\n').length>6)return {applied:false};setSinging(previous=>({...previous,lyrics:plan.message,lyricsConsent:false}));return {applied:true,target:'lyrics'};}
   if(result.product==='singing'||!plan.message||plan.message.length>(mode==='photo'?160:500))return {applied:false};
   if(voiceCalledInPlace.current){
    if(draft&&!editing){setDraft(previous=>({...previous,...plan,backgroundId:backgroundFor(plan)}));setComplete(false);}
