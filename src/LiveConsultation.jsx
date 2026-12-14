@@ -5,10 +5,11 @@ import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
 import {viewportContext} from './assistant/viewportContext.mjs';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
-import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess} from "./voiceAccess";
+import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
 export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  const [speaking,setSpeaking]=useState(false);
+ const [deviceLink,setDeviceLink]=useState('');
  const [verifiedViewport,setVerifiedViewport]=useState(null);
  const [outputRevision,setOutputRevision]=useState(0);
  useEffect(()=>{if(phase==='idle'){setSpeaking(false);return;}const timer=setInterval(()=>{setSpeaking(current.current?.playback?.isAudible()===true);},30);return()=>clearInterval(timer);},[phase]);
@@ -61,7 +62,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    s.audio=new Audio({sampleRate:24000,latencyHint:"interactive"});s.playback=new VoicePlayback(s.audio);await s.audio.resume();
    const response=await fetch(apiBase+"/live-concierge/ticket",{method:"POST",headers:{"Content-Type":"application/json"},signal:s.controller.signal,body:JSON.stringify({reviewCode:voiceReviewCode(),context:{...startingContext,screenInterruptions:guided&&startingContext.assistantVersion===1}})});
    const result=await response.json().catch(()=>null);
-   if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code))clearVoiceAccess();throw Error(response.status===404?(window.location.hostname==="127.0.0.1"||window.location.hostname==="localhost"?"Voice is available on dmcgreetings.com. This is a design preview.":"Voice consultation is not enabled on this server yet."):result?.error||"The voice server could not be reached. Please retry in a moment.");}
+   if(!response.ok||!result?.ticket){if(["VOICE_ACCESS_INVALID","VOICE_ACCESS_EXPIRED"].includes(result?.code)){clearVoiceAccess();setDeviceLink('');}const accessRequired=['VOICE_ACCESS_REQUIRED','VOICE_TRIAL_EXHAUSTED','VOICE_DAILY_LIMIT'].includes(result?.code);throw Error(accessRequired?'Voice trial access is unavailable on this device. Open your approved voice test link on this phone, then try again.':response.status===404?(window.location.hostname==="127.0.0.1"||window.location.hostname==="localhost"?"Voice is available on dmcgreetings.com. This is a design preview.":"Voice consultation is not enabled on this server yet."):result?.error||"The voice server could not be reached. Please retry in a moment.");}
    if(result.accessExpiresAt)rememberVoiceAccess(voiceReviewCode(),result.accessExpiresAt);
    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
    if(s.cancelled){s.stream.getTracks().forEach(t=>t.stop());return;}
@@ -100,6 +101,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   {active&&context.assistantVersion!==1&&<p role="status">{phase==="connecting"?"Connecting your voice assistant…":phase==="thinking"?"Preparing your card and music recommendation…":"Listening — speak naturally. You can interrupt or end at any time."}</p>}
   {active&&remaining!==null&&<p role={remaining<=25?"status":undefined}>{remaining<=25?`Wrapping up — ${remaining}s left in this short preview. Finish your thought. We’ll carry your story into the next step.`:`Voice preview · ${remaining}s remaining`}</p>}
   {message&&<p role="status">{message}</p>}
+  {!active&&voiceReviewCode()&&<details className="voice-device-access" onToggle={event=>{if(event.currentTarget.open)setDeviceLink(voiceDeviceLink());}}><summary>Use voice on my phone</summary><p>Private test access · uses the same expiry and approved budget. Share only with your own device.</p>{deviceLink&&<input aria-label="Private voice test link" readOnly value={deviceLink} onFocus={event=>event.target.select()}/>}</details>}
   {!!lines.length&&<details open><summary>Voice conversation text</summary>{lines.map((line,i)=><p key={i}><strong>{line.role==="user"?"You":"Assistant"}:</strong> {line.text}</p>)}</details>}
  </div>;
 });

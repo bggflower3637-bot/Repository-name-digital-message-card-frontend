@@ -3,6 +3,14 @@ import {render,screen,fireEvent,waitFor,cleanup} from "@testing-library/react";
 import {vi,afterEach,test,expect} from "vitest";
 import LiveConsultation from "./LiveConsultation";
 function setupAudio(){const stop=vi.fn(),close=vi.fn().mockResolvedValue();window.AudioContext=vi.fn(function(){return {sampleRate:24000,resume:vi.fn().mockResolvedValue(),close,audioWorklet:{addModule:vi.fn().mockResolvedValue()},createMediaStreamSource:()=>({connect:vi.fn(),disconnect:vi.fn()})};});window.AudioWorkletNode=vi.fn(function(){return {port:{},connect:vi.fn(),disconnect:vi.fn()};});Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:vi.fn().mockResolvedValue({getTracks:()=>[{stop}]})}});return {stop,close};}
+test('exhausted guest access explains the phone link before requesting microphone',async()=>{
+ setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:false,status:403,json:async()=>({code:'VOICE_TRIAL_EXHAUSTED',error:'All guest voice trial places have been used.'})});
+ render(<LiveConsultation apiBase="/api" context={{}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await screen.findByText(/Open your approved voice test link on this phone/);expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(screen.queryByText('Use voice on my phone')).toBeNull();
+});
+test('approved access can be exposed for another owned device without starting a call',async()=>{
+ localStorage.setItem('dmc:voice-access',JSON.stringify({code:'a'.repeat(64),expiresAt:Date.now()+60000}));global.fetch=vi.fn();render(<LiveConsultation apiBase="/api" context={{}}/>);
+ const details=screen.getByText('Use voice on my phone').closest('details');details.open=true;fireEvent(details,new Event('toggle'));expect(await screen.findByRole('textbox',{name:'Private voice test link'})).toHaveValue('https://dmcgreetings.com/card-studio#voice_review='+'a'.repeat(64));expect(fetch).not.toHaveBeenCalled();
+});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();sessionStorage.clear();localStorage.clear();});
 test("preview admission happens before microphone permission and denial leaves text usable",async()=>{
  const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:false,json:async()=>({error:"Voice preview requires a review link."})});

@@ -20,3 +20,8 @@ export function voiceReviewCode(){
  if(valid(legacy)){rememberVoiceAccess(legacy);return legacy;}
  return '';
 }
+// Reuse existing approved access; this never creates a new grant or changes its expiry.
+export function voiceDeviceLink(){
+ const code=voiceReviewCode();
+ return code?'https://dmcgreetings.com/card-studio#voice_review='+code:'';
+}
