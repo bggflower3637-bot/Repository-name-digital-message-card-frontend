@@ -1,7 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
+import ProductionApproval from './ProductionApproval';
 import songs from './singing-songs.json';
 const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
-export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange}){
+export default function SingingSong({value,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange,photoUrl}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(null),[retry,setRetry]=useState(0);
  const lyricStory=value.lyricStory||'';
  const [writing,setWriting]=useState(false),[lyricNotice,setLyricNotice]=useState('');
@@ -12,6 +13,10 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  const latest=useRef(value);latest.current=value;
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
+ const [approvedSnapshot,setApprovedSnapshot]=useState("");
+ const productionSnapshot=JSON.stringify({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photo:photo?[photo.name,photo.size,photo.lastModified]:null,consent});
+ const productionApproved=approvedSnapshot===productionSnapshot;
+ useEffect(()=>setApprovedSnapshot(""),[productionSnapshot]);
  const job=value.job,locked=busy||!!value.attemptId;
  const lyricText=(value.lyrics||'').replace(/\r\n?/g,'\n').trim(),lyricLines=lyricText?lyricText.split('\n').length:0;
  async function writeLyrics(){
@@ -28,7 +33,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
  useEffect(()=>{if(job&&status?.status==='completed'&&job.status!=='completed')change.current({...latest.current,job:{...job,status:'completed',videoUrl:status.videoUrl}});},[job?.jobId,job?.status,status?.status,status?.videoUrl]);
  const shownStage=useRef(''),stageCallback=useRef(onStageChange);stageCallback.current=onStageChange;
  useEffect(()=>{if(!job||!status)return;const stage=job.jobId+':'+(status.status==='completed'?'ready':'progress');if(shownStage.current!==stage){shownStage.current=stage;stageCallback.current?.();}},[job?.jobId,status?.status]);
- const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':writing?'Finish or cancel the lyric draft before creating your video.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!lyricText?'Add your lyrics above.':lyricText.length>180||lyricLines>6?'Keep your lyrics within 180 characters and 6 lines.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':'';
+ const blockedReason=!generationEnabled||!reviewToken?'Private review access is missing in this tab. Reopen your private review link in this Chrome browser. Your lyrics stay saved.':writing?'Finish or cancel the lyric draft before creating your video.':busy?'Starting your saved request…':!value.songId?'Choose a song style above.':!lyricText?'Add your lyrics above.':lyricText.length>180||lyricLines>6?'Keep your lyrics within 180 characters and 6 lines.':!value.lyricsConsent?'Check the lyrics permission box above to enable video creation.':value.source==='photo'&&(!photo||!consent)?'Return to your photo and confirm permission.':!productionApproved?'Review your final details and approve paid production below.':'';
  useEffect(()=>{if(!job)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+job.accessToken},cache:'no-store',signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not check your video.');if(stopped)return;setStatus(data);setError('');if(!['completed','error','interrupted'].includes(data.status))timer=setTimeout(poll,5000);}catch{if(!stopped)setError('Your request is saved. Check again; do not start another video.');}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,job?.jobId,job?.accessToken,retry]);
  function update(patch){attempt.current='';onChange({...value,...patch,attemptId:null});}
  async function recover(){
@@ -37,18 +42,18 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(job.jobId)+'/recover-accepted',{method:'POST',headers:{Authorization:'Bearer '+reviewToken}});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not resume checking your video.');setStatus({status:'processing',step:'animating_singer'});setRetry(n=>n+1);}catch(e){setError(e.message);}finally{submitting.current=false;setBusy(false);}
  }
  async function generate(){
-  if(!generationEnabled||submitting.current||lyricController.current||job)return;
+  if(!generationEnabled||submitting.current||lyricController.current||job||!productionApproved)return;
   if(!reviewToken){setError('Video creation is currently a private test. Open your review link to continue. Public payment is closed.');return;}
   if(value.source==='photo'&&(!photo||!consent)){setError('Return to your portrait and confirm permission.');return;}
   submitting.current=true;setBusy(true);setError('');
   const requestId=attempt.current||crypto.randomUUID();attempt.current=requestId;onChange({...value,attemptId:requestId});
-  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),requestId}))data.set(key,item);
+  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),productionApproved:String(productionApproved),productionApprovalVersion:"1",requestId}))data.set(key,item);
   if(value.source==='photo')data.set('photo',photo);
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
   try{const r=await fetch(apiBase+'/singing-videos',{method:'POST',headers:{Authorization:'Bearer '+reviewToken},body:data,signal:controller.signal});const result=await r.json();if(!r.ok){if([400,403,429].includes(r.status)){attempt.current='';change.current({...latest.current,attemptId:null});}throw Error(result.error||'Could not start your singing video.');}change.current({...latest.current,attemptId:requestId,job:{jobId:result.jobId,accessToken:result.accessToken}});setStatus(result);}
   catch(e){setError(e.name==='AbortError'?'The response took too long. Retry the same request to check it safely.':e.message);}finally{clearTimeout(timeout);submitting.current=false;setBusy(false);}
  }
- if(job)return <div className="singing-song"><h3>Your little performance.</h3><p role="status">{status?steps[status.step]||'Checking your saved video…':'Checking your saved video…'}</p>{['error','interrupted'].includes(status?.status)&&<p role="alert">{status.error}</p>}{status?.status==='completed'&&status.videoUrl&&<><video className="singing-finished-video" src={status.videoUrl} controls playsInline preload="metadata"/><a className="simple-button singing-open-video" href={status.videoUrl} target="_blank" rel="noopener noreferrer">Open my finished video</a></>}{['error','interrupted'].includes(status?.status)&&status?.diagnostic?.video==='accepted'&&reviewToken&&<button className="simple-button singing-recover-video" disabled={busy} type="button" onClick={recover}>{busy?'Checking your saved video…':'Continue my saved video'}</button>}{error&&<p role="alert">{error}</p>}{!(status?.status==='completed'&&status.videoUrl)&&<button type="button" className="simple-button singing-check-status" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Check again</button>}</div>;
+ if(job)return <div className="singing-song"><h3>Your little performance.</h3><p>This production is saved. Changing the photo, singer, lyrics or music requires a new production with an additional cost.</p><p role="status">{status?steps[status.step]||'Checking your saved video…':'Checking your saved video…'}</p>{['error','interrupted'].includes(status?.status)&&<p role="alert">{status.error}</p>}{status?.status==='completed'&&status.videoUrl&&<><video className="singing-finished-video" src={status.videoUrl} controls playsInline preload="metadata"/><a className="simple-button singing-open-video" href={status.videoUrl} target="_blank" rel="noopener noreferrer">Open my finished video</a></>}{['error','interrupted'].includes(status?.status)&&status?.diagnostic?.video==='accepted'&&reviewToken&&<button className="simple-button singing-recover-video" disabled={busy} type="button" onClick={recover}>{busy?'Checking your saved video…':'Continue my saved video'}</button>}{error&&<p role="alert">{error}</p>}{!(status?.status==='completed'&&status.videoUrl)&&<button type="button" className="simple-button singing-check-status" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Check again</button>}</div>;
  return <div className="singing-song">
   {generationEnabled&&<p role="status">Private singing test · Uses the remaining approved test budget. An identical finished video is reused at no new generation cost.</p>}
   {!generationEnabled&&<p role="status">Choose your singer and personalize your lyrics. Video creation is not open yet.</p>}
@@ -59,6 +64,7 @@ export default function SingingSong({value,onChange,photo,consent,apiBase,review
   {lyricNotice&&<p role="status">{lyricNotice}</p>}
   <p className="singing-preview-note">Your lyrics, with an AI singing voice. Your photo does not clone your voice.</p>
   <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
+  <ProductionApproval approved={productionApproved} onChange={yes=>setApprovedSnapshot(yes?productionSnapshot:"")}><p>Singer: {value.source==='photo'?'My photo':`K-pop singer · ${value.gender||'Not chosen'}`}</p>{photoUrl&&value.source==='photo'&&<img className="production-portrait" src={photoUrl} alt="Portrait for this production"/>}<p>Song: {songs.find(song=>song.id===value.songId)?.name||'Not chosen'}</p><blockquote>{value.lyrics}</blockquote></ProductionApproval>
   {error&&<p role="alert">{error}</p>}
   <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={generate}>{busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
   <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||(value.attemptId?'Retry checks the same saved request. Your lyrics are kept until its status is known.':'Ready to create your singing video.')}</p>

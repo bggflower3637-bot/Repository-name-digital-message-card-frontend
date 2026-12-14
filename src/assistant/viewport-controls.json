@@ -186,5 +186,21 @@
   "recover_saved_video": {
     "selector": ".singing-recover-video",
     "label": "Continue my saved video"
+  },
+  "production_approval": {
+    "selector": ".production-approval input[type=\"checkbox\"]",
+    "label": "Approve final production details and additional-cost change policy"
+  },
+  "request_production": {
+    "selector": "[data-assistant-production=\"request\"]",
+    "label": "Approve & request production"
+  },
+  "create_production": {
+    "selector": "[data-assistant-production=\"create\"]",
+    "label": "Approve & create video"
+  },
+  "create_singing_production": {
+    "selector": ".singing-continue[aria-describedby=\"singing-create-help\"]",
+    "label": "Create my singing video"
   }
 }

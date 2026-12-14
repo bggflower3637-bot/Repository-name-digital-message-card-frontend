@@ -9,7 +9,7 @@ test('generation submits once, displays finished video and reload only polls the
  function Harness({initialValue=initial}){const [value,setValue]=useState(initialValue);return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} photo={new File(['portrait'],'portrait.jpg',{type:'image/jpeg'})} consent apiBase="/api" reviewToken="private-review" generationEnabled onStageChange={onStageChange}/>;}
  let finishStatus;const completed=new Promise(resolve=>{finishStatus=resolve;});
  global.fetch=vi.fn(async(url,options)=>({ok:true,json:async()=>{if(options?.method==='POST')return {jobId:'sing_saved',accessToken:'private-job',status:'queued',step:'waiting'};await completed;return {jobId:'sing_saved',status:'completed',step:'ready',videoUrl:'https://example.test/finished.mp4'};}}));
- const view=render(<Harness/>);const button=screen.getByRole('button',{name:'Create my singing video'});
+ const view=render(<Harness/>);fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));const button=screen.getByRole('button',{name:'Create my singing video'});
  fireEvent.click(button);fireEvent.click(button);
  await waitFor(()=>expect(onStageChange).toHaveBeenCalledTimes(1));finishStatus();
  await screen.findByText('Your singing card is ready.');
@@ -25,7 +25,7 @@ test('generation submits once, displays finished video and reload only polls the
 test('uncertain responses keep the same request id on retry',async()=>{
  let saved;
  function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'thank-you',lyrics:'Thank you',lyricsConsent:true});return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} apiBase="/api" reviewToken="private-review" generationEnabled/>;}
- global.fetch=vi.fn().mockRejectedValue(Error('Connection lost.'));render(<Harness/>);
+ global.fetch=vi.fn().mockRejectedValue(Error('Connection lost.'));render(<Harness/>);fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));
  fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));await screen.findByRole('alert');
  const id=saved.attemptId;expect(screen.getByLabelText('Your lyrics')).toBeDisabled();expect(screen.getByText(/Retry checks the same saved request/)).toBeVisible();expect(screen.queryByText('Ready to create your singing video.')).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Retry the same request'}));
@@ -38,13 +38,13 @@ test('public preview preserves custom Korean lyrics across song styles and block
  render(<Harness/>);fireEvent.click(screen.getByRole('button',{name:/Birthday sunshine/}));
  fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'너의 꿈을 응원할게'}});
  fireEvent.click(screen.getByRole('button',{name:/Always with you/}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('너의 꿈을 응원할게');
- fireEvent.click(screen.getByRole('checkbox'));const create=screen.getByRole('button',{name:'Create my singing video'});expect(create).toBeDisabled();fireEvent.click(create);expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('checkbox',{name:/These are my own lyrics/}));const create=screen.getByRole('button',{name:'Create my singing video'});expect(create).toBeDisabled();fireEvent.click(create);expect(fetch).not.toHaveBeenCalled();
  expect(screen.getByText('Choose your singer and personalize your lyrics. Video creation is not open yet.')).toBeVisible();
 });
 
 test('explains missing lyrics consent and enables the create button when checked',()=>{
  function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'love-ballad',lyrics:'For you'});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private-review" generationEnabled/>;}
- render(<Harness/>);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Check the lyrics permission box above to enable video creation.')).toBeVisible();fireEvent.click(screen.getByRole('checkbox'));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(screen.getByText('Ready to create your singing video.')).toBeVisible();
+ render(<Harness/>);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Check the lyrics permission box above to enable video creation.')).toBeVisible();fireEvent.click(screen.getByRole('checkbox',{name:/These are my own lyrics/}));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(screen.getByText('Ready to create your singing video.')).toBeVisible();
 });
 
 test('Check again retries only the saved status and disappears once the existing video is ready',async()=>{
@@ -70,13 +70,13 @@ test('late AI lyrics do not overwrite edits made while waiting',async()=>{
 test('too many lyric lines are explained before any video request starts',()=>{
  global.fetch=vi.fn();function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'thank-you',lyrics:'one\ntwo\nthree\nfour\nfive\nsix\nseven',lyricsConsent:true});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private" generationEnabled/>;}
  render(<Harness/>);expect(screen.getByText(/7 \/ 6 lines/)).toBeVisible();expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Keep your lyrics within 180 characters and 6 lines.')).toBeVisible();
- fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'one\ntwo\nthree\nfour\nfive\nsix'}});expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(fetch).not.toHaveBeenCalled();
+ fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'one\ntwo\nthree\nfour\nfive\nsix'}});fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();expect(fetch).not.toHaveBeenCalled();
 });
 
 test('pending lyric drafts can be cancelled without starting a video or accepting stale results',async()=>{
  let resolve;global.fetch=vi.fn(()=>new Promise(r=>resolve=r));
  function Harness(){const [value,setValue]=useState({source:'character',gender:'Male',songId:'love-ballad',lyrics:'My original words',lyricStory:'For Mom',lyricsConsent:true});return <SingingSong value={value} onChange={setValue} apiBase="/api" reviewToken="private" generationEnabled/>;}
- render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));
+ render(<Harness/>);fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));fireEvent.click(screen.getByText('Let AI help with my lyrics'));
  const write=screen.getByRole('button',{name:'Help me write my lyrics'});fireEvent.click(write);fireEvent.click(write);
  expect(fetch).toHaveBeenCalledTimes(1);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByRole('button',{name:/Always with you/})).toBeDisabled();
  const signal=fetch.mock.calls[0][1].signal;fireEvent.click(screen.getByRole('button',{name:'Cancel lyric draft'}));expect(signal.aborted).toBe(true);expect(screen.getByRole('button',{name:'Create my singing video'})).toBeEnabled();

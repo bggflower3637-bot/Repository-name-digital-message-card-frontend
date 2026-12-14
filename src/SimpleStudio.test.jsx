@@ -73,7 +73,7 @@ test("a finished consultation opens only message review and can return to refine
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
  const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));
- expect(screen.getByRole("status",{name:"Message preview"})).toHaveFocus();expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("Production starts after order confirmation, and email delivery waits for your approval.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
+ expect(screen.getByRole("status",{name:"Message preview"})).toHaveFocus();expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("The store also verifies your order before starting paid production.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
 });
 
 test("review brings a validation error into focus rather than silently staying in place",()=>{
@@ -87,7 +87,7 @@ test("talking-photo review blocks missing photo and permission without requestin
 test("the final private-review button creates an order, polls it and shows actual emailed video",async()=>{
  window.history.replaceState({},"","/#review="+"a".repeat(64));
  fetch.mockImplementation(async url=>url.endsWith("/review-card")?{ok:true,json:async()=>({orderId:"review_example",accessToken:"order-capability"})}:{ok:true,json:async()=>({status:"completed",emailSent:true,videoUrl:"https://api.example.test/outputs/actual.mp4",cardUrl:"https://cards.example.test/card#private"})});
- render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"approved@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("button",{name:"Create my card preview"}));
+ render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"approved@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review my message/}));fireEvent.click(screen.getByRole("checkbox",{name:/I approve these final/}));fireEvent.click(screen.getByRole("button",{name:"Approve & create video"}));
  await screen.findByText("Your finished card has been emailed.");expect(screen.getByLabelText("Your generated card video")).toHaveAttribute("src","https://api.example.test/outputs/actual.mp4");
  expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.backgroundId).toBe("blossoms");expect(data.customText).toBe("A message chosen by the customer.");
  expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");

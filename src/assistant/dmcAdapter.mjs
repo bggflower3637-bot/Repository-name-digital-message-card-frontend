@@ -6,7 +6,7 @@ export const selectors = {
   lyrics_permission: '.singing-song .singing-permission', result: '.singing-finished-video, #message-preview', open_finished_video: '.singing-open-video', check_video_status: '.singing-check-status', recover_saved_video: '.singing-recover-video',
   error: '#studio-review-error, .simple-error, [role="alert"]', back: '.simple-step-back button'
 };
-const stages = new Set(['choose','story','message_review','preview_send','order_status','singing_library','singing_source','singing_singer','singing_photo','singing_lyrics','generating','finished']);
+const stages = new Set(['choose','story','message_review','production_review','preview_send','order_status','singing_library','singing_source','singing_singer','singing_photo','singing_lyrics','generating','finished']);
 export const interactionSelectors={classic_choice:'.simple-paths > button:nth-child(1)',photo_choice:'.simple-paths > button:nth-child(2)',singing_choice:'.simple-paths > button:nth-child(3)',...selectors};
 const flags = ['photo','consent','storyReady','messageReady','musicSelected','singerSelected','lyricsPermission','contactReady','orderNumberReady'];
 export function sanitizeDmc(raw = {}) {
@@ -30,12 +30,13 @@ export function nextDmc(state) {
       if (!state.musicSelected) return hint('music', 'music', 'Choose a song style first. You can write your own lyrics for it.');
       if (!state.messageReady) return hint('lyrics', 'lyrics', 'Write the lyrics you want your singer to sing.');
       if (!state.lyricsPermission) return hint('lyrics_permission', 'lyrics_permission', 'Your lyrics are entered. Confirm that you wrote them or have permission to use them.');
-      return hint('creation_ready', 'lyrics', 'Review your singer and lyrics. Video creation may use your approved budget; only you can press Create my singing video.');
+      return hint('creation_ready', 'lyrics', 'Confirm your singer, exact lyrics and song style, then approve production. Generating uses paid services; later content changes need a new production with an additional cost. Only you can press Create my singing video.');
     case 'story':
       if (state.product === 'photo' && !state.photo) return hint('portrait', 'photo', 'Choose a portrait, then tell me who the card is for and what you want to say.');
       if (state.product === 'photo' && !state.consent) return hint('portrait_permission', 'permission', 'Your portrait is selected. Confirm permission before continuing.');
       return state.storyReady ? hint('story_ready', 'story', 'Your story is entered. You can request a recommendation or keep your own words.') : hint('story', 'story', 'Tell me who it is for and the feeling you want to share. You can type or use voice.');
     case 'message_review': return hint('review', 'message', 'Read your message and preview the music. Use Edit if you want to change anything.');
+    case 'production_review': return hint('production_approval','result','Confirm your photo, exact words, voice and music. Only approve production when everything is final. Changes after generation require a new production with an additional cost.');
     case 'preview_send': return hint('preview', 'result', 'Inspect the finished card first. Sending or confirming an order is always your decision.');
     case 'generating': return hint('generating', 'result', 'Your saved request is being processed. Keep this page or check its status; there is no need to start another video.');
     case 'finished': return hint('finished', 'result', 'Your video is ready. Play it here, or choose Open my finished video to view it in a new tab and share its link. Opening does not generate another video or send an email.');

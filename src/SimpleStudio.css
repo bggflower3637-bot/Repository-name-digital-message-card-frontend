@@ -26,3 +26,5 @@
 .studio-ai-launcher .hologram-canvas,.studio-ai-launcher .hologram-aura{animation:ai-standby-float 4.4s ease-in-out infinite}
 @keyframes ai-standby-float{0%,100%{transform:translateY(3px)}50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.studio-ai-launcher .hologram-canvas,.studio-ai-launcher .hologram-aura{animation:none}}
+
+.production-approval{margin:20px 0;padding:18px;border:1px solid var(--card-line,#d7c4df);border-radius:16px;background:var(--card-paper,#fffaf5);color:inherit}.production-approval h3{margin:0 0 10px}.production-approval label{display:flex;align-items:flex-start;gap:9px;line-height:1.6;font-size:13px}.production-approval input{margin-top:5px;flex-shrink:0}.production-portrait{display:block;width:100px;max-height:140px;object-fit:contain;border-radius:12px;margin:12px 0}

@@ -4,10 +4,11 @@ import "./SimpleStudio.css";
 import "./WatercolorTheme.css";
 
 function RequestDetails({item,apiBase,accessKey,onChanged}){
+ const [remakeCostConfirmed,setRemakeCostConfirmed]=useState(false);
  const [reference,setReference]=useState(""),[confirmed,setConfirmed]=useState(false),[reason,setReason]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[photo,setPhoto]=useState("");
  useEffect(()=>{if(!item.hasPhoto)return;let cancelled=false,url;const controller=new AbortController();fetch(apiBase+"/admin/doordash-submissions/"+item.orderId+"/photo",{headers:{Authorization:"Bearer "+accessKey},signal:controller.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.blob();}).then(blob=>{if(!cancelled){url=URL.createObjectURL(blob);setPhoto(url);}}).catch(()=>{if(!cancelled)setError("사진을 불러오지 못했습니다. 새로고침 후 다시 확인해 주세요.");});return()=>{cancelled=true;controller.abort();if(url)URL.revokeObjectURL(url);};},[apiBase,accessKey,item.orderId,item.hasPhoto]);
  async function act(action){
-  setBusy(true);setError("");try{const r=await fetch(apiBase+"/admin/doordash-submissions/"+item.orderId+"/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessKey},body:JSON.stringify(action==="approve"?{verifiedReference:reference,orderConfirmed:confirmed,authorizeGeneration:confirmed}:{reason})});const data=await r.json();if(!r.ok)throw Error(data.error||"처리하지 못했습니다.");onChanged();}catch(e){setError(e.message);}finally{setBusy(false);}
+  setBusy(true);setError("");try{const r=await fetch(apiBase+"/admin/doordash-submissions/"+item.orderId+"/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessKey},body:JSON.stringify(action==="approve"?{verifiedReference:reference,orderConfirmed:confirmed,authorizeGeneration:confirmed,additionalCostConfirmed:remakeCostConfirmed}:{reason})});const data=await r.json();if(!r.ok)throw Error(data.error||"처리하지 못했습니다.");onChanged();}catch(e){setError(e.message);}finally{setBusy(false);}
  }
  return <section className="simple-review" aria-label="접수 상세">
   <h2>{item.orderReference}</h2><p>{item.customerName} · {item.mode==="photo"?"말하는 사진":"일반 메시지"} · {item.intakeStatus}</p>
@@ -20,7 +21,8 @@ function RequestDetails({item,apiBase,accessKey,onChanged}){
   {item.intakeStatus==="pending"?<><p>주문을 받은 플랫폼의 관리자 화면에서 주문번호, 고객 이름, 구매한 카드 종류와 결제·취소 상태를 직접 대조해 주세요. 승인하면 유료 제작이 시작됩니다.</p>
    <label className="field">확인한 주문번호<input value={reference} onChange={e=>setReference(e.target.value)} maxLength={100}/></label>
    <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>실제 주문과 제출 내용을 확인했으며 이 카드의 제작을 승인합니다.</label>
-   <p><button className="primary-button" disabled={busy||!confirmed||!reference.trim()||(item.hasPhoto&&!photo)} onClick={()=>act("approve")}>주문 확인 완료 · 카드 제작 시작</button></p>
+   {!item.productionApproved&&<p role="alert">고객의 최종 제작 승인이 필요합니다. 승인된 내용으로 다시 접수해 주세요.</p>}{item.additionalCostRequired&&<label><input type="checkbox" checked={remakeCostConfirmed} onChange={e=>setRemakeCostConfirmed(e.target.checked)}/>고객과 재제작 추가 비용을 확인했습니다.</label>}
+   <p><button className="primary-button" disabled={busy||!item.productionApproved||item.additionalCostRequired&&!remakeCostConfirmed||!confirmed||!reference.trim()||(item.hasPhoto&&!photo)} onClick={()=>act("approve")}>주문 확인 완료 · 카드 제작 시작</button></p>
    <label className="field">접수 반려 사유 (고객에게 표시)<textarea value={reason} maxLength={300} onChange={e=>setReason(e.target.value)}/></label>
    <button type="button" disabled={busy||!reason.trim()} onClick={()=>act("reject")}>제작하지 않고 반려</button>
   </>:<p>제작 상태: {item.productionStatus||"없음"} · 이메일 {item.emailSent?"전달 완료":"아직 전달 전"}</p>}
