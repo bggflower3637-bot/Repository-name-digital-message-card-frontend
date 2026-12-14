@@ -3,7 +3,6 @@ import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
 import {sanitizeDmc,interactionSelectors} from "./assistant/dmcAdapter.mjs";
 import {viewportContext} from './assistant/viewportContext.mjs';
-import {meaningfulScrollChange} from './assistant/scrollGuidance';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
@@ -47,13 +46,13 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
-  let timer,scrollTimer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
+  let timer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
   const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action']});
-  const intent=event=>{if(event.type==='keydown'&&!['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(event.key))return;const s=current.current;if(s)s.userScrollIntent=performance.now();};
-  const scroll=()=>{const s=current.current;if(s&&performance.now()-(s.userScrollIntent??-Infinity)<1500){s.scrollBaseline??=s.lastVisible||'';clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(current.current!==s)return;reportViewport(s);const changed=meaningfulScrollChange(s.scrollBaseline,s.lastVisible||'');delete s.scrollBaseline;if(changed&&!s.viewMuted&&s.playback?.remaining()>.05)queueViewChange(s);},500);}if(s?.viewMuted)queueViewChange(s);update();};
-  window.addEventListener('wheel',intent,{passive:true});window.addEventListener('touchmove',intent,{passive:true});document.addEventListener('pointerdown',intent);document.addEventListener('keydown',intent);
+  // Scrolling updates factual visibility only. Keep the sentence and microphone alive.
+  // Only a changed workflow stage/product redirects output via reportScreen.
+  const scroll=()=>update();
   window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
-  return()=>{clearTimeout(timer);clearTimeout(scrollTimer);observer.disconnect();window.removeEventListener('wheel',intent);window.removeEventListener('touchmove',intent);document.removeEventListener('pointerdown',intent);document.removeEventListener('keydown',intent);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
+  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
  },[phase,guided,context.assistantVersion]);
  function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product;if(s.lastStage&&s.lastStage!==stage)queueViewChange(s,true);s.lastStage=stage;const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);

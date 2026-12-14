@@ -48,9 +48,19 @@ test('live audio messages light the character only during scheduled playback and
   fireEvent.scroll(window);await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>{const m=JSON.parse(raw);return m.type==='viewport_context'&&m.below.includes('lyrics')&&!m.visible.includes('lyrics');})).toBe(true));
   fireEvent.focusIn(screen.getByLabelText('Test lyrics'));await waitFor(()=>expect(socket.send).toHaveBeenCalledWith(JSON.stringify({type:'control_context',target:'lyrics'})),{timeout:3500});expect(JSON.stringify(socket.send.mock.calls)).not.toContain('private words');
   act(()=>socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision:0})}));
+  // Even a deliberate scroll to different controls must preserve current audio.
+  const stoppedBeforeScroll=sources.reduce((sum,node)=>sum+node.stop.mock.calls.length,0);
+  fireEvent.wheel(window);fireEvent.scroll(window);fireEvent.touchMove(window);fireEvent.scroll(window);
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,650));});
+  expect(socket.send.mock.calls.filter(([raw])=>JSON.parse(raw).type==='view_transition')).toHaveLength(0);
+  expect(sources.reduce((sum,node)=>sum+node.stop.mock.calls.length,0)).toBe(stoppedBeforeScroll);
   audio.currentTime=.48;rerender(renderStage('story'));
   await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_transition')).toBe(true),{timeout:2000});
   const revision=socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).findLast(m=>m.type==='view_transition').revision;
+  // Scrolls during a real stage transition cannot restart its revision/timer.
+  fireEvent.scroll(window);fireEvent.scroll(window);
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,400));});
+  expect(socket.send.mock.calls.filter(([raw])=>JSON.parse(raw).type==='view_transition')).toHaveLength(1);
   const before=sources.length;expect(sources.at(-1).stop).toHaveBeenCalled();
   act(()=>{socket.onmessage({data:JSON.stringify({type:'viewport_ack',visible:['lyrics'],above:[],below:[]})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'obsolete screen sentence',revision:0})});});
   expect(sources).toHaveLength(before);expect(screen.queryByText('obsolete screen sentence')).not.toBeInTheDocument();
