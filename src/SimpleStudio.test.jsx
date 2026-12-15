@@ -14,7 +14,7 @@ test('Talking Photo switches Person and Pet without erasing words and requires r
  fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));
  expect(screen.getByLabelText('Add your pet photo')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
  expect(screen.getByRole('checkbox',{name:/permission to use this pet photo/})).not.toBeChecked();
- expect(screen.getByText(/One dog or cat/)).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+ expect(screen.getByText(/One dog or cat/)).toBeVisible();expect(field).toHaveAttribute('maxlength','80');expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Person',exact:true}));expect(screen.getByLabelText('Add your portrait')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
 });
 

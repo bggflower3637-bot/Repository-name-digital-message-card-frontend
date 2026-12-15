@@ -12,7 +12,7 @@ export default function CardConcierge({apiBase, mode, photoSubject="person", onA
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
  useEffect(()=>{if(followParentMode)setAiHelp(!selfDirected);},[followParentMode,selfDirected]);
  const manual=selfDirected&&!aiHelp;
- const spokenLimit=mode==='photo'?160:500;
+ const spokenLimit=mode==='photo'?(photoSubject==='pet'?80:160):500;
  const [story,setStory]=useState(manual&&initialPlan?.message?initialPlan.message:initialState?.story||"");
  const [music,setMusic]=useState(initialState?.music??initialPlan?.musicPreference??"");
  const [visual,setVisual]=useState(initialState?.visual??initialPlan?.visualPreference??"");
