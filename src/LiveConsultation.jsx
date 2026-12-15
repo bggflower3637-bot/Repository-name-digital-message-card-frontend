@@ -21,6 +21,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  const contextRef=useRef(context);contextRef.current=context;
  const cardMode=()=>contextRef.current.assistantVersion===1&&contextRef.current.product==='singing'?'singing':contextRef.current.mode;
  const screenKey=JSON.stringify(context.screen?.schemaVersion===1?{...sanitizeDmc(context.screen),schemaVersion:1}:{stage:context.screen?.stage,photo:context.screen?.photo===true,consent:context.screen?.consent===true});
+ const conversationMemory=useRef("");
  const current=useRef(null),callbacks=useRef({onPlan,onActiveChange,onTranscript,onHandoff,onNavigate});callbacks.current={onPlan,onActiveChange,onTranscript,onHandoff,onNavigate};
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
@@ -75,9 +76,10 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);}
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
  async function start(overrides){
-  const startingContext={...contextRef.current,...(overrides||{})};
+  const prior=lines.filter(line=>line.text?.trim()).slice(-6).map(line=>({role:line.role,content:line.text.slice(-2000)}));
+  const startingContext={...contextRef.current,...(overrides||{}),...(conversationMemory.current?{resuming:true,history:prior,story:contextRef.current.story||conversationMemory.current}:{})};
   if(current.current)return;
-  const s={controller:new AbortController(),nextAudio:0,nodes:new Set()};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
+  const s={controller:new AbortController(),nextAudio:0,nodes:new Set(),userTranscript:conversationMemory.current};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   s.connectTimer=setTimeout(()=>{if(current.current===s&&!s.ready){setMessage("Voice could not connect in time. Your work is kept. Tap Voice guide to try again.");stop();}},25000);
   try{
    // Resume audio within this button gesture; microphone is requested only after preview admission.
@@ -105,7 +107,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
     else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;s.awaitingCustomer=false;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}}
     else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
-    else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){if(/[\p{L}\p{N}]/u.test(data.delta||''))s.awaitingCustomer=false;s.lastUserAt=performance.now();s.stepPlayback?.fadeOutAndClear(.06);s.guideTurn=s.lastTranscriptRole==='user'?(s.guideTurn||'')+data.delta:data.delta;if(!/^(yes|yeah|ok|okay|sure|yes please)[.!?, ]*$/i.test(s.guideTurn.trim()))s.guideLanguage=guideLanguage(s.guideTurn);s.stepGuides?.prefetch(s.guideLanguage);s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);callbacks.current.onTranscript?.(s.userTranscript);}s.lastTranscriptRole=data.role;setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
+    else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){if(/[\p{L}\p{N}]/u.test(data.delta||''))s.awaitingCustomer=false;s.lastUserAt=performance.now();s.stepPlayback?.fadeOutAndClear(.06);s.guideTurn=s.lastTranscriptRole==='user'?(s.guideTurn||'')+data.delta:data.delta;if(!/^(yes|yeah|ok|okay|sure|yes please)[.!?, ]*$/i.test(s.guideTurn.trim()))s.guideLanguage=guideLanguage(s.guideTurn);s.stepGuides?.prefetch(s.guideLanguage);s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);conversationMemory.current=s.userTranscript;callbacks.current.onTranscript?.(s.userTranscript);}s.lastTranscriptRole=data.role;setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="recommendation_cancelled"){s.drafting=false;setPhase("listening");setMessage(data.message);}
     else if(data.type==="thinking"){s.drafting=true;setPhase("thinking");}

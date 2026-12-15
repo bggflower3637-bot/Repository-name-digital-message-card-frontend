@@ -210,5 +210,17 @@
   "pet_subject": {
     "selector": ".simple-photo-subject button:nth-of-type(2)",
     "label": "Pet photo subject (dogs and cats)"
+  },
+  "wording_review": {
+    "selector": "[data-assistant-wording-review=\"true\"]",
+    "label": "Review wording"
+  },
+  "updated_wording_review": {
+    "selector": "[data-assistant-review=\"updated\"]",
+    "label": "Review updated wording"
+  },
+  "production_details_review": {
+    "selector": "[data-assistant-review=\"production\"]",
+    "label": "Review production details"
   }
 }

@@ -12,6 +12,11 @@ test('approved access can be exposed for another owned device without starting a
  const details=screen.getByText('Use voice on my phone').closest('details');details.open=true;fireEvent(details,new Event('toggle'));expect(await screen.findByRole('textbox',{name:'Private voice test link'})).toHaveValue('https://dmcgreetings.com/card-studio#voice_review='+'a'.repeat(64));expect(fetch).not.toHaveBeenCalled();
 });
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();sessionStorage.clear();localStorage.clear();});
+
+test('resuming voice carries the previous customer words and conversation into the new admission',async()=>{
+ setupAudio();const sockets=[];vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();sockets.push(this);}});global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'test'})});const {act}=await import('@testing-library/react');
+ render(<LiveConsultation guided apiBase="/api" context={{entryGuide:true,mode:'photo'}}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(sockets).toHaveLength(1));act(()=>{sockets[0].onmessage({data:JSON.stringify({type:'ready'})});sockets[0].onmessage({data:JSON.stringify({type:'transcript',role:'user',delta:'엄마 생일 카드예요'})});});fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));const c=JSON.parse(fetch.mock.calls[1][1].body).context;expect(c.resuming).toBe(true);expect(c.story).toBe('엄마 생일 카드예요');expect(c.history).toContainEqual({role:'user',content:'엄마 생일 카드예요'});
+});
 test("preview admission happens before microphone permission and denial leaves text usable",async()=>{
  const {close}=setupAudio();global.fetch=vi.fn().mockResolvedValue({ok:false,json:async()=>({error:"Voice preview requires a review link."})});
  render(<LiveConsultation apiBase="https://api.example.test" context={{mode:"quick"}} onPlan={vi.fn()}/>);
