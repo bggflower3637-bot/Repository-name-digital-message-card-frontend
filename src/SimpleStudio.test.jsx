@@ -6,8 +6,24 @@ afterEach(()=>sessionStorage.clear());
 function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
+test.each([/Start with your words/,/Let your photo speak/])('manual back-edit-continue applies the current words on every visit: %s',choice=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:choice}));
+ fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'First message'}});fireEvent.click(screen.getByRole('button',{name:'Review my message',exact:true}));
+ for(const text of ['Second message','Third message','Final message']){
+  fireEvent.click(screen.getByRole('button',{name:'Back',exact:true}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:text}});fireEvent.click(screen.getByRole('button',{name:/Continue to message review/}));expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent(text);
+ }
+ expect(fetch).not.toHaveBeenCalled();
+});
+
 test('Myself pet editor uses the server 80-character spoken limit',()=>{
  render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveAttribute('maxlength','80');
+});
+
+test('switching from Pet into Singing does not reuse the animal photo or its permission',async()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));
+ const file=new File(['test'], 'dog.jpg',{type:'image/jpeg'});fireEvent.change(screen.getByLabelText('Add your pet photo'),{target:{files:[file]}});fireEvent.click(screen.getByRole('checkbox',{name:/permission to use this pet photo/}));
+ fireEvent.click(screen.getByRole('button',{name:'Back',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo sing/}));fireEvent.click(screen.getByRole('button',{name:/My photo.*Turn/}));
+ expect(screen.queryByRole('checkbox',{name:/permission to use this photo in an AI-generated singing video/})).not.toBeInTheDocument();expect(screen.queryByRole('img',{name:'Your singing portrait'})).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'Choose my song',exact:true})).toBeDisabled();
 });
 
 test('Talking Photo switches Person and Pet without erasing words and requires renewed permission',()=>{

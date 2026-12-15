@@ -1,4 +1,4 @@
-import React, {useEffect, useId, useRef, useState} from "react";
+import React, {forwardRef, useEffect, useId, useImperativeHandle, useRef, useState} from "react";
 import MediaChoices from "./MediaChoices";
 import VoiceInput from "./VoiceInput";
 import LiveConsultation from "./LiveConsultation";
@@ -8,7 +8,7 @@ import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,...(p.musicId?{musicId:p.musicId}:{}),musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
 
-export default function CardConcierge({apiBase, mode, photoSubject="person", onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false,incomingVoiceDraft=null}) {
+export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="person", onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false,incomingVoiceDraft=null},ref) {
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
  useEffect(()=>{if(followParentMode)setAiHelp(!selfDirected);},[followParentMode,selfDirected]);
  const manual=selfDirected&&!aiHelp;
@@ -30,6 +30,7 @@ export default function CardConcierge({apiBase, mode, photoSubject="person", onA
  const [liveActive,setLiveActive]=useState(false);
  const request=useRef(null);
  const voiceDraft=useRef(false);
+ useImperativeHandle(ref,()=>({review(){if(busy||liveActive)return;if(manual){useWords();return;}if(plan&&plan.stage!=='clarify'&&plan.message&&plan.script){onApply(plan);return;}setError('Prepare a draft before continuing to message review.');}}));
  useEffect(()=>{if(simple&&voiceDraft.current&&!liveActive&&plan?.stage==="draft"){voiceDraft.current=false;onApply(plan);}},[simple,liveActive,plan,onApply]);
  const storyField=useRef(null);
  function requireStory(){
@@ -94,4 +95,4 @@ export default function CardConcierge({apiBase, mode, photoSubject="person", onA
    </div>}
   </div>
  </section>;
-}
+});
