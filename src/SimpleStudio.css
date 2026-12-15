@@ -34,3 +34,5 @@
 .simple-header>.simple-language-invite:hover{color:#aa456b}
 .simple-header>.simple-language-invite:focus-visible{outline:2px solid #b691bd;outline-offset:5px;border-radius:4px}
 @media(max-width:520px){.simple-header>.simple-language-invite{font-size:14px;margin-right:38px;gap:5px}.simple-header{gap:10px}}
+
+.simple-photo-subject{border:0;padding:0;margin:20px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.simple-photo-subject legend{font-weight:600;margin-bottom:10px}.simple-photo-subject button{border:1px solid #d6a7b8;border-radius:999px;padding:10px 26px;background:#fff6f9;color:#71465b;font:inherit;cursor:pointer;transition:background .2s,box-shadow .2s}.simple-photo-subject button:hover,.simple-photo-subject button[aria-pressed="true"]{background:#f7d4e2;box-shadow:0 3px 12px #c78ba52b}

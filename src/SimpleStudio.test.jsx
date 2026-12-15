@@ -6,6 +6,18 @@ afterEach(()=>sessionStorage.clear());
 function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
+test('Talking Photo switches Person and Pet without erasing words and requires renewed permission',()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));
+ expect(screen.getByRole('button',{name:'Person',exact:true})).toHaveAttribute('aria-pressed','true');
+ const field=screen.getByRole('textbox',{name:/Who is it for/});fireEvent.change(field,{target:{value:'Hi Mom! I love you!'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:/permission to use this photo/}));
+ fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));
+ expect(screen.getByLabelText('Add your pet photo')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
+ expect(screen.getByRole('checkbox',{name:/permission to use this pet photo/})).not.toBeChecked();
+ expect(screen.getByText(/One dog or cat/)).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Person',exact:true}));expect(screen.getByLabelText('Add your portrait')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
+});
+
 test("creation navigation smoothly brings the newly available step into focus",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with AI help/}));
  expect(document.activeElement).toBe(document.getElementById("online-assistant-panel"));
