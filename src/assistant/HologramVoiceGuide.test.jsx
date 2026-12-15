@@ -57,6 +57,8 @@ test('live audio messages light the character only during scheduled playback and
   audio.currentTime=.48;rerender(renderStage('story'));
   await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_transition')).toBe(true),{timeout:2000});
   const revision=socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).findLast(m=>m.type==='view_transition').revision;
+  expect(socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).findLast(m=>m.type==='view_transition').settled).toBe(false);
+  expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='view_arrived')).toBe(false);
   // Scrolls during a real stage transition cannot restart its revision/timer.
   fireEvent.scroll(window);fireEvent.scroll(window);
   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,400));});
@@ -64,6 +66,7 @@ test('live audio messages light the character only during scheduled playback and
   const before=sources.length;expect(sources.at(-1).stop).toHaveBeenCalled();
   act(()=>{socket.onmessage({data:JSON.stringify({type:'viewport_ack',visible:['lyrics'],above:[],below:[]})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'obsolete screen sentence',revision:0})});});
   expect(sources).toHaveLength(before);expect(screen.queryByText('obsolete screen sentence')).not.toBeInTheDocument();
+  await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>{const m=JSON.parse(raw);return m.type==='view_arrived'&&m.revision===revision;})).toBe(true),{timeout:2000});
   act(()=>{socket.onmessage({data:JSON.stringify({type:'playback_ready',revision})});socket.onmessage({data:JSON.stringify({type:'audio',audio:btoa('\0\x20'.repeat(2400)),revision})});});expect(sources).toHaveLength(before+1);
   expect(document.querySelector('.golden-guide-stop')).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide'}));expect(document.body.querySelector('.hologram-voice-guide')).toBeNull();

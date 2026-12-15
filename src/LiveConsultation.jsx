@@ -36,12 +36,16 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  function queueViewChange(s,structural=false){
   if(!s?.ready||s.finishing||s.socket?.readyState!==1||contextRef.current.assistantVersion!==1)return;
   if(structural)s.viewSettleUntil=performance.now()+950;
-  if(!s.viewMuted||s.transitionSent){s.viewRevision=(s.viewRevision||0)+1;s.transitionSent=false;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}
-  clearTimeout(s.viewTimer);s.viewTimer=setTimeout(()=>{
-   if(current.current!==s||s.cancelled||!s.ready)return;
-   s.transitionSent=true;s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
-   clearTimeout(s.viewTimeout);s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
+  s.viewRevision=(s.viewRevision||0)+1;s.viewMuted=true;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;
+  // Prepare voice while the unchanged page animation is running.
+  s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,settled:false,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
+  clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);
+  const revision=s.viewRevision;
+  s.viewTimer=setTimeout(()=>{
+   if(current.current!==s||s.cancelled||!s.ready||revision!==s.viewRevision)return;
+   s.socket.send(JSON.stringify({type:'view_arrived',revision,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
   },Math.max(260,(s.viewSettleUntil||0)-performance.now()));
+  s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted&&revision===s.viewRevision){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
  }
  function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
