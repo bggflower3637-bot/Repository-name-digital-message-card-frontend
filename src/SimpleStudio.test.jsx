@@ -6,6 +6,10 @@ afterEach(()=>sessionStorage.clear());
 function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
+test('Myself pet editor uses the server 80-character spoken limit',()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveAttribute('maxlength','80');
+});
+
 test('Talking Photo switches Person and Pet without erasing words and requires renewed permission',()=>{
  render(<App/>);fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));
  expect(screen.getByRole('button',{name:'Person',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -14,7 +18,7 @@ test('Talking Photo switches Person and Pet without erasing words and requires r
  fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));
  expect(screen.getByLabelText('Add your pet photo')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
  expect(screen.getByRole('checkbox',{name:/permission to use this pet photo/})).not.toBeChecked();
- expect(screen.getByText(/One dog or cat/)).toBeVisible();expect(field).toHaveAttribute('maxlength','80');expect(fetch).not.toHaveBeenCalled();
+ expect(screen.getByText(/One dog or cat/)).toBeVisible();expect(field).toHaveAttribute('maxlength','2000');expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Person',exact:true}));expect(screen.getByLabelText('Add your portrait')).toBeVisible();expect(field).toHaveValue('Hi Mom! I love you!');
 });
 
