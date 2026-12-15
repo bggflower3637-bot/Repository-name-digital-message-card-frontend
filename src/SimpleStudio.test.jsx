@@ -15,6 +15,11 @@ test('saved processing singing cards reopen their status without creating anothe
  sessionStorage.setItem('dmc:simple-draft',JSON.stringify({singingCards:[{source:'character',gender:'Male',songId:'love-ballad',lyrics:'Saved words',job:{jobId:'pending-a',accessToken:'saved-token',status:'processing'}}]}));fetch.mockResolvedValue({ok:true,json:async()=>({status:'processing',step:'animating_singer'})});render(<App/>);fireEvent.click(screen.getByRole('button',{name:/Let your photo sing/}));fireEvent.click(await screen.findByRole('button',{name:'Check saved production',exact:true}));expect(await screen.findByRole('status',{name:'Production progress'})).toHaveTextContent('Animating your singer');expect(fetch.mock.calls.every(([,options])=>options.method!=='POST')).toBe(true);
 });
 
+test('a private request link overrides old review access and survives a reload without returning to top',async()=>{
+ const id='dd_11111111-2222-4333-8444-555555555555',token='b'.repeat(64);localStorage.setItem('dmc:review-access',JSON.stringify({token:'a'.repeat(64),expiresAt:Date.now()+60000}));window.history.replaceState({},'','/card-studio#request='+id+'&access='+token);const nav=jest.spyOn(window.performance,'getEntriesByType').mockReturnValue([{type:'reload'}]);
+ try{fetch.mockResolvedValue({ok:true,json:async()=>({status:'awaiting_review',intakeStatus:'pending'})});render(<App/>);await screen.findByText('Your request is saved.');expect(window.location.hash).toContain('request='+id);expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/orders/'+id),expect.objectContaining({headers:{Authorization:'Bearer '+token}}));expect(fetch.mock.calls.every(([,o])=>o.method!=='POST')).toBe(true);}finally{nav.mockRestore();}
+});
+
 test.each([/Start with your words/,/Let your photo speak/])('manual back-edit-continue applies the current words on every visit: %s',choice=>{
  render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:choice}));
  fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'First message'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));
