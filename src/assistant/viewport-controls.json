@@ -28,7 +28,7 @@
     "label": "Female"
   },
   "photo": {
-    "selector": "#simple-photo",
+    "selector": "#simple-photo, .simple-upload-label, .singing-upload-label",
     "label": "Add your portrait"
   },
   "photo_permission": {

@@ -1,0 +1,34 @@
+{
+  "select_photo": {
+    "en": "Choose a clear portrait here.",
+    "ko": "여기에서 얼굴이 잘 보이는 사진을 골라 주세요."
+  },
+  "photo_permission": {
+    "en": "Your photo is selected. Please confirm permission here.",
+    "ko": "사진을 골랐어요. 여기에서 사용 권한을 확인해 주세요."
+  },
+  "write_message": {
+    "en": "Add your words here. I can help you write them.",
+    "ko": "여기에 문구를 넣어 주세요. 원하시면 제가 도와드릴게요."
+  },
+  "choose_source": {
+    "en": "Choose your photo or a virtual K-pop singer here.",
+    "ko": "내 사진이나 가상의 케이팝 싱어를 골라 주세요."
+  },
+  "choose_singer": {
+    "en": "Choose your singer here.",
+    "ko": "여기에서 원하는 싱어를 골라 주세요."
+  },
+  "choose_song": {
+    "en": "Choose my song opens the music and lyrics step.",
+    "ko": "Choose my song을 누르면 음악과 가사를 정할 수 있어요."
+  },
+  "choose_music": {
+    "en": "Choose the music style you prefer here.",
+    "ko": "여기에서 원하는 음악 분위기를 골라 주세요."
+  },
+  "review_message": {
+    "en": "Review these details. You can edit them before production.",
+    "ko": "여기에서 내용을 확인해 주세요. 제작 전에 수정할 수 있어요."
+  }
+}

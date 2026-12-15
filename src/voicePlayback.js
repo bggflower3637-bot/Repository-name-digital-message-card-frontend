@@ -28,6 +28,9 @@ export class VoicePlayback {
   if(this.remaining()>8)throw Error('Playback backlog');
   const buffer=this.audio.createBuffer(1,binary.length/2,24000),samples=buffer.getChannelData(0);
   for(let i=0;i<samples.length;i++){let value=binary.charCodeAt(i*2)|(binary.charCodeAt(i*2+1)<<8);if(value>=32768)value-=65536;samples[i]=value/32768;}
+  return this.appendBuffer(buffer,samples);
+ }
+ appendBuffer(buffer,samples=buffer.getChannelData(0)){
   const node=this.audio.createBufferSource();node.buffer=buffer;
   if(!this.output&&this.audio.createGain){this.output=this.audio.createGain();this.output.connect(this.audio.destination);this.output.sources=0;this.groups??=new Set();this.groups.add(this.output);}
   const output=this.output;if(output)output.sources++;

@@ -1,0 +1,21 @@
+import React from 'react';
+import {render,screen,fireEvent,act,waitFor,cleanup} from '@testing-library/react';
+import {test,expect,vi,afterEach} from 'vitest';
+import LiveConsultation from './LiveConsultation';
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
+test('a ready fixed voice guide plays at screen arrival before the remote model acknowledges; customer speech interrupts it',async()=>{
+ const nodes=[],buffer={duration:2,getChannelData:()=>new Float32Array(48000)};
+ const audio={sampleRate:24000,currentTime:0,state:'running',destination:{},resume:async()=>{},close:async()=>{},decodeAudioData:async()=>buffer,audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}}),createBufferSource:()=>{const n={connect(){},disconnect(){},start:vi.fn(),stop:vi.fn()};nodes.push(n);return n;}};
+ vi.stubGlobal('AudioContext',function(){return audio;});vi.stubGlobal('AudioWorkletNode',function(){return {port:{},connect(){},disconnect(){}};});
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
+ let socket;vi.stubGlobal('WebSocket',class{constructor(){socket=this;this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();}close(){}});
+ vi.stubGlobal('fetch',vi.fn(async url=>String(url).endsWith('/ticket')?{ok:true,json:async()=>({ticket:'test'})}:{ok:true,arrayBuffer:async()=>new ArrayBuffer(2)}));
+ vi.spyOn(Element.prototype,'getBoundingClientRect').mockReturnValue({top:20,bottom:64,left:10,right:300,width:290,height:44});
+ const stage=photo=><main className="simple-app">{photo&&<label className="simple-upload-label">Add your portrait</label>}<LiveConsultation guided apiBase="https://api.example.test" context={{assistantVersion:1,entryGuide:true,screen:{schemaVersion:1,stage:photo?'story':'choose',product:photo?'photo':'unselected'}}}/></main>;
+ const view=render(stage(false));fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(socket).toBeDefined());act(()=>socket.onmessage({data:JSON.stringify({type:'ready',maxSeconds:300})}));await waitFor(()=>expect(fetch.mock.calls.filter(([u])=>String(u).includes('voice-steps-v1'))).toHaveLength(8));await act(async()=>{});
+ view.rerender(stage(true));await waitFor(()=>expect(socket.send.mock.calls.some(([raw])=>JSON.parse(raw).type==='local_guide_started')).toBe(true),{timeout:2000});
+ expect(nodes).toHaveLength(1);expect(nodes[0].start).toHaveBeenCalled();expect(screen.getByText('Choose a clear portrait here.')).toBeVisible();
+ const arrival=socket.send.mock.calls.map(([raw])=>JSON.parse(raw)).find(m=>m.type==='view_arrived');expect(arrival.localGuide).toEqual({id:'select_photo',language:'en'});
+ act(()=>{socket.onmessage({data:JSON.stringify({type:'playback_ready',revision:arrival.revision})});socket.onmessage({data:JSON.stringify({type:'transcript',role:'assistant',delta:'duplicate fixed guide',revision:arrival.revision})});});expect(screen.queryByText('duplicate fixed guide')).toBeNull();
+ act(()=>socket.onmessage({data:JSON.stringify({type:'transcript',role:'user',delta:'잠깐만요'})}));expect(nodes[0].stop).toHaveBeenCalled();
+});
