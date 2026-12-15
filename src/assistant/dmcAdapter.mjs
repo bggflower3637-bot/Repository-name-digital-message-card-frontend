@@ -10,7 +10,7 @@ const stages = new Set(['choose','story','message_review','production_review','p
 export const interactionSelectors={classic_choice:'.simple-paths > button:nth-child(1)',photo_choice:'.simple-paths > button:nth-child(2)',singing_choice:'.simple-paths > button:nth-child(3)',...selectors};
 const flags = ['photo','consent','storyReady','messageReady','musicSelected','singerSelected','lyricsPermission','contactReady','orderNumberReady'];
 export function sanitizeDmc(raw = {}) {
-  const state = {stage: stages.has(raw.stage) ? raw.stage : 'choose', product: ['classic','photo','singing'].includes(raw.product) ? raw.product : 'unselected', error: ['input','upload','network','generation','delivery'].includes(raw.error) ? raw.error : ''};
+  const state = {performerSource:['photo','character'].includes(raw.performerSource)?raw.performerSource:'unselected',stage: stages.has(raw.stage) ? raw.stage : 'choose', product: ['classic','photo','singing'].includes(raw.product) ? raw.product : 'unselected', error: ['input','upload','network','generation','delivery'].includes(raw.error) ? raw.error : ''};
   for (const key of flags) state[key] = raw[key] === true;
   return state;
 }
