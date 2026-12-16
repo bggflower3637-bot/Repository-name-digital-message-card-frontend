@@ -22,5 +22,5 @@ test('app-owned proposal plus customer consent moves the actual Classic page, in
  render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'A birthday wish'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));
  const offers=[],arrivals=[];let moving;const nav=createVoiceNavigation({screen:()=>capture.props.context.screen,offer:p=>offers.push(p),move:p=>{moving=capture.props.onNavigate(p.target).then(ok=>arrivals.push(ok));},clear:()=>{},steer:()=>{}});
  expect(capture.props.context.screen.nextTarget).toBe('review');expect(nav.request('review')).toBe(true);expect(offers).toHaveLength(1);expect(arrivals).toHaveLength(0);nav.assistant('Completely different wording without a destination');
- await act(async()=>{nav.user('네 그쪽으로 가주세요');await moving;});expect(arrivals).toEqual([true]);expect(document.getElementById('card-request-details')).toHaveFocus();expect(fetch).not.toHaveBeenCalled();
+ await act(async()=>{nav.user('예, 좋아요');await moving;});expect(arrivals).toEqual([true]);expect(document.getElementById('card-request-details')).toHaveFocus();expect(fetch).not.toHaveBeenCalled();
 },15000);
