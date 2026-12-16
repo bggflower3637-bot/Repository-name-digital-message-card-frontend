@@ -226,5 +226,9 @@
   "continue_details": {
     "selector": "[data-assistant-continue-details=\"true\"]",
     "label": "Continue to details"
+  },
+  "classic_next": {
+    "selector": "[data-classic-next=\"true\"]",
+    "label": "Continue to the next Classic step"
   }
 }

@@ -8,7 +8,7 @@ import "./CardConcierge.css";
 
 function historyPlan(p){return JSON.stringify({reply:"Previous draft",stage:p.stage,brief:p.brief,title:p.title,message:p.message,script:p.script,tone:p.tone,backgroundId:p.backgroundId,voiceStyle:p.voiceStyle,musicEnabled:p.musicEnabled,...(p.musicId?{musicId:p.musicId}:{}),musicReason:(p.musicReason||"").slice(0,200),visualReason:(p.visualReason||"").slice(0,200),question:""});}
 
-export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="person", onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false,incomingVoiceDraft=null},ref) {
+export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="person", onApply, simple=false, initialPlan=null,initialState=null,onStateChange,voiceManaged=false,selfDirected=false,followParentMode=false,incomingVoiceDraft=null,stageReview=false},ref) {
  const [aiHelp,setAiHelp]=useState(initialState?.aiHelp??!selfDirected);
  useEffect(()=>{if(followParentMode)setAiHelp(!selfDirected);},[followParentMode,selfDirected]);
  const manual=selfDirected&&!aiHelp;
@@ -21,7 +21,7 @@ export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="p
  const [method,setMethod]=useState(!voiceManaged&&initialState?.method==="talk"?"talk":"type");
  const methodId=useId();
  const lastVoiceDraft=useRef(null);
- useEffect(()=>{if(!incomingVoiceDraft){if(lastVoiceDraft.current){setPlan(null);setStory(initialState?.story||"");}lastVoiceDraft.current=null;return;}lastVoiceDraft.current=incomingVoiceDraft;setStory(incomingVoiceDraft.plan.message);if(manual)setPlan(incomingVoiceDraft.plan);setMethod("type");},[incomingVoiceDraft]);
+ useEffect(()=>{if(!incomingVoiceDraft){if(lastVoiceDraft.current){setPlan(null);setStory(initialState?.story||"");}lastVoiceDraft.current=null;return;}lastVoiceDraft.current=incomingVoiceDraft;setStory(incomingVoiceDraft.plan.message);if(manual||stageReview)setPlan(incomingVoiceDraft.plan);setMethod("type");},[incomingVoiceDraft]);
  const stateCallback=useRef(onStateChange);stateCallback.current=onStateChange;
  useEffect(()=>{stateCallback.current?.({story,music,visual,history,plan,method,aiHelp});},[story,music,visual,history,plan,method,aiHelp]);
  const [busy,setBusy]=useState(false);
@@ -30,8 +30,8 @@ export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="p
  const [liveActive,setLiveActive]=useState(false);
  const request=useRef(null);
  const voiceDraft=useRef(false);
- useImperativeHandle(ref,()=>({setMessage(text){if(busy||liveActive||typeof text!=="string"||!text.trim()||text.length>spokenLimit)return false;setStory(text);setPlan(previous=>previous?{...previous,message:text,script:text}:previous);setMethod("type");return true;},review(){if(busy||liveActive)return;if(manual){useWords();return;}if(plan&&plan.stage!=='clarify'&&plan.message&&plan.script){onApply(plan);return;}setError('Prepare a draft before continuing to message review.');}}));
- useEffect(()=>{if(simple&&voiceDraft.current&&!liveActive&&plan?.stage==="draft"){voiceDraft.current=false;onApply(plan);}},[simple,liveActive,plan,onApply]);
+ useImperativeHandle(ref,()=>({setMessage(text){if(busy||liveActive||typeof text!=="string"||!text.trim()||text.length>spokenLimit)return false;setStory(text);setPlan(previous=>previous?{...previous,message:text,script:text}:previous);setMethod("type");return true;},review(){if(busy||liveActive)return;if(manual)return useWords();if(plan&&plan.stage!=='clarify'&&plan.message&&plan.script){onApply(plan);return true;}setError('Prepare a draft before continuing to message review.');}}));
+ useEffect(()=>{if(simple&&!stageReview&&voiceDraft.current&&!liveActive&&plan?.stage==="draft"){voiceDraft.current=false;onApply(plan);}},[simple,liveActive,plan,onApply]);
  const storyField=useRef(null);
  function requireStory(){
   if(story.trim())return true;
@@ -46,7 +46,7 @@ export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="p
   storyField.current?.focus();return false;
  }
  useEffect(()=>()=>request.current?.abort(),[]);
- function useWords(){if(requireExactWords())onApply({...(initialPlan||plan||{}),title:initialPlan?.title||plan?.title||"Just for you",originalStory:story,message:story,script:story,tone:initialPlan?.tone||plan?.tone||"warm",voiceStyle:initialPlan?.voiceStyle||plan?.voiceStyle||"female_soft",musicEnabled:initialPlan?.musicEnabled??plan?.musicEnabled??true,backgroundId:initialPlan?.backgroundId||plan?.backgroundId||"blossoms",musicReason:"Your selected background music.",visualReason:"Your selected background."});}
+ function useWords(){if(!requireExactWords())return false;onApply({...(initialPlan||plan||{}),title:initialPlan?.title||plan?.title||"Just for you",originalStory:story,message:story,script:story,tone:initialPlan?.tone||plan?.tone||"warm",voiceStyle:initialPlan?.voiceStyle||plan?.voiceStyle||"female_soft",musicEnabled:initialPlan?.musicEnabled??plan?.musicEnabled??true,backgroundId:initialPlan?.backgroundId||plan?.backgroundId||"blossoms",musicReason:"Your selected background music.",visualReason:"Your selected background."});return true;}
  async function ask(event){
   event.preventDefault();if(manual){useWords();return;}if(busy||liveActive||!requireStory())return;
   const controller=new AbortController();request.current=controller;
