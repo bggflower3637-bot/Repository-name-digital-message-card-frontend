@@ -28,7 +28,7 @@ async function run(){
    queueMicrotask(()=>{upstream.emit('open');upstream.emit('message',JSON.stringify({type:'session.started'}));});
   });
   try{
-   await page.goto('http://127.0.0.1:3002/card-studio?semantic-review=1&classic-steps=1');
+   await page.goto(process.env.DMC_QA_URL||'http://127.0.0.1:3002/card-studio?semantic-review=1&classic-steps=1');
    await page.getByRole('link',{name:'Create it myself',exact:true}).click();
    await page.getByRole('button',{name:/Start with your words/}).click();
    await page.getByRole('textbox',{name:'Your message',exact:true}).fill('Happy birthday, Mom. Wishing you health and happiness.');

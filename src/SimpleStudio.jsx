@@ -89,7 +89,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  const showingRequest=!!order&&requestView==="status";
  const showingChoices=choosing&&(!order||requestView==="choices");
  const [classicStep,setClassicStep]=useState("story");
- const stepsReview=new URLSearchParams(window.location.search).get("classic-steps")==="1"&&new URLSearchParams(window.location.search).get("semantic-review")==="1"&&!singingSelected&&mode==="quick";
+ const stepsReview=(import.meta.env.PROD||new URLSearchParams(window.location.search).get("classic-steps")==="1")&&!singingSelected&&mode==="quick";
  const assistantSinging=singingView==='saved'?viewingSinging:singing;
  const detailsError=requestDetailsError({email,phone,externalOrder,orderReference,customerName});
  const classicStepReady=classicStep==='story'?!!(creationStyle==='manual'?consultations.quick?.story?.trim()&&consultations.quick.story.length<=500:incomingVoiceDraft?.plan?.stage==='draft'||consultations.quick?.plan?.stage==='draft'):classicStep==='message'||classicStep==='music'?!!draft?.message?.trim():classicStep==='details'?!detailsError:false;
