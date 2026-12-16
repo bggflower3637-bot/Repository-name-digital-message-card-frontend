@@ -30,7 +30,7 @@ export default forwardRef(function CardConcierge({apiBase, mode, photoSubject="p
  const [liveActive,setLiveActive]=useState(false);
  const request=useRef(null);
  const voiceDraft=useRef(false);
- useImperativeHandle(ref,()=>({review(){if(busy||liveActive)return;if(manual){useWords();return;}if(plan&&plan.stage!=='clarify'&&plan.message&&plan.script){onApply(plan);return;}setError('Prepare a draft before continuing to message review.');}}));
+ useImperativeHandle(ref,()=>({setMessage(text){if(busy||liveActive||typeof text!=="string"||!text.trim()||text.length>spokenLimit)return false;setStory(text);setPlan(previous=>previous?{...previous,message:text,script:text}:previous);setMethod("type");return true;},review(){if(busy||liveActive)return;if(manual){useWords();return;}if(plan&&plan.stage!=='clarify'&&plan.message&&plan.script){onApply(plan);return;}setError('Prepare a draft before continuing to message review.');}}));
  useEffect(()=>{if(simple&&voiceDraft.current&&!liveActive&&plan?.stage==="draft"){voiceDraft.current=false;onApply(plan);}},[simple,liveActive,plan,onApply]);
  const storyField=useRef(null);
  function requireStory(){

@@ -1,7 +1,7 @@
 import {classicFlow,createClassicMover} from './assistant/classicFlow.mjs';
 import {traceFlow} from './assistant/flowTrace.mjs';
 import {requestDetailsError} from './assistant/requestDetails.mjs';
-import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
+import React, {useEffect, useLayoutEffect, useRef, useState, useImperativeHandle} from "react";
 import {voiceReviewCode} from "./voiceAccess";
 import {readReviewAccess} from "./reviewAccess";
 import CardPathChoices from "./CardPathChoices";
@@ -37,7 +37,7 @@ function readDraft(){try{
 }catch{return {};}}
 
 function reviewAccess(){voiceReviewCode();return readReviewAccess();}
-export default function SimpleStudio({apiBase,assistantV1=false}){
+export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRef=null}){
  const [reviewToken]=useState(reviewAccess);
  const [linkedRequest]=useState(()=>{const p=new URLSearchParams(window.location.hash.slice(1)),orderId=p.get("request"),accessToken=p.get("access");return /^dd_[a-f0-9-]{36}$/.test(orderId||"")&&/^[a-f0-9]{64}$/.test(accessToken||"")?{orderId,accessToken}:null;});
  const externalOrder=!!linkedRequest||!reviewToken||new URLSearchParams(window.location.search).get("source")==="doordash";
@@ -94,6 +94,14 @@ export default function SimpleStudio({apiBase,assistantV1=false}){
  const classicProgressRef=useRef(classicProgress);classicProgressRef.current=classicProgress;
  const classicMover=useRef(null);if(!classicMover.current)classicMover.current=createClassicMover({getFlow:()=>classicProgressRef.current,find:selector=>document.querySelector(selector),move:node=>{if(!node.id)node.id="classic-navigation";node.tabIndex=-1;setDestination({id:node.id,enterFromBelow:true});}});
  const assistantSnapshot={photoSubject,performerSource:singingSelected?assistantSinging?.source||'unselected':'unselected',nextTarget:!singingSelected&&mode==='quick'?classicProgress.nextTarget:'',nextControl:!singingSelected&&mode==='quick'?classicProgress.nextControl:'',stage:!singingSelected&&mode==='quick'?classicProgress.stage:showingRequest?'order_status':choosing?'choose':singingSelected?(singingView==='library'?'singing_library':assistantSinging?.job?(assistantSinging.job.status==='completed'?'finished':'generating'):{choose:'singing_source',character:'singing_singer',photo:'singing_photo',song:'singing_lyrics'}[assistantSinging?.step||'choose']):complete?'production_review':draft&&!editing?'message_review':'story',product:choosing?'unselected':singingSelected?'singing':mode==='photo'?'photo':mode==='quick'?'classic':'unselected',photo:!!photo,consent,storyReady:!!(consultations[mode]?.story?.trim()||voiceStory.current),messageReady:!!(singingSelected?assistantSinging?.lyrics?.trim():draft?.message?.trim()),musicSelected:singingSelected?!!assistantSinging?.songId:!!draft?.tone,singerSelected:!!assistantSinging?.gender,lyricsPermission:!!assistantSinging?.lyricsConsent,contactReady:!detailsError,orderNumberReady:!!orderReference.trim(),error:error?'input':''};
+
+ const toolText=draft&&!editing?draft.message:consultations[mode]?.story||'';
+ const toolRevision=useRef({signature:'',value:0});const signature=JSON.stringify([assistantSnapshot.stage,assistantSnapshot.product,toolText,detailsError,!!order]);if(signature!==toolRevision.current.signature)toolRevision.current={signature,value:toolRevision.current.value+1};
+ const toolRead=()=>({product:assistantSnapshot.product,stage:assistantSnapshot.stage,revision:toolRevision.current.value,editable:assistantSnapshot.product==='classic'&&!order&&!submitting&&!complete,targets:Object.keys(classicProgress.targets)});
+ const pendingToolWrites=useRef([]);
+ useEffect(()=>{for(const item of pendingToolWrites.current){if(item.text===toolText){clearTimeout(item.timer);item.resolve(true);}else continue;}pendingToolWrites.current=pendingToolWrites.current.filter(item=>item.text!==toolText);},[toolText]);
+ useEffect(()=>()=>{for(const item of pendingToolWrites.current){clearTimeout(item.timer);item.resolve(false);}pendingToolWrites.current=[];},[]);
+ useImperativeHandle(assistantToolsRef,()=>({readState:toolRead,navigate:navigateWithAI,writeMessage(text,revision){const state=toolRead();if(!state.editable||revision!==state.revision||typeof text!=='string'||!text.trim()||text.length>500)return Promise.resolve(false);if(toolText===text)return Promise.resolve(true);return new Promise(resolve=>{const item={text,resolve};item.timer=setTimeout(()=>{pendingToolWrites.current=pendingToolWrites.current.filter(x=>x!==item);resolve(false);},1200);pendingToolWrites.current.push(item);if(draft&&!editing){setDraft(previous=>({...previous,message:text,script:text}));setComplete(false);}else if(!messageEditor.current?.setMessage(text)){clearTimeout(item.timer);pendingToolWrites.current=pendingToolWrites.current.filter(x=>x!==item);resolve(false);}});}}));
  function enableOnlineGuide(voice=false){voiceCalledInPlace.current=false;setCreationStyle('ai');setAssistantIntent(true);if(voice){setVoiceEntry(true);setDestination({id:'create-with-ai',enterFromBelow:true});guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing});}else{guide.current?.stop();setVoiceEntry(false);}}
  function summonVoice(){voiceCalledInPlace.current=true;setVoiceNotice("");const rect=document.querySelector(".studio-ai-launcher button")?.getBoundingClientRect();guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing,launchOrigin:rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null});}
  function navigateWithAI(target){
