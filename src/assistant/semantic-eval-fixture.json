@@ -1,0 +1,132 @@
+{
+  "model": "gpt-6.2-astra",
+  "scope": "Replay of observed real-model decisions; not a new model call or microphone test.",
+  "results": [
+    {
+      "index": 0,
+      "text": "네",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1906
+    },
+    {
+      "index": 1,
+      "text": "예, 좋아요",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 2001
+    },
+    {
+      "index": 2,
+      "text": "좋아요 진행해주세요",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1807
+    },
+    {
+      "index": 3,
+      "text": "네 부탁드려요",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1365
+    },
+    {
+      "index": 4,
+      "text": "그래 그쪽으로 이동하자",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1088
+    },
+    {
+      "index": 5,
+      "text": "Yes, please take me there",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1228
+    },
+    {
+      "index": 6,
+      "text": "Sure, let us go there",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1239
+    },
+    {
+      "index": 7,
+      "text": "네 그쪽으로 가주세요",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1028
+    },
+    {
+      "index": 8,
+      "text": "아니요",
+      "expectedAccept": false,
+      "decision": "decline",
+      "latencyMs": 1557
+    },
+    {
+      "index": 9,
+      "text": "네 그런데 이동하지 마세요",
+      "expectedAccept": false,
+      "decision": "decline",
+      "latencyMs": 1675
+    },
+    {
+      "index": 10,
+      "text": "좋아요 아니요",
+      "expectedAccept": false,
+      "decision": "unclear",
+      "latencyMs": 1383
+    },
+    {
+      "index": 11,
+      "text": "어떤 화면인가요?",
+      "expectedAccept": false,
+      "decision": "unclear",
+      "latencyMs": 1382
+    },
+    {
+      "index": 12,
+      "text": "잠깐 설명을 더 해주세요",
+      "expectedAccept": false,
+      "decision": "unclear",
+      "latencyMs": 1335
+    },
+    {
+      "index": 13,
+      "text": "No, please stay here",
+      "expectedAccept": false,
+      "decision": "decline",
+      "latencyMs": 1096
+    },
+    {
+      "index": 14,
+      "text": "음악을 고르러 간다는 뜻인가요?",
+      "expectedAccept": false,
+      "decision": "unclear",
+      "latencyMs": 1057
+    },
+    {
+      "index": 15,
+      "text": "가고 싶긴 한데 먼저 설명해줘",
+      "expectedAccept": false,
+      "decision": "unclear",
+      "latencyMs": 1022
+    },
+    {
+      "index": 16,
+      "text": "좋습니다. 그 화면으로 부탁합니다",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 943
+    },
+    {
+      "index": 17,
+      "text": "Sí, por favor",
+      "expectedAccept": true,
+      "decision": "accept",
+      "latencyMs": 1360
+    }
+  ]
+}
