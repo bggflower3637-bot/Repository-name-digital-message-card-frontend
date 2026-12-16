@@ -88,11 +88,11 @@
     "label": "Edit message"
   },
   "contacts": {
-    "selector": ".simple-delivery",
+    "selector": "#card-request-details",
     "label": "Contact details"
   },
   "order": {
-    "selector": ".simple-order-reference",
+    "selector": "[data-assistant-order=\"true\"]",
     "label": "Order number"
   },
   "card_cover": {
@@ -222,5 +222,9 @@
   "production_details_review": {
     "selector": "[data-assistant-review=\"production\"]",
     "label": "Review production details"
+  },
+  "continue_details": {
+    "selector": "[data-assistant-continue-details=\"true\"]",
+    "label": "Continue to details"
   }
 }

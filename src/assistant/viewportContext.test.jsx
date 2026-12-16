@@ -20,3 +20,8 @@ test('portrait action labels follow the actual classic/photo and singing control
  document.querySelectorAll('input,label').forEach(el=>rect(el,20));let state=viewportContext();expect(state.visible).toContain('photo');expect(state.visible).toContain('singing_photo_choose');
  document.querySelector('label').dataset.assistantPhotoAction='change';state=viewportContext();expect(state.visible).toContain('singing_photo_change');expect(state.visible).not.toContain('singing_photo_choose');
 });
+
+test('request details and next action are recognized without exposing entered contact values',()=>{
+ document.body.innerHTML='<main class="simple-app"><button data-assistant-continue-details="true">Continue to details</button><div id="card-request-details"><input data-assistant-order="true" value="PRIVATE-ORDER"/><input type="email" value="private@example.test"/></div></main>';
+ document.querySelectorAll('button,div,input').forEach(el=>rect(el,20));const s=viewportContext();expect(s.visible).toEqual(expect.arrayContaining(['contacts','order','continue_details']));expect(JSON.stringify(s)).not.toMatch(/PRIVATE|private@/);
+});

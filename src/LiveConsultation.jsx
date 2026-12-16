@@ -1,3 +1,4 @@
+import {traceFlow} from './assistant/flowTrace.mjs';
 import React,{useEffect,useLayoutEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
 import {createPortal} from 'react-dom';
 import "./LiveConsultation.css";
@@ -30,8 +31,8 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   document.addEventListener('pointerover',inspect);document.addEventListener('focusin',inspect);
   return()=>{clearTimeout(timer);document.removeEventListener('pointerover',inspect);document.removeEventListener('focusin',inspect);};
  },[phase,guided,context.assistantVersion]);
- function stop(){setNavigationProposal(null);const s=current.current;if(!s)return;current.current=null;s.cancelled=true;clearTimeout(s.pickerTimer);clearTimeout(s.connectTimer);clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);clearTimeout(s.photoGuideTimer);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.stepPlayback?.clear();s.stepGuides?.close();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
- function finish(){const s=current.current;if(!s||s.finishing)return;s.finishing=true;s.ready=false;if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();clearTimeout(s.timer);clearInterval(s.clock);const complete=()=>{stop();callbacks.current.onHandoff?.();};setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");const delay=Math.min(3000,Math.max(s.playback?.remaining()||0,s.stepPlayback?.remaining()||0)*1000);if(delay>0)s.drainTimer=setTimeout(complete,delay);else complete();}
+ function stop(reason="manual_or_cleanup"){setNavigationProposal(null);const s=current.current;if(!s)return;traceFlow("voice_stop",{reason,stage:contextRef.current.screen?.stage,revision:s.viewRevision||0});current.current=null;s.cancelled=true;clearTimeout(s.pickerTimer);clearTimeout(s.connectTimer);clearTimeout(s.timer);clearInterval(s.clock);clearTimeout(s.drainTimer);clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);clearTimeout(s.photoGuideTimer);setRemaining(null);s.controller.abort();s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();s.source?.disconnect();s.playback?.clear();s.stepPlayback?.clear();s.stepGuides?.close();s.audio?.close().catch(()=>{});if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.socket?.close();callbacks.current.onActiveChange?.(false);setPhase("idle");}
+ function finish(){const s=current.current;if(!s||s.finishing)return;s.finishing=true;s.ready=false;if(s.socket?.readyState===1)s.socket.send(JSON.stringify({type:"stop"}));s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();clearTimeout(s.timer);clearInterval(s.clock);const complete=()=>{stop("session_finished");callbacks.current.onHandoff?.();};setMessage("This short voice preview has ended. Your conversation and any suggested draft remain on screen. Review and apply the draft, or continue with the text assistant below.");const delay=Math.min(3000,Math.max(s.playback?.remaining()||0,s.stepPlayback?.remaining()||0)*1000);if(delay>0)s.drainTimer=setTimeout(complete,delay);else complete();}
  useEffect(()=>{
   // Android's native photo picker temporarily hides the page. This is still
   // the same creation session, not a request to end the voice conversation.
@@ -46,7 +47,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
  function queueViewChange(s,structural=false){
   if(!s?.ready||s.finishing||s.socket?.readyState!==1||contextRef.current.assistantVersion!==1)return;
   if(structural)s.viewSettleUntil=performance.now()+950;
-  s.viewRevision=(s.viewRevision||0)+1;s.viewMuted=true;s.awaitingCustomer=false;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear(.16);s.stepPlayback?.fadeOutAndClear(.08);setSpeaking(false);s.transcriptBreak=true;
+  s.viewRevision=(s.viewRevision||0)+1;traceFlow('view_transition',{stage:contextRef.current.screen?.stage,revision:s.viewRevision});s.viewMuted=true;s.awaitingCustomer=false;setOutputRevision(-s.viewRevision);s.playback?.fadeOutAndClear(.16);s.stepPlayback?.fadeOutAndClear(.08);setSpeaking(false);s.transcriptBreak=true;
   // Prepare voice while the unchanged page animation is running.
   s.socket.send(JSON.stringify({type:'view_transition',revision:s.viewRevision,settled:false,screen:{...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport:viewportContext()}));
   clearTimeout(s.viewTimer);clearTimeout(s.viewTimeout);
@@ -55,10 +56,10 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
    if(current.current!==s||s.cancelled||!s.ready||revision!==s.viewRevision)return;
    const screen={...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport=viewportContext();
    const guide=!s.drafting&&performance.now()-(s.lastUserAt||-Infinity)>800?s.stepGuides?.get(screen,viewport,s.guideLanguage):null;
-   s.socket.send(JSON.stringify({type:'view_arrived',revision,screen,viewport,...(guide?{localGuide:{id:guide.id,language:guide.language}}:{})}));
+   traceFlow('view_arrived',{stage:screen.stage,revision});s.socket.send(JSON.stringify({type:'view_arrived',revision,screen,viewport,...(guide?{localGuide:{id:guide.id,language:guide.language}}:{})}));
    if(guide){try{s.awaitingCustomer=true;s.stepPlayback.clear();s.stepPlayback.appendBuffer(guide.buffer);setLines(previous=>[...previous,{role:'assistant',text:guide.text}].slice(-6));s.socket.send(JSON.stringify({type:'local_guide_started',revision,id:guide.id,language:guide.language}));}catch{s.awaitingCustomer=false;s.socket.send(JSON.stringify({type:'local_guide_failed',revision}));}}
   },Math.max(260,(s.viewSettleUntil||0)-performance.now()));
-  s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted&&revision===s.viewRevision){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop();}},10000);
+  s.viewTimeout=setTimeout(()=>{if(current.current===s&&s.viewMuted&&revision===s.viewRevision){setMessage('The voice guide could not catch up with this screen. Your work is saved here; restart voice or continue on screen.');stop('view_sync_timeout');}},10000);
  }
  function reportViewport(s){if(!guided||contextRef.current.assistantVersion!==1||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const view=viewportContext(),visible=view.visible.filter(id=>!id.startsWith('hero_')&&id!=='back').sort().join(',');s.lastVisible=visible;const value=JSON.stringify({type:'viewport_context',...view});if(value!==s.lastViewport){s.lastViewport=value;s.socket.send(value);}}
  useEffect(()=>{
@@ -105,7 +106,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
     else if(data.type==='navigation_command'){setNavigationProposal(null);Promise.resolve(callbacks.current.onNavigate?.(data.target)).then(moved=>{if(!s.cancelled&&current.current===s&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:'navigation_result',id:data.id,moved:moved===true}));}).catch(()=>{if(!s.cancelled&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:'navigation_result',id:data.id,moved:false}));});}
     else if(data.type==="ready"){clearTimeout(s.connectTimer);s.ready=true;s.stepGuides?.prefetch('en');reportScreen(s);reportViewport(s);if(guided&&contextRef.current.modeSelected)s.socket.send(JSON.stringify({type:"card_mode",mode:cardMode()}));setPhase("listening");s.source.connect(s.worklet);s.worklet.connect(s.audio.destination);const seconds=Math.min(300,Math.max(1,Number(data.maxSeconds)||90)),endsAt=Date.now()+seconds*1000;setRemaining(seconds);s.clock=setInterval(()=>setRemaining(Math.max(0,Math.ceil((endsAt-Date.now())/1000))),1000);s.timer=setTimeout(finish,seconds*1000);}
     else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;s.awaitingCustomer=false;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}}
-    else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
+    else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){traceFlow('playback_ready',{revision:data.revision});s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below});}
     else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){if(/[\p{L}\p{N}]/u.test(data.delta||''))s.awaitingCustomer=false;s.lastUserAt=performance.now();s.stepPlayback?.fadeOutAndClear(.06);s.guideTurn=s.lastTranscriptRole==='user'?(s.guideTurn||'')+data.delta:data.delta;if(!/^(yes|yeah|ok|okay|sure|yes please)[.!?, ]*$/i.test(s.guideTurn.trim()))s.guideLanguage=guideLanguage(s.guideTurn);s.stepGuides?.prefetch(s.guideLanguage);s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);conversationMemory.current=s.userTranscript;callbacks.current.onTranscript?.(s.userTranscript);}s.lastTranscriptRole=data.role;setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
@@ -115,10 +116,10 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
     else if(data.type==="audio"){
      if(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0))return;
      try{s.playback.append(data.audio);}catch{setMessage("Audio playback could not keep up. Your conversation is saved; continue with text.");finish();}
-    }else if(data.type==="error"){setMessage(data.message);stop();}
+    }else if(data.type==="error"){setMessage(data.message);stop("provider_error");}
     else if(data.type==="closed")finish();
    };
-   s.socket.onerror=()=>{if(s.cancelled||current.current!==s)return;setMessage("The voice connection was interrupted. Your text consultation is still here.");stop();};
+   s.socket.onerror=()=>{if(s.cancelled||current.current!==s)return;setMessage("The voice connection was interrupted. Your text consultation is still here.");stop("socket_error");};
    s.socket.onclose=()=>{if(!s.cancelled)finish();};
   }catch(error){if(!s.cancelled){setMessage(error.name==="NotAllowedError"?"Microphone access was not allowed. You can still type or use the recording button.":error.message);stop();}}
  }

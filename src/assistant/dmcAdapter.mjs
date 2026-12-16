@@ -1,7 +1,7 @@
 export const selectors = {
   card: '.simple-paths', source: '.singing-sources, .singing-library', singer: '.singing-performers',
   photo: '#singing-photo, #simple-photo', permission: '.singing-photo-step .singing-permission, .simple-consent',
-  story: '.concierge-story-control textarea', message: '.simple-written-message, .concierge-story-control textarea',
+  contacts: '#card-request-details', production_details_review: '#production-review-action', story: '.concierge-story-control textarea', message: '.simple-written-message, .concierge-story-control textarea',
   lyrics: '#singing-lyrics', music: '.singing-song-options, .simple-atmosphere',
   lyrics_permission: '.singing-song .singing-permission', result: '.singing-finished-video, #message-preview', open_finished_video: '.singing-open-video', check_video_status: '.singing-check-status', recover_saved_video: '.singing-recover-video',
   error: '#studio-review-error, .simple-error, [role="alert"]', back: '.simple-step-back button'
@@ -36,7 +36,7 @@ export function nextDmc(state) {
       if (state.product === 'photo' && !state.photo) return hint('portrait', 'photo', 'Choose a portrait, then tell me who the card is for and what you want to say.');
       if (state.product === 'photo' && !state.consent) return hint('portrait_permission', 'permission', 'Your portrait is selected. Confirm permission before continuing.');
       return state.storyReady ? hint('story_ready', 'story', 'Your story is entered. You can request a recommendation or keep your own words.') : hint('story', 'story', 'Tell me who it is for and the feeling you want to share. You can type or use voice.');
-    case 'message_review': return hint('review', 'message', 'Read your message and preview the music. Use Edit if you want to change anything.');
+    case 'message_review': return state.contactReady ? hint('review_details', 'production_details_review', 'Review production details checks your final settings before approval. It does not start production.') : hint('complete_details', 'contacts', 'After reviewing words and music, Continue to details opens order and contact information.');
     case 'production_review': return hint('production_approval','result','Confirm your photo, exact words, voice and music. Only approve production when everything is final. Changes after generation require a new production with an additional cost.');
     case 'preview_send': return hint('preview', 'result', 'Inspect the finished card first. Sending or confirming an order is always your decision.');
     case 'generating': return hint('generating', 'result', 'Your saved request is being processed. Keep this page or check its status; there is no need to start another video.');
