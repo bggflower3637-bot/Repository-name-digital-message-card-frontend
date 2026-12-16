@@ -171,3 +171,10 @@ test('refresh restores the edit step and status failures remain visible',async()
  sessionStorage.setItem('dmc:doordash-active',JSON.stringify({orderId:'dd_test',accessToken:'private'}));fetch.mockRejectedValue(Error('offline'));
  render(<App/>);expect(await screen.findByRole('alert')).toHaveTextContent('We could not check delivery');expect(screen.getByRole('button',{name:'Check again'})).toBeEnabled();
 });
+
+
+test('Classic music review continues to existing request details and preserves words before approval',()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'A warm birthday wish'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));
+ fireEvent.click(screen.getByRole('button',{name:/Continue to details/}));expect(document.getElementById('card-request-details')).toHaveFocus();expect(screen.getByLabelText('Order number')).toBeVisible();expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent('A warm birthday wish');
+ doorDashDetails();fireEvent.change(screen.getByLabelText('Your email'),{target:{value:'test@example.test'}});fireEvent.click(screen.getByRole('button',{name:/Review production details/}));expect(screen.getByRole('status',{name:'Message preview'})).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+});
