@@ -3,8 +3,8 @@ import {createRequire} from 'node:module';
 import {render,screen,fireEvent,act,waitFor} from '@testing-library/react';
 import {test,expect,vi,beforeEach,afterEach} from 'vitest';
 const capture=vi.hoisted(()=>({props:null}));
-vi.mock('./LiveConsultation',async()=>{const R=await import('react');return {default:R.forwardRef((props,ref)=>{capture.props=props;R.useImperativeHandle(ref,()=>({start(){},stop(){}}));return null;})};});
-import App from './App';
+vi.mock('./LiveConsultation.jsx',async()=>{const R=await import('react');return {default:R.forwardRef((props,ref)=>{capture.props=props;R.useImperativeHandle(ref,()=>({start(){},stop(){}}));return null;})};});
+import App from './App.jsx';
 const {createVoiceNavigation}=createRequire(import.meta.url)('../../backend/lib/voice-navigation.js');
 beforeEach(()=>{sessionStorage.clear();localStorage.clear();window.history.replaceState({},'','/card-studio?semantic-review=1&classic-steps=1');global.fetch=vi.fn(()=>{throw Error('No network in stage gate');});window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockReturnValue({top:20,bottom:80,left:0,right:300,width:300,height:60});});afterEach(()=>vi.restoreAllMocks());
 function enter(){render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'Happy birthday, Mom.'}});}
@@ -28,7 +28,7 @@ test('rapid duplicate advance cannot skip a stage and Back cancels arrival ackno
 test('a voice-prepared draft stays in the editor until consent opens message review',async()=>{
  render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Use screen guidance',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));
  const plan={stage:'draft',title:'For Mom',message:'A warm wish from your child.',script:'A warm wish from your child.',tone:'warm',musicEnabled:true,musicReason:'Gentle piano.',visualReason:'Soft blossoms.'};
- act(()=>{expect(capture.props.onPlan({mode:'quick',product:'classic',plan})).toEqual({applied:true,target:'message'});});
+ let saved;act(()=>{saved=capture.props.onPlan({mode:'quick',product:'classic',plan});});await waitFor(()=>expect(screen.getByPlaceholderText(/It’s my mom/)).toHaveValue(plan.message));expect(await saved).toEqual({applied:true,target:'message'});
  expect(capture.props.context.screen.classicStep).toBe('story');
  expect(screen.getByPlaceholderText(/It’s my mom/)).toHaveValue(plan.message);
  act(()=>capture.props.onTranscript('네 부탁드려요'));

@@ -126,24 +126,40 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   if(target==='advance_classic')return advanceClassic();
   const choices={choose_classic:'quick',choose_photo:'photo',choose_singing:'singing'};
   if(choices[target]){if(!choosing||order||submitting||draft&&mode!==choices[target])return false;if(target==='choose_singing')chooseSinging();else choose(choices[target]);return new Promise(resolve=>setTimeout(()=>{const node=document.getElementById('create-card'),rect=node?.getBoundingClientRect();resolve(!!node&&!!rect?.width&&rect.bottom>0&&rect.top<window.innerHeight&&(target!=='choose_classic'||classicProgressRef.current.stage==='story'));},950));}
-  if(!singingSelected&&mode==='quick'&&!choosing){const moved=awaitClassicMove(target);return moved;}
+  if(!singingSelected&&mode==='quick'&&!choosing){
+   if(stepsReview&&['message','music','review'].includes(target)){
+    const next={message:'message',music:'music',review:'details'}[target],from=stepRef.current;
+    if(submitting||order||advanceRef.current)return Promise.resolve(false);
+    if(from==='story')return target==='message'?advanceClassic():Promise.resolve(false);
+    if(!['message','music','details','confirm'].includes(from))return Promise.resolve(false);
+    if(next===from){const node=document.querySelector('[data-classic-stage="'+next+'"]');return Promise.resolve(!!node&&!!node.getBoundingClientRect().width);}
+    const pending={from,next};advanceRef.current=pending;
+    const result=new Promise(resolve=>{pending.resolve=resolve;pending.timer=setTimeout(()=>{if(advanceRef.current===pending)advanceRef.current=null;resolve(false);},2500);});
+    setReviewEditing(false);setClassicStep(next);setDestination({id:'create-card',enterFromBelow:true});return result;
+   }
+   return awaitClassicMove(target);
+  }
   if(target==='up'||target==='down'){window.scrollBy({top:(target==='up'?-1:1)*window.innerHeight*.7,behavior:'smooth'});return true;}
   const selectors={photo:'.simple-photo-upload, .singing-photo-step',message:'.card-concierge, #message-review-content, #singing-lyrics',music:'.simple-atmosphere, .singing-song-options',review:complete?'#message-preview':!detailsError?'#production-review-action':'#card-request-details',choices:'.simple-paths, .singing-sources'};
   if(!selectors[target])return false;const node=document.querySelector(selectors[target]);if(!node||node.closest('[hidden]')){traceFlow('navigation_failed',{target,reason:'target_missing'});return false;}const box=node.getBoundingClientRect();if(!box.width||!box.height){traceFlow('navigation_failed',{target,reason:'target_hidden'});return false;}if(!node.id)node.id='ai-navigation-'+target;if(!node.hasAttribute('tabindex'))node.tabIndex=-1;setDestination({id:node.id,enterFromBelow:true});return new Promise(resolve=>setTimeout(()=>{const arrived=node.isConnected&&node.getBoundingClientRect().bottom>0&&node.getBoundingClientRect().top<window.innerHeight;traceFlow('navigation_result',{target,result:arrived?'arrived':'not_visible'});resolve(arrived);},950));
  }
  function awaitClassicMove(target){return classicMover.current(target).then(moved=>{traceFlow('navigation_result',{target,result:moved?'arrived':'rejected'});return moved;});}
+ const voiceCommit=useRef(null);
+ useEffect(()=>{const p=voiceCommit.current;if(!p)return;const actual=singingSelected?singing.lyrics:toolText;if(actual===p.text){clearTimeout(p.timer);voiceCommit.current=null;p.resolve({applied:true,target:p.target});}},[toolText,singing.lyrics,singingSelected]);
+ useEffect(()=>()=>{const p=voiceCommit.current;if(p){clearTimeout(p.timer);p.resolve({applied:false});}},[]);
  function receiveVoicePlan(result){
   const plan=result.plan;
+  function committed(target){if(!stepsReview)return {applied:true,target};if((target==='lyrics'?singing.lyrics:toolText)===plan.message)return Promise.resolve({applied:true,target});if(voiceCommit.current){clearTimeout(voiceCommit.current.timer);voiceCommit.current.resolve({applied:false});}return new Promise(resolve=>{const p={text:plan.message,target,resolve};p.timer=setTimeout(()=>{if(voiceCommit.current===p)voiceCommit.current=null;resolve({applied:false});},1600);voiceCommit.current=p;});}
   if(plan?.stage!=='draft'){setEntryPlan(result);return {applied:false};}
   if(order||choosing||result.mode!==mode&&!singingSelected)return {applied:false};
-  if(singingSelected){if(result.product!=='singing'||singing.job||singing.attemptId||singingView!=='create'||!plan.message||plan.message.length>180||plan.message.split('\n').length>6)return {applied:false};setSinging(previous=>({...previous,lyrics:plan.message,lyricsConsent:false}));return {applied:true,target:'lyrics'};}
+  if(singingSelected){if(result.product!=='singing'||singing.job||singing.attemptId||singingView!=='create'||!plan.message||plan.message.length>180||plan.message.split('\n').length>6)return {applied:false};setSinging(previous=>({...previous,lyrics:plan.message,lyricsConsent:false}));return committed('lyrics');}
   if(result.product==='singing'||!plan.message||plan.message.length>(mode==='photo'?(photoSubject==="pet"?80:160):500))return {applied:false};
   if(voiceCalledInPlace.current){
    if(draft&&!editing){setDraft(previous=>({...previous,...plan,backgroundId:backgroundFor(plan)}));setComplete(false);}
    else setIncomingVoiceDraft({mode,plan});
-   return {applied:true,target:'message'};
+   return committed('message');
   }
-  setIncomingVoiceDraft({mode,plan});setEntryPlan(result);return {applied:true,target:'message'};
+  setIncomingVoiceDraft({mode,plan});setEntryPlan(result);return committed('message');
  }
  function independentMode(){guide.current?.stop();setVoicePaused(false);setVoiceEntry(false);setCreationStyle('manual');setAssistantIntent(false);setDestination({id:mode&&!choosing||singingSelected?'create-card':'create-with-ai',enterFromBelow:true});}
  function assistantSuggestion(target,text){if(target==='lyrics'&&singingSelected&&!singing.job&&!singing.attemptId)setSinging(previous=>({...previous,lyrics:text.slice(0,180),lyricsConsent:false}));else if(target==='message'&&draft&&!order)setDraft(previous=>({...previous,message:text,script:text}));}

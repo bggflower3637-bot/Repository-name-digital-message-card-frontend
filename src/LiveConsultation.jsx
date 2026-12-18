@@ -114,7 +114,7 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="recommendation_cancelled"){s.drafting=false;setPhase("listening");setMessage(data.message);}
     else if(data.type==="thinking"){s.drafting=true;setPhase("thinking");}
-    else if(data.type==="plan"){s.drafting=false;const applied=callbacks.current.onPlan?.(data);if(data.draftId&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:"draft_applied",draftId:data.draftId,applied:applied?.applied===true,target:applied?.target}));setPhase("listening");}
+    else if(data.type==="plan"){s.drafting=false;Promise.resolve(callbacks.current.onPlan?.(data)).then(applied=>{if(current.current===s&&data.draftId&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:"draft_applied",draftId:data.draftId,applied:applied?.applied===true,target:applied?.target}));}).catch(()=>{if(current.current===s&&data.draftId&&s.socket.readyState===1)s.socket.send(JSON.stringify({type:'draft_applied',draftId:data.draftId,applied:false}));});setPhase("listening");}
     else if(data.type==="audio"){
      if(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0))return;
      try{s.playback.append(data.audio);}catch{setMessage("Audio playback could not keep up. Your conversation is saved; continue with text.");finish();}
