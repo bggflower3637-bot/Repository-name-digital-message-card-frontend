@@ -97,3 +97,12 @@ test('a confirmed server navigation command calls the app and acknowledges actua
  render(<LiveConsultation guided apiBase="/api" context={{entryGuide:true,mode:'quick'}} onNavigate={navigate}/>);fireEvent.click(screen.getByRole('button',{name:'Talk to the card assistant'}));await waitFor(()=>expect(sockets).toHaveLength(1));
  await act(async()=>{sockets[0].onmessage({data:JSON.stringify({type:'ready'})});sockets[0].onmessage({data:JSON.stringify({type:'navigation_command',id:'nav_test',target:'choose_photo'})});});expect(navigate).toHaveBeenCalledWith('choose_photo');expect(sockets[0].send.mock.calls.map(([s])=>JSON.parse(s))).toContainEqual({type:'navigation_result',id:'nav_test',moved:true});fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));
 });
+
+test('budget rejection remains visible outside a hidden guide panel without starting microphone or socket',async()=>{
+ setupAudio();const ref=React.createRef();const socket=vi.fn();vi.stubGlobal('WebSocket',socket);
+ global.fetch=vi.fn().mockResolvedValue({ok:false,status:429,json:async()=>({code:'VOICE_BUDGET_LIMIT'})});
+ const {act}=await import('@testing-library/react');render(<div hidden><LiveConsultation ref={ref} guided apiBase="/api" context={{assistantVersion:1}}/></div>);
+ await act(async()=>{await ref.current.start();});const alert=await screen.findByRole('alert',{name:'Voice consultation unavailable'});
+ expect(alert).toBeVisible();expect(alert).toHaveTextContent('Voice test budget reached');expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(socket).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Continue without voice'}));expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
