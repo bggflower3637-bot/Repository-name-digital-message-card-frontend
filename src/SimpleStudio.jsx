@@ -109,6 +109,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  function summonVoice(){voiceCalledInPlace.current=true;setVoiceNotice("");const rect=document.querySelector(".studio-ai-launcher button")?.getBoundingClientRect();guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing,launchOrigin:rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null});}
  const stepRef=useRef(classicStep);stepRef.current=classicStep;
  const advanceRef=useRef(null);
+ const arrivalRef=useRef(Promise.resolve(true));
  function advanceClassic(){
   if(!stepsReview||submitting||order||advanceRef.current||!classicStepReady)return Promise.resolve(false);
   const from=stepRef.current,next={story:'message',message:'music',music:'details',details:'confirm'}[from];if(!next)return Promise.resolve(false);
@@ -119,13 +120,13 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   else{setReviewEditing(false);setClassicStep(next);setDestination({id:'create-card',enterFromBelow:true});}
   return result;
  }
- useEffect(()=>{const p=advanceRef.current;if(!p||classicStep!==p.next)return;const timer=setTimeout(()=>{const node=document.querySelector('[data-classic-stage="'+p.next+'"]'),box=node?.getBoundingClientRect();const ok=!!node&&!!box?.width&&box.bottom>0&&box.top<window.innerHeight;clearTimeout(p.timer);advanceRef.current=null;p.resolve(ok);},950);return()=>clearTimeout(timer);},[classicStep]);
+ useEffect(()=>{const p=advanceRef.current;if(!p||classicStep!==p.next)return;const timer=setTimeout(async()=>{if(!await arrivalRef.current||advanceRef.current!==p)return;const node=document.querySelector('[data-classic-stage="'+p.next+'"]'),box=node?.getBoundingClientRect();const ok=!!node&&!!box?.width&&box.bottom>0&&box.top<window.innerHeight;clearTimeout(p.timer);advanceRef.current=null;p.resolve(ok);},950);return()=>clearTimeout(timer);},[classicStep]);
  useEffect(()=>()=>{const p=advanceRef.current;if(p){clearTimeout(p.timer);p.resolve(false);}},[]);
  function navigateWithAI(target){
   traceFlow("navigation_requested",{target,stage:assistantSnapshot.stage});
   if(target==='advance_classic')return advanceClassic();
   const choices={choose_classic:'quick',choose_photo:'photo',choose_singing:'singing'};
-  if(choices[target]){if(!choosing||order||submitting||draft&&mode!==choices[target])return false;if(target==='choose_singing')chooseSinging();else choose(choices[target]);return new Promise(resolve=>setTimeout(()=>{const node=document.getElementById('create-card'),rect=node?.getBoundingClientRect();resolve(!!node&&!!rect?.width&&rect.bottom>0&&rect.top<window.innerHeight&&(target!=='choose_classic'||classicProgressRef.current.stage==='story'));},950));}
+  if(choices[target]){if(!choosing||order||submitting||draft&&mode!==choices[target])return false;if(target==='choose_singing')chooseSinging();else choose(choices[target]);return new Promise(resolve=>setTimeout(async()=>{if(!await arrivalRef.current)return resolve(false);const node=document.getElementById('create-card'),rect=node?.getBoundingClientRect();resolve(!!node&&!!rect?.width&&rect.bottom>0&&rect.top<window.innerHeight&&(target!=='choose_classic'||classicProgressRef.current.stage==='story'));},950));}
   if(!singingSelected&&mode==='quick'&&!choosing){
    if(stepsReview&&['message','music','review'].includes(target)){
     const next={message:'message',music:'music',review:'details'}[target],from=stepRef.current;
@@ -141,7 +142,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   }
   if(target==='up'||target==='down'){window.scrollBy({top:(target==='up'?-1:1)*window.innerHeight*.7,behavior:'smooth'});return true;}
   const selectors={photo:'.simple-photo-upload, .singing-photo-step',message:'.card-concierge, #message-review-content, #singing-lyrics',music:'.simple-atmosphere, .singing-song-options',review:complete?'#message-preview':!detailsError?'#production-review-action':'#card-request-details',choices:'.simple-paths, .singing-sources'};
-  if(!selectors[target])return false;const node=document.querySelector(selectors[target]);if(!node||node.closest('[hidden]')){traceFlow('navigation_failed',{target,reason:'target_missing'});return false;}const box=node.getBoundingClientRect();if(!box.width||!box.height){traceFlow('navigation_failed',{target,reason:'target_hidden'});return false;}if(!node.id)node.id='ai-navigation-'+target;if(!node.hasAttribute('tabindex'))node.tabIndex=-1;setDestination({id:node.id,enterFromBelow:true});return new Promise(resolve=>setTimeout(()=>{const arrived=node.isConnected&&node.getBoundingClientRect().bottom>0&&node.getBoundingClientRect().top<window.innerHeight;traceFlow('navigation_result',{target,result:arrived?'arrived':'not_visible'});resolve(arrived);},950));
+  if(!selectors[target])return false;const node=document.querySelector(selectors[target]);if(!node||node.closest('[hidden]')){traceFlow('navigation_failed',{target,reason:'target_missing'});return false;}const box=node.getBoundingClientRect();if(!box.width||!box.height){traceFlow('navigation_failed',{target,reason:'target_hidden'});return false;}if(!node.id)node.id='ai-navigation-'+target;if(!node.hasAttribute('tabindex'))node.tabIndex=-1;setDestination({id:node.id,enterFromBelow:true});return new Promise(resolve=>setTimeout(async()=>{if(!await arrivalRef.current)return resolve(false);const arrived=node.isConnected&&node.getBoundingClientRect().bottom>0&&node.getBoundingClientRect().top<window.innerHeight;traceFlow('navigation_result',{target,result:arrived?'arrived':'not_visible'});resolve(arrived);},950));
  }
  function awaitClassicMove(target){return classicMover.current(target).then(moved=>{traceFlow('navigation_result',{target,result:moved?'arrived':'rejected'});return moved;});}
  const voiceCommit=useRef(null);
@@ -170,7 +171,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  const [destination,setDestination]=useState(null);
  useLayoutEffect(()=>{if(saved.resetOnReload&&!linkedRequest){window.history.scrollRestoration='manual';window.history.replaceState(null,'',window.location.pathname+window.location.search+'#top');window.scrollTo({top:0,behavior:'instant'});}},[]);
  useLayoutEffect(()=>{
-  if(!destination)return;const target=document.getElementById(destination.id);if(!target)return;
+  if(!destination)return;arrivalRef.current=Promise.resolve(true);const target=document.getElementById(destination.id);if(!target)return;
   target.focus({preventScroll:true});
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){target.scrollIntoView({behavior:"instant",block:"start"});return;}
   const start=window.scrollY,offset=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+(parseFloat(getComputedStyle(target).scrollMarginTop)||0);
@@ -180,7 +181,8 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   if(destination.id!=="top"&&typeof target.animate==="function"){
    window.scrollTo({top:desired,behavior:"instant"});
    const travel=Math.round(Math.max(180,Math.min(280,window.innerHeight*.32)));
-   const arrival=target.animate([{transform:`translate3d(0, ${travel}px, 0)`,opacity:.72},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:880,easing:"cubic-bezier(0.25, 0.65, 0.3, 1)"});
+   const arrival=target.animate([{transform:`translate3d(0, ${travel}px, 0)`,opacity:.72},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:1100,easing:"cubic-bezier(0.22, 0.08, 0.22, 1)"});
+   arrivalRef.current=arrival.finished.then(()=>true,()=>false);
    return()=>arrival.cancel();
   }
   const end=destination.forwardOnly?Math.max(start,desired):desired;

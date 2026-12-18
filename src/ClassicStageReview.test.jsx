@@ -36,3 +36,12 @@ test('a voice-prepared draft stays in the editor until consent opens message rev
  expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent(plan.message);
  expect(fetch).not.toHaveBeenCalled();
 },10000);
+
+test('voice arrival waits for the incoming panel animation to finish',async()=>{
+ enter();let finish;const animation={finished:new Promise(resolve=>{finish=resolve;}),cancel:vi.fn()};
+ const original=HTMLElement.prototype.animate;HTMLElement.prototype.animate=vi.fn(()=>animation);
+ try{let moving,settled=false;act(()=>{moving=capture.props.onNavigate('advance_classic');moving.then(()=>{settled=true;});});
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1000));});expect(settled).toBe(false);
+ await act(async()=>{finish();expect(await moving).toBe(true);});expect(settled).toBe(true);
+ }finally{if(original)HTMLElement.prototype.animate=original;else delete HTMLElement.prototype.animate;}
+},5000);
