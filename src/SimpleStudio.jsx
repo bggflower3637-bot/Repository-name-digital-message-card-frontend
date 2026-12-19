@@ -11,7 +11,6 @@ import "./SingingDesign.css";
 import PhoneHero from "./PhoneHero";
 import BrandLogo from "./BrandLogo";
 import CardConcierge from "./CardConcierge";
-import {flushSync} from 'react-dom';
 import ConversationWindow from './assistant/ConversationWindow';
 import OnlineAssistant from "./assistant/OnlineAssistant";
 import LiveConsultation from "./LiveConsultation";
@@ -55,6 +54,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  useEffect(()=>{let stopped=false;const candidates=[...(saved.singing?.job?[saved.singing]:[]),...(Array.isArray(saved.singingCards)?saved.singingCards:[])].filter(card=>card?.job?.jobId&&card.job.status!=='completed');
   Promise.all(candidates.map(async card=>{try{const r=await fetch(apiBase+'/singing-videos/'+encodeURIComponent(card.job.jobId),{headers:{Authorization:'Bearer '+card.job.accessToken},cache:'no-store',signal:AbortSignal.timeout(15000)});const result=await r.json();return r.ok?{...card,job:{...card.job,status:result.status,videoUrl:result.videoUrl}}:card;}catch{return card;}})).then(cards=>{if(!stopped&&cards.length)setSingingCards(previous=>{const merged=[...cards,...previous];return merged.filter((card,index)=>merged.findIndex(other=>other.job.jobId===card.job.jobId)===index);});});return()=>{stopped=true;};
  },[apiBase]);
+ const [textBusy,setTextBusy]=useState(false);
  const [panelRequest,requestPanel]=useState(0);
  const [assistantIntent,setAssistantIntent]=useState(false);
 
@@ -193,12 +193,6 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   window.addEventListener("wheel",cancel,{passive:true});window.addEventListener("touchstart",cancel,{passive:true});window.addEventListener("keydown",cancel);
   return()=>{cancel();window.removeEventListener("wheel",cancel);window.removeEventListener("touchstart",cancel);window.removeEventListener("keydown",cancel);};
  },[destination]);
- function startVoiceHelp(event){
-  if(!assistantV1)return beginGuided(event);
-  // Mount the portal before starting audio, within the original tap on mobile.
-  flushSync(()=>beginGuided(event));
-  if(!voiceActive)guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing});
- }
  function beginGuided(event){event.preventDefault();if(assistantV1){setAssistantIntent(true);setCreationStyle("ai");requestPanel(n=>n+1);setDestination({id:choosing?"create-with-ai":"create-card",enterFromBelow:true});return;}setSingingSelected(false);setCreationStyle("ai");voiceStory.current="";setVoiceEntry(true);setChoosing(!mode||!!order);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});guide.current?.start({modeSelected:!!mode&&!order});}
 
  function voiceHandoff(){setVoiceEntry(false);}
@@ -248,11 +242,11 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)","--golden-art":"url(/occasions-watercolor/golden-poppies.webp)"}}>
   <div className="simple-preview-note">{externalOrder?"CARD STUDIO · Create something personal":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Create something personal"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}>Speak your language <span aria-hidden="true">↗</span></button></header>
-  <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={startVoiceHelp} onCreateMyself={beginMyself}/>
+  <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={beginGuided} onCreateMyself={beginMyself}/>
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
-    {assistantV1&&<OnlineAssistant compact intent={assistantIntent} mode={creationStyle==='ai'?'ai':'myself'} snapshot={assistantSnapshot} voiceActive={voiceActive} onEnable={enableOnlineGuide} onMyself={independentMode} onVoice={()=>enableOnlineGuide(true)} onStopVoice={()=>{guide.current?.stop();setVoiceEntry(false);}} onSuggestion={assistantSuggestion}/>}
-    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation compact={assistantV1} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,story:singingSelected?assistantSinging?.lyrics||"":draft?.message||consultations[mode]?.story||"",music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={text=>{voiceStory.current=text;}} onPlan={receiveVoicePlan}/></div>
+    {assistantV1&&<OnlineAssistant compact textBusy={textBusy} intent={assistantIntent} mode={creationStyle==='ai'?'ai':'myself'} snapshot={assistantSnapshot} voiceActive={voiceActive} onEnable={enableOnlineGuide} onMyself={independentMode} onVoice={()=>enableOnlineGuide(true)} onStopVoice={()=>{guide.current?.stop();setVoiceEntry(false);}} onSuggestion={assistantSuggestion}/>}
+    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation compact={assistantV1} onTextBusy={setTextBusy} revision={toolRevision.current.value} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,story:singingSelected?assistantSinging?.lyrics||"":draft?.message||consultations[mode]?.story||"",music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={text=>{voiceStory.current=text;}} onPlan={receiveVoicePlan}/></div>
     </ConversationWindow>
     <div className="simple-step-back"><button type="button" className="text-button" onClick={previous} disabled={submitting||(singingSelected&&!!singing.attemptId&&!singing.job)} aria-label="Back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
     <nav className="simple-steps" aria-label="Card creation progress"><ol>{(stepsReview?["Choose your card","Tell your story","Review your message","Music & background","Request details","Confirm production"]:["Choose your card","Tell your story","Review your message",order?"Preview & send":"Confirm production"]).map((label,index)=><li key={label} aria-current={index===(stepsReview&&!choosing?["story","message","music","details","confirm"].indexOf(classicStep)+1:singingSelected?1:order?(requestView==="status"?3:requestView==="summary"?2:0):choosing?0:(!draft||editing)?1:2)?"step":undefined}><span>{index+1}</span>{label}</li>)}</ol></nav>

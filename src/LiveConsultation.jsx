@@ -1,3 +1,4 @@
+import ConversationInput from './assistant/ConversationInput';
 import {traceFlow} from './assistant/flowTrace.mjs';
 import React,{useEffect,useLayoutEffect,useRef,useState,forwardRef,useImperativeHandle} from "react";
 import {createPortal} from 'react-dom';
@@ -18,7 +19,7 @@ import {StepGuideAudio,guideLanguage} from './assistant/stepGuide.mjs';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
-export default forwardRef(function LiveConsultation({compact=false,apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
+export default forwardRef(function LiveConsultation({compact=false,onTextBusy,revision,apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  useEffect(()=>{onNotice?.(message);},[message,onNotice]);
  const dock=useRef(null);const [launchOrigin,setLaunchOrigin]=useState(null);
@@ -106,7 +107,7 @@ export default forwardRef(function LiveConsultation({compact=false,apiBase,conte
   const prior=lines.filter(line=>line.text?.trim()).slice(-6).map(line=>({role:line.role,content:line.text.slice(-2000)}));
   const startingContext={...contextRef.current,...(overrides||{}),...(conversationMemory.current?{resuming:true,history:prior,story:contextRef.current.story||conversationMemory.current}:{})};
   if(current.current)return;
-  const s={controller:new AbortController(),nextAudio:0,nodes:new Set(),userTranscript:conversationMemory.current};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
+  const s={controller:new AbortController(),nextAudio:0,nodes:new Set(),userTranscript:conversationMemory.current?conversationMemory.current+"\n":""};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   s.connectTimer=setTimeout(()=>{if(current.current===s&&!s.ready){setMessage("Voice could not connect in time. Your work is kept. Tap Voice guide to try again.");stop();}},25000);
   try{
    // Resume audio within this button gesture; microphone is requested only after preview admission.
@@ -136,7 +137,7 @@ export default forwardRef(function LiveConsultation({compact=false,apiBase,conte
     else if(data.type==='audio_reset'){if(data.revision>=(s.viewRevision||0)){s.viewRevision=data.revision;s.viewMuted=true;s.awaitingCustomer=false;setOutputRevision(-s.viewRevision);s.playback.fadeOutAndClear(.16);setSpeaking(false);s.transcriptBreak=true;}}
     else if(data.type==='playback_ready'){if(data.revision===s.viewRevision){traceFlow('playback_ready',{revision:data.revision});s.viewMuted=false;setOutputRevision(data.revision);clearTimeout(s.viewTimeout);}}
     else if(data.type==="viewport_ack"){setVerifiedViewport({visible:data.visible,above:data.above,below:data.below,disabled:data.disabled});}
-    else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){if(/[\p{L}\p{N}]/u.test(data.delta||''))s.awaitingCustomer=false;s.lastUserAt=performance.now();s.stepPlayback?.fadeOutAndClear(.06);s.guideTurn=s.lastTranscriptRole==='user'?(s.guideTurn||'')+data.delta:data.delta;if(!/^(yes|yeah|ok|okay|sure|yes please)[.!?, ]*$/i.test(s.guideTurn.trim()))s.guideLanguage=guideLanguage(s.guideTurn);s.stepGuides?.prefetch(s.guideLanguage);s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);conversationMemory.current=s.userTranscript;callbacks.current.onTranscript?.(s.userTranscript);}s.lastTranscriptRole=data.role;setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
+    else if(data.type==="transcript"){if(data.role!=="user"&&(s.viewMuted||s.awaitingCustomer||s.stepPlayback?.remaining()>0||(data.revision??0)<(s.viewRevision||0)))return;const breakLine=s.transcriptBreak&&data.role!=="user";if(data.role!=="user")s.transcriptBreak=false;if(data.role==="user"){if(/[\p{L}\p{N}]/u.test(data.delta||''))s.awaitingCustomer=false;s.lastUserAt=performance.now();s.stepPlayback?.fadeOutAndClear(.06);s.guideTurn=s.lastTranscriptRole==='user'?(s.guideTurn||'')+data.delta:data.delta;if(!/^(yes|yeah|ok|okay|sure|yes please)[.!?, ]*$/i.test(s.guideTurn.trim()))s.guideLanguage=guideLanguage(s.guideTurn);s.stepGuides?.prefetch(s.guideLanguage);s.userTranscript=((s.userTranscript||"")+data.delta).slice(-2000);conversationMemory.current=s.userTranscript;callbacks.current.onTranscript?.(s.userTranscript);}s.lastTranscriptRole=data.role;setLines(previous=>{const next=[...previous],last=next.at(-1);if(last?.role===data.role&&!breakLine&&!last.plan)next[next.length-1]={...last,text:(last.text+data.delta).slice(-2000)};else next.push({role:data.role,text:data.delta});return next.slice(-6);});}
     else if(data.type==="wrapping_up"){setMessage("We’re wrapping up. Your story will carry over to the next step.");}
     else if(data.type==="recommendation_cancelled"){s.drafting=false;setPhase("listening");setMessage(data.message);}
     else if(data.type==="thinking"){s.drafting=true;setPhase("thinking");}
@@ -153,6 +154,19 @@ export default forwardRef(function LiveConsultation({compact=false,apiBase,conte
  }
  const active=phase!=="idle";
  const transcript=useRef(null);
+ const [usingDraft,setUsingDraft]=useState(false);
+ function addReply(story,answer){
+  setLines(previous=>[...previous,{role:'user',text:story},answer].slice(-6));
+  conversationMemory.current=[conversationMemory.current,story].filter(Boolean).join('\n').slice(-2000);
+ }
+ async function applyTypedDraft(line){
+  if(usingDraft||active||line.revision!==revision)return;
+  setUsingDraft(true);
+  try{
+   const result=await onPlan({plan:line.plan,mode:context.mode,product:line.product});
+   setMessage(result?.applied?'Draft added to your editor.':'This editor is unavailable. Your draft is still here.');
+  }finally{setUsingDraft(false);}
+ }
  useLayoutEffect(()=>{
   const log=transcript.current;
   if(log)log.scrollTop=log.scrollHeight;
@@ -162,10 +176,14 @@ export default forwardRef(function LiveConsultation({compact=false,apiBase,conte
    <span>{phase==='connecting'?'Connecting…':phase==='thinking'?'Thinking…':speaking?'Speaking':'Listening'} {remaining!=null&&Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')}</span>
    <button type="button" onClick={()=>stop()} aria-label="End voice conversation">End voice</button>
   </div>}
-  {(lines.length>0||message)&&<div ref={transcript} className="conversation-log" role="log" aria-label="Voice conversation text" aria-live="polite" tabIndex={0}>
-   {lines.map((line,i)=><p key={i} className={line.role==='user'?'from-customer':'from-assistant'} dir="auto"><b>{line.role==='user'?'You':'AI'}</b> {line.text}</p>)}
+  {(lines.length>0||message)&&<div ref={transcript} className="conversation-log" role="log" aria-label="Conversation text" aria-live="polite" tabIndex={0}>
+   {lines.map((line,i)=><p key={i} className={line.role==='user'?'from-customer':'from-assistant'} dir="auto"><b>{line.role==='user'?'You':'AI'}</b> {line.text}
+    {line===lastLine&&!active&&line.plan?.stage==='draft'&&line.product===context.product&&line.photoSubject===context.photoSubject&&line.revision===revision&&
+     <button type="button" disabled={usingDraft} onClick={()=>applyTypedDraft(line)}>Use this draft</button>}
+   </p>)}
    {message&&<p role="status">{message}</p>}
   </div>}
+  <ConversationInput active={active} apiBase={apiBase} screen={context.screen} revision={revision} lines={lines} onBusy={onTextBusy} onReply={addReply} onType={()=>stop()} onClear={()=>setMessage("")}/>
  </>;
 
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>

@@ -30,3 +30,24 @@
 @media(max-height:460px){.conversation-window{width:min(325px,calc(100% - 24px))}.conversation-log{max-height:72px}}
 
 .conversation-space{height:215px;pointer-events:none}
+
+.conversation-window .language-intro{font-size:13px;margin:0}
+.conversation-window .conversation-actions{padding-top:7px}
+.conversation-window aside{padding-bottom:5px}
+.conversation-input{display:flex;align-items:center;gap:6px;padding:7px 12px 12px}
+.conversation-input textarea{box-sizing:border-box;resize:none;min-width:0;flex:1;font:16px/1.35 Arial,sans-serif;color:#593e55;background:#fffdfb;border:1px solid #d9c1d0;border-radius:17px;padding:10px}
+.conversation-input textarea:focus-visible{outline:2px solid #875580;outline-offset:1px}
+.conversation-input button,.conversation-log button{background:#754461;color:white;padding:0 14px}
+.conversation-input button:hover,.conversation-log button:hover{background:#58324a}
+.conversation-window button:disabled{opacity:.55;cursor:default}
+.conversation-log button{display:block;margin-top:6px}
+.conversation-window .conversation-note{display:block;font-size:11px;line-height:1.35;padding:0 16px 11px}
+.conversation-window [role=alert]{color:#8f2043}
+@media(max-height:490px){.conversation-window .language-intro{font-size:12px}.conversation-window .conversation-log{max-height:64px}.conversation-input{padding:4px 10px 8px}}
+
+.conversation-window .conversation-note{font-size:12px}
+@media(max-height:420px){
+ .conversation-window .conversation-note{padding-bottom:6px}
+ .conversation-window .conversation-actions{padding-top:3px}
+ .conversation-window .conversation-log{max-height:56px}
+}
