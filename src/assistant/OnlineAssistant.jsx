@@ -5,6 +5,8 @@ import './OnlineAssistant.css';
 const METRICS='dmc:assistant-v1:metrics';
 export default function OnlineAssistant({compact=false,intent,mode,snapshot,voiceActive,onEnable,onMyself,onVoice,onStopVoice,onSuggestion}){
  const [consent,setConsent]=useState(false),[analytics,setAnalytics]=useState(false),[message,setMessage]=useState(null),[anchor,setAnchor]=useState(null);
+ const [voiceTried,setVoiceTried]=useState(false);
+ useEffect(()=>{if(voiceActive)setVoiceTried(true);},[voiceActive]);
  const suggestion=useRef(onSuggestion);suggestion.current=onSuggestion;
  const engine=useRef(null);if(!engine.current)engine.current=createAssistantEngine({adapter:dmcAdapter((target,text)=>suggestion.current?.(target,text))});
  const state=useRef(snapshot);state.current=snapshot;
@@ -33,13 +35,13 @@ export default function OnlineAssistant({compact=false,intent,mode,snapshot,voic
  if(compact){
   if(voiceActive)return null;
   return <aside aria-label="AI guidance consent">
-   {!consent?<p>Speak in your language. I can help with your words and show you where to tap.</p>
+   {!consent&&!voiceTried?<p>Speak in your language. I can help with your words and show you where to tap.</p>
     :message&&<p role="status">{message.text}</p>}
-   {!consent&&<small>AI uses your current step and visible controls. Starting voice shares microphone audio with our AI provider.</small>}
+   {!consent&&!voiceTried&&<small>AI uses your current step and visible controls. Starting voice shares microphone audio with our AI provider.</small>}
    <div className="conversation-actions">
-    <button type="button" className="conversation-primary" aria-label={consent?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>
+    <button type="button" className="conversation-primary" aria-label={consent||voiceTried?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>
      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>
-     {consent?'Resume voice':'Start voice'}
+     {consent||voiceTried?'Resume voice':'Start voice'}
     </button>
     {!consent&&<button type="button" aria-label="Use screen guidance" onClick={()=>allow(false)}>Screen guide</button>}
     {consent&&<button type="button" onClick={revoke}>Myself</button>}

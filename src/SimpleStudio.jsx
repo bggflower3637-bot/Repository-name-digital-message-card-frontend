@@ -11,6 +11,7 @@ import "./SingingDesign.css";
 import PhoneHero from "./PhoneHero";
 import BrandLogo from "./BrandLogo";
 import CardConcierge from "./CardConcierge";
+import {flushSync} from 'react-dom';
 import ConversationWindow from './assistant/ConversationWindow';
 import OnlineAssistant from "./assistant/OnlineAssistant";
 import LiveConsultation from "./LiveConsultation";
@@ -192,6 +193,12 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   window.addEventListener("wheel",cancel,{passive:true});window.addEventListener("touchstart",cancel,{passive:true});window.addEventListener("keydown",cancel);
   return()=>{cancel();window.removeEventListener("wheel",cancel);window.removeEventListener("touchstart",cancel);window.removeEventListener("keydown",cancel);};
  },[destination]);
+ function startVoiceHelp(event){
+  if(!assistantV1)return beginGuided(event);
+  // Mount the portal before starting audio, within the original tap on mobile.
+  flushSync(()=>beginGuided(event));
+  if(!voiceActive)guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing});
+ }
  function beginGuided(event){event.preventDefault();if(assistantV1){setAssistantIntent(true);setCreationStyle("ai");requestPanel(n=>n+1);setDestination({id:choosing?"create-with-ai":"create-card",enterFromBelow:true});return;}setSingingSelected(false);setCreationStyle("ai");voiceStory.current="";setVoiceEntry(true);setChoosing(!mode||!!order);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});guide.current?.start({modeSelected:!!mode&&!order});}
 
  function voiceHandoff(){setVoiceEntry(false);}
@@ -241,7 +248,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)","--golden-art":"url(/occasions-watercolor/golden-poppies.webp)"}}>
   <div className="simple-preview-note">{externalOrder?"CARD STUDIO · Create something personal":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Create something personal"}</div>
   <header className="simple-header"><BrandLogo/><span>Something personal.</span><button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}>Speak your language <span aria-hidden="true">↗</span></button></header>
-  <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={beginGuided} onCreateMyself={beginMyself}/>
+  <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={startVoiceHelp} onCreateMyself={beginMyself}/>
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
     {assistantV1&&<OnlineAssistant compact intent={assistantIntent} mode={creationStyle==='ai'?'ai':'myself'} snapshot={assistantSnapshot} voiceActive={voiceActive} onEnable={enableOnlineGuide} onMyself={independentMode} onVoice={()=>enableOnlineGuide(true)} onStopVoice={()=>{guide.current?.stop();setVoiceEntry(false);}} onSuggestion={assistantSuggestion}/>}

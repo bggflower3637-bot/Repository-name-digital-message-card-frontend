@@ -9,20 +9,27 @@ test('voice preferences and legacy navigation events leave Classic and subsequen
  window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();
  const sockets=[];
  vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();sockets.push(this);}});
- vi.stubGlobal('AudioContext',class{constructor(){Object.assign(this,{sampleRate:24000,resume:async()=>{},close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}})});}});
+ const resume=vi.fn().mockResolvedValue(undefined);
+ vi.stubGlobal('AudioContext',class{constructor(){Object.assign(this,{sampleRate:24000,resume,close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}})});}});
  vi.stubGlobal('AudioWorkletNode',class{port={};connect(){}disconnect(){}});
  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[]})}});
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'fixture'})}));
  render(<SimpleStudio assistantV1 apiBase="/api"/>);
  const noOrb=()=>expect(document.querySelector('.studio-ai-launcher,.golden-guide-dock,.dmc-chat-orb')).toBeNull();
  noOrb();
- fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ expect(fetch).not.toHaveBeenCalled();
+ const voiceLink=screen.getByRole('link',{name:'Create with AI help'});
+ expect(voiceLink).toHaveAccessibleDescription(/microphone audio/);
+ fireEvent.click(voiceLink);
+ expect(resume).toHaveBeenCalledTimes(1);
+ fireEvent.click(voiceLink);
+ expect(resume).toHaveBeenCalledTimes(1);
  const panel=screen.getByRole('region',{name:'AI conversation'});
  expect(panel.parentElement).toBe(document.body);
- expect(fetch).not.toHaveBeenCalled();
+ expect(screen.queryByText('Start voice',{selector:'button'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Move conversation up'}));
  expect(panel).toHaveClass('at-top');
- fireEvent.click(screen.getByRole('button',{name:'Use voice guidance'}));
+
  await waitFor(()=>expect(sockets).toHaveLength(1));
  expect(JSON.parse(fetch.mock.calls[0][1].body).context.manualNavigation).toBe(true);
  const emit=data=>act(()=>{sockets[0].onmessage({data:JSON.stringify(data)});});
@@ -30,6 +37,9 @@ test('voice preferences and legacy navigation events leave Classic and subsequen
  const choice=screen.getByRole('button',{name:/01 \/ CLASSIC/});
  choice.getBoundingClientRect=()=>({top,bottom:top+70,left:10,right:300,width:290,height:70});
  emit({type:'ready'});noOrb();
+ expect(fetch).toHaveBeenCalledTimes(1);
+ emit({type:'transcript',role:'assistant',delta:'Welcome!'});
+ expect(screen.getByRole('log')).toHaveTextContent('Welcome!');
  const view=()=>sockets[0].send.mock.calls.map(([raw])=>JSON.parse(raw)).filter(m=>m.type==='viewport_context').at(-1);
  expect(view().below).toContain('classic_choice');
  top=40;fireEvent.scroll(window);
@@ -71,4 +81,21 @@ test('voice preferences and legacy navigation events leave Classic and subsequen
  const next=screen.getByRole('button',{name:/Continue to message review/});noOrb();
  fireEvent.click(next);
  expect(await screen.findByRole('button',{name:/Continue to music/})).toBeVisible();
+});
+
+test('denied admission allows explicit retry without opening the microphone',async()=>{
+ sessionStorage.clear();localStorage.clear();window.scrollTo=vi.fn();
+ vi.stubGlobal('AudioContext',class{resume=async()=>{};close=async()=>{}});
+ vi.stubGlobal('AudioWorkletNode',class{});
+ const getUserMedia=vi.fn();
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia}});
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:429,json:async()=>({error:'Busy, please retry.'})}));
+ render(<SimpleStudio assistantV1 apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ expect(await screen.findByText('Busy, please retry.')).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(1);
+ fireEvent.click(screen.getByRole('button',{name:'Resume voice guidance'}));
+ expect(await screen.findByText('Busy, please retry.')).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(2);
+ expect(getUserMedia).not.toHaveBeenCalled();
 });
