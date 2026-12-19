@@ -25,3 +25,18 @@ test('request details and next action are recognized without exposing entered co
  document.body.innerHTML='<main class="simple-app"><button data-assistant-continue-details="true">Continue to details</button><div id="card-request-details"><input data-assistant-order="true" value="PRIVATE-ORDER"/><input type="email" value="private@example.test"/></div></main>';
  document.querySelectorAll('button,div,input').forEach(el=>rect(el,20));const s=viewportContext();expect(s.visible).toEqual(expect.arrayContaining(['contacts','order','continue_details']));expect(JSON.stringify(s)).not.toMatch(/PRIVATE|private@/);
 });
+
+test('keyboard offsets, disabled controls and overlays affect tap guidance',()=>{
+ document.body.innerHTML='<main class="simple-app"><div class="simple-paths"><button disabled>Classic</button><button>Photo</button><button>Singing</button></div></main><aside>Overlay</aside>';
+ const [classic,photo,singing]=document.querySelectorAll('button');
+ rect(classic,120);rect(photo,20);rect(singing,380);
+ vi.stubGlobal('visualViewport',{height:250,width:390,offsetTop:100,offsetLeft:0});
+ try{
+  const state=viewportContext();
+  expect(state.disabled).toContain('classic_choice');
+  expect(state.above).toContain('photo_choice');
+  expect(state.below).toContain('singing_choice');
+  const root={defaultView:window,querySelectorAll:q=>document.querySelectorAll(q),elementFromPoint:()=>document.querySelector('aside')};
+  expect(viewportContext(root).visible).not.toContain('classic_choice');
+ }finally{vi.unstubAllGlobals();}
+});
