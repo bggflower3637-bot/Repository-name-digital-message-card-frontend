@@ -40,3 +40,15 @@ test('keyboard offsets, disabled controls and overlays affect tap guidance',()=>
   expect(viewportContext(root).visible).not.toContain('classic_choice');
  }finally{vi.unstubAllGlobals();}
 });
+
+test('a card behind the floating conversation needs scrolling until the panel moves',()=>{
+ document.body.innerHTML='<main class="simple-app"><div class="simple-paths"><button>Classic</button></div></main><section class="conversation-window"></section>';
+ const panel=document.querySelector('section');
+ rect(document.querySelector('button'),window.innerHeight-100);
+ rect(panel,window.innerHeight-130);
+ expect(viewportContext().below).toContain('classic_choice');
+ panel.classList.add('at-top');rect(panel,10);
+ expect(viewportContext().visible).toContain('classic_choice');
+ rect(document.querySelector('button'),5);
+ expect(viewportContext().above).toContain('classic_choice');
+});

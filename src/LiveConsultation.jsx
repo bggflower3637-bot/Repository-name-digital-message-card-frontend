@@ -18,7 +18,7 @@ import {StepGuideAudio,guideLanguage} from './assistant/stepGuide.mjs';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
-export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
+export default forwardRef(function LiveConsultation({compact=false,apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  useEffect(()=>{onNotice?.(message);},[message,onNotice]);
  const dock=useRef(null);const [launchOrigin,setLaunchOrigin]=useState(null);
@@ -88,8 +88,8 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   // Scrolling updates factual visibility only. Keep the sentence and microphone alive.
   // Only a changed workflow stage/product redirects output via reportScreen.
   const scroll=()=>update();
-  window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
-  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
+  window.addEventListener('conversation-layout',update);window.addEventListener('scroll',scroll,true);window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',scroll);document.addEventListener('change',update);document.addEventListener('animationend',update,true);document.addEventListener('transitionend',update,true);update();
+  return()=>{clearTimeout(timer);observer.disconnect();window.removeEventListener('conversation-layout',update);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',scroll);document.removeEventListener('change',update);document.removeEventListener('animationend',update,true);document.removeEventListener('transitionend',update,true);};
  },[phase,guided,context.assistantVersion]);
  function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product+':'+(screen.classicStep||'');if(!contextRef.current.manualNavigation&&s.lastStage&&s.lastStage!==stage)queueViewChange(s,true);const sameStage=s.lastStage===stage,photoAdded=s.lastPhoto===false&&screen.photo===true;s.lastPhoto=screen.photo===true;s.lastStage=stage;
  if(!contextRef.current.manualNavigation&&sameStage&&photoAdded){clearTimeout(s.photoGuideTimer);s.photoGuideTimer=setTimeout(()=>{if(current.current!==s||s.cancelled||!s.ready||s.viewMuted||s.drafting)return;const latest={...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport=viewportContext(),guide=s.stepGuides?.get(latest,viewport,s.guideLanguage);if(guide?.id!=='photo_permission')return;try{s.playback?.fadeOutAndClear(.08);s.stepPlayback.clear();s.stepPlayback.appendBuffer(guide.buffer);s.awaitingCustomer=true;setLines(previous=>[...previous,{role:'assistant',text:guide.text}].slice(-6));s.socket.send(JSON.stringify({type:'local_guide_started',revision:s.viewRevision||0,id:guide.id,language:guide.language}));}catch{s.awaitingCustomer=false;}},450);}
@@ -152,6 +152,22 @@ export default forwardRef(function LiveConsultation({apiBase,context,onPlan,onAc
   }catch(error){if(!s.cancelled){setMessage(error.name==="NotAllowedError"?"Microphone access was not allowed. You can still type or use the recording button.":error.message);stop();}}
  }
  const active=phase!=="idle";
+ const transcript=useRef(null);
+ useLayoutEffect(()=>{
+  const log=transcript.current;
+  if(log)log.scrollTop=log.scrollHeight;
+ },[lines,active,message]);
+ if(compact)return <>
+  {active&&<div className="conversation-session">
+   <span>{phase==='connecting'?'Connecting…':phase==='thinking'?'Thinking…':speaking?'Speaking':'Listening'} {remaining!=null&&Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')}</span>
+   <button type="button" onClick={()=>stop()} aria-label="End voice conversation">End voice</button>
+  </div>}
+  {(lines.length>0||message)&&<div ref={transcript} className="conversation-log" role="log" aria-label="Voice conversation text" aria-live="polite" tabIndex={0}>
+   {lines.map((line,i)=><p key={i} className={line.role==='user'?'from-customer':'from-assistant'} dir="auto"><b>{line.role==='user'?'You':'AI'}</b> {line.text}</p>)}
+   {message&&<p role="status">{message}</p>}
+  </div>}
+ </>;
+
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>
   {active&&navigationProposal&&createPortal(<aside className="voice-navigation-confirm" role="dialog" aria-label="AI navigation confirmation"><p>Go to {navigationProposal.label}?</p><button type="button" onClick={()=>{current.current?.socket?.send(JSON.stringify({type:'navigation_confirm',id:navigationProposal.id,accepted:true}));setNavigationProposal(null);}}>Go there</button><button type="button" onClick={()=>{current.current?.socket?.send(JSON.stringify({type:'navigation_confirm',id:navigationProposal.id,accepted:false}));setNavigationProposal(null);}}>Stay here</button></aside>,document.body)}
   {active&&!context.manualNavigation&&createPortal(<div ref={dock} className="golden-guide-dock" role="region" aria-label="AI voice guide"><HologramVoiceGuide phase={phase} speaking={speaking}/><button type="button" className="hologram-stop-hitarea" aria-label="Stop AI voice guide" title="End voice consultation" onClick={stop}/></div>,document.body)}

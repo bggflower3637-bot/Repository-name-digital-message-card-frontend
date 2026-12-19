@@ -3,7 +3,7 @@ import {createAssistantEngine} from './core.mjs';
 import {dmcAdapter,selectors} from './dmcAdapter.mjs';
 import './OnlineAssistant.css';
 const METRICS='dmc:assistant-v1:metrics';
-export default function OnlineAssistant({intent,mode,snapshot,voiceActive,onEnable,onMyself,onVoice,onStopVoice,onSuggestion}){
+export default function OnlineAssistant({compact=false,intent,mode,snapshot,voiceActive,onEnable,onMyself,onVoice,onStopVoice,onSuggestion}){
  const [consent,setConsent]=useState(false),[analytics,setAnalytics]=useState(false),[message,setMessage]=useState(null),[anchor,setAnchor]=useState(null);
  const suggestion=useRef(onSuggestion);suggestion.current=onSuggestion;
  const engine=useRef(null);if(!engine.current)engine.current=createAssistantEngine({adapter:dmcAdapter((target,text)=>suggestion.current?.(target,text))});
@@ -30,6 +30,22 @@ export default function OnlineAssistant({intent,mode,snapshot,voiceActive,onEnab
  function allow(voice){engine.current.allow();engine.current.setMode('ai');engine.current.update(state.current);setConsent(true);setMessage(null);onEnable(voice);}
  function revoke(){engine.current.revoke();setConsent(false);setMessage(null);setAnchor(null);sessionStorage.removeItem(METRICS);onMyself();}
  if(!intent)return null;
+ if(compact){
+  if(voiceActive)return null;
+  return <aside aria-label="AI guidance consent">
+   {!consent?<p>Speak in your language. I can help with your words and show you where to tap.</p>
+    :message&&<p role="status">{message.text}</p>}
+   {!consent&&<small>AI uses your current step and visible controls. Starting voice shares microphone audio with our AI provider.</small>}
+   <div className="conversation-actions">
+    <button type="button" className="conversation-primary" aria-label={consent?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>
+     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>
+     {consent?'Resume voice':'Start voice'}
+    </button>
+    {!consent&&<button type="button" aria-label="Use screen guidance" onClick={()=>allow(false)}>Screen guide</button>}
+    {consent&&<button type="button" onClick={revoke}>Myself</button>}
+   </div>
+  </aside>;
+ }
  if(!consent)return <aside className="online-assistant" id="online-assistant-panel" tabIndex={-1} aria-label="AI guidance consent"><p className="assistant-short-disclosure">Speak in your language. AI uses your current step and which controls are on screen to help you. You choose the card and tap to continue. Voice is processed by our AI provider when started.</p><div className="online-assistant-choices" aria-label="Choose your guide"><button className="assistant-choice assistant-choice-screen" type="button" aria-label="Use screen guidance" onClick={()=>allow(false)}><span className="assistant-choice-flower" aria-hidden="true"/><span>Screen guide</span><small>A little direction</small></button><button className="assistant-choice assistant-choice-voice" type="button" aria-label="Use voice guidance" onClick={()=>allow(true)}><span className="assistant-choice-flower" aria-hidden="true"/><span>Voice guide</span><small>Let us talk</small></button><button className="assistant-choice assistant-choice-myself" type="button" aria-label="Continue myself" onClick={onMyself}><span className="assistant-choice-flower" aria-hidden="true"/><span>Myself</span><small>At my own pace</small></button></div></aside>;
  return !voiceActive?<><div className="online-assistant-choices" aria-label="Resume your guide"><button className="assistant-choice assistant-choice-voice" type="button" aria-label="Resume voice guidance" onClick={onVoice}><span className="assistant-choice-flower" aria-hidden="true"/><span>Voice guide</span><small>Continue our conversation</small></button></div>{message&&<p className="online-assistant-inline" role="status"><span>{message.text}</span><button type="button" aria-label="End AI help and erase guidance data" onClick={revoke}>&times;</button></p>}</>:null;
 }
