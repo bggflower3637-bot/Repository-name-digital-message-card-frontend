@@ -5,6 +5,8 @@ import {viewportContext} from './viewportContext.mjs';
 export default function ConversationInput({active,apiBase,screen,lines,revision,onBusy,onReply,onType,onClear}){
  const [input,setInput]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const pending=useRef(null);
+ // Independent of the six displayed turns. Keep intent even on a rejected translation.
+ const languageIntent=useRef();
  const key=[screen.product,screen.photoSubject,screen.stage,screen.classicStep].join(':');
  useEffect(()=>()=>{
   const controller=pending.current;
@@ -33,14 +35,15 @@ export default function ConversationInput({active,apiBase,screen,lines,revision,
    const history=lines.filter(line=>line.text.trim()).slice(-6).map(line=>({role:line.role,content:line.text.slice(-2000)}));
    const response=await fetch(apiBase+'/card-concierge',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({textChat:true,story,history,screen:{...sanitizeDmc(screen),schemaVersion:1},viewport:viewportContext()})
+    body:JSON.stringify({textChat:true,story,history,languageIntent:languageIntent.current,screen:{...sanitizeDmc(screen),schemaVersion:1},viewport:viewportContext()})
    });
    const data=await response.json();
+   if(pending.current!==controller)return;
+   if(data.languageIntent)languageIntent.current=data.languageIntent;
    if(!response.ok||!data.ok)throw Error(data.error||'Please try again.');
    const plan=data.plan;
    if(data.textChat!==true||!['clarify','draft'].includes(plan?.stage)||!plan.reply?.trim()||
       (plan.stage==='draft'&&(!plan.message?.trim()||!plan.script?.trim())))throw Error('The chat reply was incomplete. Please try again.');
-   if(pending.current!==controller)return;
    const text=[plan.reply,plan.stage==='draft'?plan.message:'',plan.question].filter(Boolean).filter((part,i,all)=>all.indexOf(part)===i).join('\n');
    onReply(story,{role:'assistant',text,revision,product:screen.product,photoSubject:screen.photoSubject,plan});
    setInput('');
