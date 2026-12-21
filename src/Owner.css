@@ -1,0 +1,38 @@
+.own{background:#f5f4ef;color:#203f36;font:16px/1.55 system-ui,sans-serif;min-height:100dvh;overflow-wrap:anywhere;text-align:left}
+.own *{box-sizing:border-box}
+.own-wrap{width:min(1100px,92%);margin:auto;padding-bottom:60px}
+.own-bar,.own-heading,.own article header,.own nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.own-bar{padding:20px 0;border-bottom:1px solid #c6d2c9}
+.own-bar b{font:600 29px Georgia,serif}
+.own-bar span{font:700 12px system-ui;letter-spacing:3px;color:#90662e;vertical-align:middle}
+.own h1{font:bold 29px/1.3 system-ui;margin:0}
+.own-heading{margin:30px 0 20px}
+.own-heading>div{display:flex;gap:8px}
+.own p,.own small,.own footer{color:#53675e;font:14px/1.6 system-ui}
+.own form,.own article,.own-empty{background:white;border:1px solid #d9e1db;border-radius:18px;padding:24px;margin:15px 0}
+.own form{max-width:435px;margin:9vh auto;display:grid;gap:16px;box-shadow:0 12px 50px #273f3410}
+.own form p{margin:0}
+.own [role=alert]{color:#aa3030}
+.own label{display:grid;gap:6px;font:600 14px system-ui;min-width:0}
+.own input,.own button{border-radius:10px;border:1px solid #b7c9be;background:white;color:#1d493b;font:600 14px system-ui;min-height:46px;padding:10px 14px}
+.own input{width:100%;min-width:0;font:16px system-ui}
+.own button{cursor:pointer}
+.own button:hover{border-color:#1c5240}
+.own button.own-primary{background:#1c5240;color:white}
+.own button:disabled{opacity:.56;cursor:default}
+.own .own-history{color:#174a39;font-weight:700}
+.own-filters,.own-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:14px}
+.own article header small,.own article strong{display:block}
+.own article header small{flex-basis:100%}
+.own article header span{border-radius:99px;padding:5px 12px;background:#e3f2e9;font:600 14px system-ui}
+.own-grid{grid-template-columns:1.2fr 1fr 1fr;align-items:start;border-top:1px solid #e5e8e5;border-bottom:1px solid #e5e8e5;margin:16px 0;padding:16px 0}
+.own-grid button{padding:4px 0;min-height:36px;text-decoration:underline;border:none}
+.own footer{background:none;text-align:left;padding:0;margin:0}
+@media(max-width:760px){
+ .own-grid{grid-template-columns:1fr;gap:10px}
+ .own-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .own-filters label:first-child,.own-filters button{grid-column:1/-1}
+ .own article,.own form{padding:18px}
+ .own input[type=date]{padding-inline:6px}
+ .own-heading>div,.own-heading button{flex:1 1 auto}
+}

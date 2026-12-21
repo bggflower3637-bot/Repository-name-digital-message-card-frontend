@@ -9,7 +9,17 @@
       "permanent": false
     }
   ],
+  "headers": [{
+    "source": "/owner",
+    "headers": [
+      {"key":"Cache-Control","value":"private, no-store"},
+      {"key":"X-Robots-Tag","value":"noindex, nofollow"},
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"Content-Security-Policy","value":"default-src 'self'; connect-src 'self' https://digital-message-card-server.onrender.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
+    ]
+  }],
   "rewrites": [
+    {"source":"/owner","destination":"/index.html"},
     {
       "source": "/doordash-orders",
       "destination": "/index.html"
