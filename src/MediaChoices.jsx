@@ -1,3 +1,4 @@
+import LoopBlend from './LoopBlend';
 import React,{useState,useRef,useEffect} from "react";
 import MusicLibrary,{musicFor,musicSource,MusicCredit,soloMusic} from "./MusicLibrary";
 import useMediaVisible from './useMediaVisible';
@@ -20,7 +21,7 @@ function SceneSample({id,poster}){
   if(!clip.autoplay)clip.play().catch(()=>{});
   return ()=>clip.pause();
  },[visible]);
- return <video ref={ref} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/>;
+ return <><video ref={ref} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/><LoopBlend video={ref} small/></>;
 }
 export default function MediaChoices({classic=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);

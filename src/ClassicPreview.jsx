@@ -1,3 +1,4 @@
+import LoopBlend from './LoopBlend';
 import React,{useEffect,useRef,useState} from 'react';
 import {backgroundFor,backgrounds,backgroundSource} from './MediaChoices';
 import {musicFor,musicSource} from './MusicLibrary';
@@ -70,6 +71,7 @@ function PreviewPlayer({scene,videoSrc,song,message}){
  return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
   <video ref={video} preload="none" playsInline muted loop poster={scene.poster}
    src={videoSrc} aria-label="Preview background" onPause={interrupted}/>
+  <LoopBlend video={video}/>
   {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted}/>}
   <button className="classic-expand" type="button" onClick={toggleSize}>
    <span aria-hidden="true">{expanded?'✕':'⛶'}</span> {expanded?'Close':'Full screen'}

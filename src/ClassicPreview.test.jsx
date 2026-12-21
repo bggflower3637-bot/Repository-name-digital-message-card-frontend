@@ -92,3 +92,29 @@ test('music time updates never seek the looping background even at a loop bounda
  fireEvent.timeUpdate(song);
  expect(clip.currentTime).toBe(9.95);
 });
+
+test('loop blend softens only the video boundary without seeking or restarting music',async()=>{
+ const drawImage=vi.fn();
+ vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue({drawImage});
+ const {container}=render(view(card));
+ const clip=container.querySelector('video'),track=container.querySelector('.classic-frame audio');
+ const layer=container.querySelector('canvas');
+ expect(layer).not.toBeNull();
+ Object.defineProperties(clip,{duration:{value:10},videoWidth:{value:720},videoHeight:{value:1280}});
+ await click();
+ fireEvent.loadedData(clip);
+ expect(drawImage).toHaveBeenCalledTimes(1);
+ track.currentTime=9.7;
+ const step=t=>{clip.currentTime=t;fireEvent.timeUpdate(clip);return Number(layer.style.opacity);};
+ expect(step(7)).toBe(0);
+ expect(step(9.65)).toBeCloseTo(.5);
+ expect(step(9.96)).toBeGreaterThan(.98);
+ expect(step(.04)).toBe(0);
+ expect(step(9.96)).toBeGreaterThan(.98);
+ expect(clip.currentTime).toBe(9.96);
+ expect(track.currentTime).toBe(9.7);
+ expect(play.mock.contexts).toEqual([clip,track]);
+ expect(container.querySelectorAll('video')).toHaveLength(1);
+ expect(drawImage).toHaveBeenCalledTimes(1);
+ expect(screen.getByText(card.message)).toBeVisible();
+});
