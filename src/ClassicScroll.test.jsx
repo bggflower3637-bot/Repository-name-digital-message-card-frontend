@@ -1,6 +1,7 @@
 import React from 'react';
 import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
+import flights from './drone-catalog.json';
 import SimpleStudio from './SimpleStudio';
 import {viewportContext} from './assistant/viewportContext.mjs';
 
@@ -133,4 +134,26 @@ test('Drone flights filters Classic footage and preserves music and message',()=
  expect(preview().querySelector('a')).toHaveAttribute('href','/flights.html#emerald-surf');
  fireEvent.click(button('All scenes'));
  expect(button('Emerald shoreline')).toHaveAttribute('aria-pressed','true');
+});
+
+test('All scenes starts at the first drone even with a non-drone selection',()=>{
+ vi.spyOn(HTMLElement.prototype,'offsetLeft','get').mockImplementation(function(){
+  return this.classList.contains('scene-choice')?Array.from(this.parentNode.children).indexOf(this)*250:0;
+ });
+ open(true);
+ fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'Our adventure'}});
+ const gallery=document.querySelector('.scene-grid');
+ const menu=screen.getByLabelText('Choose background video');
+ expect(button('All scenes')).toHaveAttribute('aria-pressed','true');
+ expect(Array.from(gallery.children).slice(0,flights.length).map(el=>el.getAttribute('aria-label'))).toEqual(flights.map(f=>f.name));
+ expect(Array.from(menu.options).slice(0,flights.length).map(el=>el.value)).toEqual(flights.map(f=>f.id));
+ expect(gallery.scrollLeft).toBe(0);
+ expect(menu.value).toBe('half-dome');
+ fireEvent.click(button('Flowers'));
+ fireEvent.click(button('Daisies in bloom'));
+ fireEvent.click(button('All scenes'));
+ expect(gallery.scrollLeft).toBe(0);
+ expect(menu.value).toBe('daisies');
+ fireEvent.change(menu,{target:{value:'sky-pillars'}});
+ expect(gallery.scrollLeft).toBeGreaterThan(0);
 });

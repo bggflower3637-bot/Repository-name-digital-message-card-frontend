@@ -5,7 +5,7 @@ import flights from "./drone-catalog.json";
 import landscapes from "./scenic-catalog.json";
 import scenes from "./video-catalog.json";
 import {collection} from "./CollectionStudio";
-const scenic=[landscapes[0],...flights,...landscapes.slice(1)];
+const scenic=[...flights,...landscapes];
 export const backgrounds={blossoms:{name:"Pink blossoms",file:"blossoms.mp4"},butterflies:{name:"Butterfly garden",file:"butterflies.mp4",category:"garden"},...Object.fromEntries([...scenes,...scenic].map(s=>[s.id,{...s,src:"/video-library/"+s.file,poster:"/video-library/"+s.poster}]))};
 backgrounds.blossoms.category="flowers";
 export function backgroundSource(id){return backgrounds[id]?.src||"/backgrounds/"+backgrounds[id].file;}
@@ -13,12 +13,16 @@ export function backgroundFor(plan){return backgrounds[plan.backgroundId]?plan.b
 export default function MediaChoices({classic=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);
  const [sceneCategory,setSceneCategory]=useState("all");
- const gallery=useRef(null);
+ const gallery=useRef(null),lastBackground=useRef(background);
  const choices=classic?[...scenic.map(s=>[s.id,backgrounds[s.id]]),...Object.entries(backgrounds).filter(([,s])=>!s.scenic)]:Object.entries(backgrounds).filter(([id,s])=>!s.scenic||id===background);
  const visible=choices.filter(([,s])=>sceneCategory==='all'||s.category===sceneCategory);
  useEffect(()=>{
   const list=gallery.current;
   if(!classic||!list)return;
+  // Opening the gallery or returning to All scenes should start at the first flight.
+  const changed=lastBackground.current!==background;
+  lastBackground.current=background;
+  if(sceneCategory==='all'&&!changed){list.scrollLeft=0;return;}
   const selected=list.querySelector('[aria-pressed="true"]');
   list.scrollLeft=selected?selected.offsetLeft:0;
  },[background,sceneCategory,classic]);
