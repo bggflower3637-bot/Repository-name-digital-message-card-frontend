@@ -53,3 +53,5 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
  .simple-app dialog.classic-frame[data-expanded=true] video{object-fit:contain}
  .simple-app dialog.classic-frame[data-expanded=true] blockquote{max-width:50dvh;margin:auto}
 }
+
+.scene-choice .flight-tag{position:absolute;left:12px;top:14px;background:#21192aba;color:white;font:600 10px/1.4 system-ui;letter-spacing:.14em;padding:5px 9px;border-radius:16px}

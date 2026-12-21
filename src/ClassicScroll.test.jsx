@@ -117,3 +117,20 @@ test('Classic offers portrait landscapes, theme filtering and full-resolution se
  fireEvent.change(scene,{target:{value:'daisies'}});
  expect(button('Daisies in bloom')).toHaveAttribute('aria-pressed','true');
 });
+
+test('Drone flights filters Classic footage and preserves music and message',()=>{
+ open(true);
+ fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'Here we go'}});
+ fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'romantic'}});
+ fireEvent.click(button('Drone flights'));
+ expect(document.querySelectorAll('.scene-choice').length).toBeGreaterThanOrEqual(15);
+ expect(screen.queryByRole('button',{name:/Yosemite/})).toBeNull();
+ fireEvent.click(button('Emerald shoreline'));
+ expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/emerald-surf.mp4');
+ expect(preview().querySelector('audio')).toHaveAttribute('src','/collection/romantic.mp3');
+ expect(preview()).toHaveTextContent('Here we go');
+ expect(preview()).toHaveTextContent('Jack The Human');
+ expect(preview().querySelector('a')).toHaveAttribute('href','/flights.html#emerald-surf');
+ fireEvent.click(button('All scenes'));
+ expect(button('Emerald shoreline')).toHaveAttribute('aria-pressed','true');
+});

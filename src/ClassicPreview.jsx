@@ -89,6 +89,7 @@ export default function ClassicPreview({plan}){
    <div><small>Music</small><strong>{song?music.name:'No background music'}</strong></div>
    <div><small>Background</small><strong>{scene.name}</strong></div>
   </div>
+  {scene.category==='drone'&&<p className="classic-caption">Drone footage by {scene.artist} · <a href={'/flights.html#'+id} target="_blank" rel="noreferrer">CC BY 3.0 · Edited excerpt</a></p>}
   {plan.message!==plan.script&&<details><summary>Spoken words</summary><p dir="auto">{plan.script}</p></details>}
   <p className="classic-caption">{song?'Play your message and background with the selected music.':'Music is off for this preview.'} Narration and timed subtitles are added during production.</p>
  </section>;
