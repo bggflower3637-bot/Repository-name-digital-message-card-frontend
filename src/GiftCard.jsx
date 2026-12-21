@@ -12,10 +12,10 @@ export function CardCover({card=defaultCard}) {
   </div>;
 }
 
-export function GiftCard({card, senderName, recipientName, videoUrl,musicCredit}) {
+export function GiftCard({card, senderName, recipientName, videoUrl,musicCredit,onOpen}) {
   const [open,setOpen] = useState(false);
   return <div className="gift-experience">
-    {!open ? <button className="gift-closed" onClick={()=>setOpen(true)} aria-label="Open your card">
+    {!open ? <button className="gift-closed" onClick={()=>{setOpen(true);onOpen?.();}} aria-label="Open your card">
       <CardCover card={card}/><span className="gift-open-label">Tap to open your card</span>
     </button> : <div className="gift-inside">
       <div className="gift-opened-cover" aria-hidden="true"><CardCover card={card}/></div>

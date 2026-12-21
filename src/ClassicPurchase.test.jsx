@@ -30,6 +30,7 @@ test('private return shows real finished media and waits for an explicit send',a
  fireEvent.click(await screen.findByRole('button',{name:'Open your card'}));
  expect(screen.getByLabelText('Play your personal video')).toHaveAttribute('src','https://api.example.test/outputs/test.mp4');
  expect(screen.queryByText('Request a remake')).toBeNull();
+ fireEvent.click(screen.getByText('Send by Email'));
  expect(screen.getByText('Confirm & send card')).toBeDisabled();
  expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer fixture');
  expect(fetch).toHaveBeenCalledTimes(1);

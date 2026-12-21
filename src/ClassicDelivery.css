@@ -1,0 +1,11 @@
+.classic-delivery{padding:24px 0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.classic-delivery .delivery-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.simple-app .delivery-choices button{border:1px solid #b19b88;color:#422337;background:#fffaf3;font:600 15px/1.3 system-ui;min-height:56px;padding:9px 4px;border-radius:14px;cursor:pointer}
+.simple-app .delivery-choices button[aria-pressed=true]{color:white;background:#50273f}
+.classic-delivery .contact-choice label,.classic-delivery p{font-size:15px;line-height:1.55}
+.classic-delivery .contact-choice button{display:block;margin-top:12px}
+.classic-delivery details{margin-top:12px;padding:16px 0;border-top:1px solid #dccdbf}
+.classic-delivery summary{cursor:pointer;font-size:15px}
+.classic-delivery input:not([type=checkbox]){min-width:0;width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:10px;border:1px solid #b19b88}
+.classic-delivery .primary-button{justify-content:center;text-align:center}
+@media(max-width:360px){.classic-delivery .delivery-choices{grid-template-columns:1fr}}

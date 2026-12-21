@@ -87,7 +87,7 @@ export function ClassicReturn({apiBase}){
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>
     <p>Keep this private page to return to your card. Share only the finished card link.</p>
-    {status?.senderReview?.ready&&status.videoUrl?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false}/>:
+    {status?.senderReview?.ready&&status.videoUrl?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
      !error&&!status?.needsHelp&&<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
