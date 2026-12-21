@@ -1,0 +1,41 @@
+import React from 'react';
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {afterEach,beforeEach,test,vi,expect} from 'vitest';
+import SimpleStudio from './SimpleStudio';
+import flights from './drone-catalog.json';
+
+beforeEach(()=>{
+ sessionStorage.clear();localStorage.clear();window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();
+ vi.stubGlobal('fetch',vi.fn());URL.createObjectURL=()=> 'blob:portrait';URL.revokeObjectURL=vi.fn();
+});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+const button=name=>screen.getByRole('button',{name});
+const change=(label,value)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+test.each(['Person','Pet'])('Myself %s shows drone backgrounds first and preserves the message and music',subject=>{
+ render(<SimpleStudio apiBase="/api" assistantV1/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(button(/Let your photo speak/));
+ if(subject==='Pet')fireEvent.click(button('Pet'));
+ fireEvent.change(screen.getByLabelText(subject==='Pet'?'Add your pet photo':'Add your portrait'),{target:{files:[new File(['fixture'],'sample.jpg',{type:'image/jpeg'})]}});
+ change('Your message','Have a lovely day!');
+ fireEvent.click(button('Review wording'));
+ expect(screen.getByText(/This video plays behind your photo/)).toBeVisible();
+ const items=Array.from(document.querySelectorAll('.scene-choice'));
+ expect(items.slice(0,17).map(item=>item.getAttribute('aria-label'))).toEqual(flights.map(f=>f.name));
+ expect(items[0].querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
+ change('Choose background music','romantic');
+ fireEvent.click(items[1]);
+ expect(items[0].querySelector('video')).toBeNull();
+ const video=items[1].querySelector('video');
+ expect(video.muted&&video.loop&&video.playsInline).toBe(true);
+ expect(video.src).toContain(flights[1].file);
+ fireEvent.click(button('Preview with my photo'));
+ expect(screen.getByAltText('Your photo over the selected background')).toHaveAttribute('src','blob:portrait');
+ expect(document.querySelector('.scene-grid video')).toBeNull();
+ change('Choose background video',flights[5].id);
+ expect(document.querySelector('.photo-scene-layout video').src).toContain(flights[5].file);
+ fireEvent.click(button('Close layout preview'));
+ expect(items[5].querySelector('video').src).toContain(flights[5].file);
+ expect(screen.getByLabelText('Choose background music')).toHaveValue('romantic');
+ expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Have a lovely day!');
+ expect(fetch).not.toHaveBeenCalled();
+});

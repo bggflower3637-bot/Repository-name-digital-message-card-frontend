@@ -21,14 +21,16 @@ function SceneSample({id,poster}){
   if(!clip.autoplay)clip.play().catch(()=>{});
   return ()=>clip.pause();
  },[visible]);
- return <><video ref={ref} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/><LoopBlend video={ref} small/></>;
+ return <><video ref={ref} data-assistant-scene={id} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/><LoopBlend video={ref} small/></>;
 }
-export default function MediaChoices({classic=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
+export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);
+ const galleryMode=classic||talkingPhoto;
+ const [showLayout,setShowLayout]=useState(false);
  const [sceneCategory,setSceneCategory]=useState("all");
- const [sample,setSample]=useState(flights[0].id);
+ const [sample,setSample]=useState(talkingPhoto?background:flights[0].id);
  function selectScene(id,visualReason){
-  if(classic){
+  if(galleryMode){
    const clip=gallery.current?.querySelector('video');
    if(id===background&&clip?.paused)clip.play().catch(()=>{});
    setSample(id);
@@ -36,35 +38,42 @@ export default function MediaChoices({classic=false,plan,onChange,audioLabel="Yo
   onChange({...plan,backgroundId:id,visualReason});
  }
  const gallery=useRef(null),menuTarget=useRef(null);
- const choices=classic?[...scenic.map(s=>[s.id,backgrounds[s.id]]),...Object.entries(backgrounds).filter(([,s])=>!s.scenic)]:Object.entries(backgrounds).filter(([id,s])=>!s.scenic||id===background);
+ const choices=galleryMode?[...scenic.map(s=>[s.id,backgrounds[s.id]]),...Object.entries(backgrounds).filter(([,s])=>!s.scenic)]:Object.entries(backgrounds).filter(([id,s])=>!s.scenic||id===background);
  const visible=choices.filter(([,s])=>sceneCategory==='all'||s.category===sceneCategory);
  useEffect(()=>{
   const list=gallery.current;
-  if(!classic||!list)return;
+  if(!galleryMode||!list)return;
   if(sceneCategory==='all'){list.scrollLeft=0;return;}
   const selected=list.querySelector('[aria-pressed="true"]');
   list.scrollLeft=selected?selected.offsetLeft:0;
- },[sceneCategory,classic]);
+ },[sceneCategory,galleryMode]);
  // Only the dropdown needs to reveal a selection. Taps keep the gallery in place.
  useEffect(()=>{
   const list=gallery.current;
-  if(!classic||!list||menuTarget.current!==background)return;
+  if(!galleryMode||!list||menuTarget.current!==background)return;
   menuTarget.current=null;
   const selected=list.querySelector('[aria-pressed="true"]');
   if(selected)list.scrollLeft=selected.offsetLeft;
- },[background,classic]);
+ },[background,galleryMode]);
  function browse(direction){
   const list=gallery.current;
   const step=list.children[1]?.offsetLeft||list.clientWidth;
   list.scrollBy({left:direction*step,behavior:'smooth'});
  }
- if(readOnly)return <div className="media-choices"><p><strong>Music</strong> · {plan.musicEnabled?music.name:"No background music"}</p>{plan.musicEnabled&&<audio key={music.id} controls preload="none" src={musicSource(music)} aria-label={audioLabel} onPlay={soloMusic}/>}{plan.musicEnabled&&<MusicCredit track={music}/>}<p><strong>Background sample</strong> · {backgrounds[background].name}</p><video data-assistant-scene={background} key={background} controls playsInline muted loop preload="none" src={backgroundSource(background)} aria-label="Selected background video" style={{width:"100%",maxHeight:240,borderRadius:14}}/><p className="concierge-disclosure">This is a background-only sample, not your finished card. Your finished card includes the spoken message, music and timed subtitles. Production starts after your order is confirmed.</p></div>;
- return <div className="media-choices">
+ const scene=backgrounds[background];
+ const explanation=talkingPhoto&&<div className="photo-scene-intro">
+  <h3>Background for your talking photo</h3>
+  <p>This video plays behind your photo. Your photo stays in the center, with subtitles below.</p>
+ </div>;
+ const credit=talkingPhoto&&scene.category==='drone'&&<p>Drone footage by {scene.artist} · <a href={'/flights.html#'+background} target="_blank" rel="noreferrer">CC BY 3.0 · Edited excerpt</a></p>;
+ if(readOnly)return <div className="media-choices"><p><strong>Music</strong> · {plan.musicEnabled?music.name:"No background music"}</p>{plan.musicEnabled&&<audio key={music.id} controls preload="none" src={musicSource(music)} aria-label={audioLabel} onPlay={soloMusic}/>}{plan.musicEnabled&&<MusicCredit track={music}/>}{explanation}<p><strong>Background sample</strong> · {backgrounds[background].name}</p><video data-assistant-scene={background} key={background} controls playsInline muted loop preload="none" src={backgroundSource(background)} aria-label="Selected background video" style={{width:"100%",maxHeight:240,borderRadius:14}}/>{credit}<p className="concierge-disclosure">This is a background-only sample, not your finished card. Your finished card includes the spoken message, music and timed subtitles. Production starts after your order is confirmed.</p></div>;
+ return <div className="media-choices" data-photo-scenes={talkingPhoto||undefined}>
  {classic&&<div className="classic-section" data-classic-music=""><span className="simple-kicker">THE SOUND</span><h3>Music</h3></div>}
  <label className="field">Choose background music<select value={plan.musicId||plan.tone} onChange={e=>onChange({...plan,...(classic?{musicEnabled:true}:{}),...(collection[e.target.value]?{tone:e.target.value,musicId:""}:{musicId:e.target.value}),musicReason:"You selected this instrumental from our collection."})}>{Object.entries(collection).map(([id,item])=><option key={id} value={id}>{item.name} · {item.label}</option>)}<optgroup label="Music library">{tracks.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</optgroup></select></label><MusicLibrary plan={plan} onChange={onChange}/><label><input type="checkbox" checked={plan.musicEnabled} onChange={e=>onChange({...plan,musicEnabled:e.target.checked})}/> Include background music</label>{plan.musicEnabled&&<audio key={music.id} controls preload="none" src={musicSource(music)} aria-label={audioLabel} onPlay={soloMusic}/>}
  {classic&&<div className="classic-section" data-classic-background=""><span className="simple-kicker">THE SCENE</span><h3>Background</h3></div>}
- <label className="field">Choose background video<select value={background} onChange={e=>{menuTarget.current=e.target.value;setSceneCategory("all");selectScene(e.target.value,"You selected this nature scene from our collection.");}}>{choices.map(([id,item])=><option key={id} value={id}>{item.name}</option>)}</select></label><div className="media-category-buttons" role="group" aria-label="Video themes">{Object.entries({all:"All scenes",...(classic?{drone:"Drone flights",mountain:"Mountains",ocean:"Ocean"}:{}),flowers:"Flowers",garden:classic?"Meadows & gardens":"Gardens",water:"Water & rivers",sky:"Sky & sunset",forest:"Forests"}).filter(([id])=>id==="all"||Object.values(backgrounds).some(s=>s.category===id)).map(([id,label])=><button type="button" key={id} aria-pressed={sceneCategory===id} onClick={()=>setSceneCategory(id)}>{label}</button>)}</div>
- {classic&&<div className="scenic-nav">
+ {explanation}
+ <label className="field">Choose background video<select value={background} onChange={e=>{menuTarget.current=e.target.value;setSceneCategory("all");selectScene(e.target.value,"You selected this nature scene from our collection.");}}>{choices.map(([id,item])=><option key={id} value={id}>{item.name}</option>)}</select></label><div className="media-category-buttons" role="group" aria-label="Video themes">{Object.entries({all:"All scenes",...(galleryMode?{drone:"Drone flights",mountain:"Mountains",ocean:"Ocean"}:{}),flowers:"Flowers",garden:galleryMode?"Meadows & gardens":"Gardens",water:"Water & rivers",sky:"Sky & sunset",forest:"Forests"}).filter(([id])=>id==="all"||Object.values(backgrounds).some(s=>s.category===id)).map(([id,label])=><button type="button" key={id} aria-pressed={sceneCategory===id} onClick={()=>setSceneCategory(id)}>{label}</button>)}</div>
+ {galleryMode&&<div className="scenic-nav">
   <span>{visible.length} {visible.length===1?'scene':'scenes'} · Tap to select</span>
   {visible.length>1&&<><button type="button" aria-label="Previous scenes" onClick={()=>browse(-1)}>‹</button>
   <button type="button" aria-label="Next scenes" onClick={()=>browse(1)}>›</button></>}
@@ -73,11 +82,26 @@ export default function MediaChoices({classic=false,plan,onChange,audioLabel="Yo
   const poster=s.poster||'/backgrounds/'+id+'.jpg';
   return <button type="button" className="scene-choice" aria-label={s.name} key={id} aria-pressed={id===background}
    onClick={()=>selectScene(id,"You selected this background scene.")}>
-   {classic&&id===background&&sample===id
+   {galleryMode&&id===background&&sample===id&&!(talkingPhoto&&photoUrl&&showLayout)
     ?<SceneSample id={id} poster={poster}/>
-    :(s.poster||classic)&&<img src={poster} alt="" loading="lazy" decoding="async"/>}
+    :(s.poster||galleryMode)&&<img src={poster} alt="" loading="lazy" decoding="async"/>}
    {s.category==="drone"&&<span className="flight-tag">DRONE</span>}{s.name}
   </button>;
  })}</div>
- {!classic&&<><video data-assistant-scene={background} key={background} controls playsInline muted loop preload="none" src={backgroundSource(background)} aria-label="Selected background video" style={{width:"100%",maxHeight:240,borderRadius:14}}/><p className="concierge-disclosure">Watch the scene and listen to the music before choosing. These are separate samples without narration or subtitles; your finished card combines them with your spoken message and timed subtitles. Other settings can be requested, and we’ll suggest the closest available scene.</p></>}</div>;
+ {talkingPhoto&&<>
+  <p><strong>Selected background · {scene.name}</strong></p>
+  {credit}
+  {photoUrl&&<>
+   <button type="button" className="text-button" aria-expanded={showLayout} onClick={()=>setShowLayout(!showLayout)}>{showLayout?'Close layout preview':'Preview with my photo'}</button>
+   {showLayout&&<>
+    <div className="photo-scene-layout">
+     <SceneSample key={background} id={background} poster={scene.poster||'/backgrounds/'+background+'.jpg'}/>
+     <img src={photoUrl} alt="Your photo over the selected background"/>
+     <span>Subtitles appear here</span>
+    </div>
+    <p>Layout preview only. Your photo will speak in the finished video.</p>
+   </>}
+  </>}
+ </>}
+ {!galleryMode&&<><video data-assistant-scene={background} key={background} controls playsInline muted loop preload="none" src={backgroundSource(background)} aria-label="Selected background video" style={{width:"100%",maxHeight:240,borderRadius:14}}/><p className="concierge-disclosure">Watch the scene and listen to the music before choosing. These are separate samples without narration or subtitles; your finished card combines them with your spoken message and timed subtitles. Other settings can be requested, and we’ll suggest the closest available scene.</p></>}</div>;
 }
