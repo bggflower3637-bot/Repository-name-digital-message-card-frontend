@@ -37,7 +37,9 @@ export function nextDmc(state) {
       if (state.product === 'photo' && !state.photo) return hint('portrait', 'photo', 'Choose a portrait, then tell me who the card is for and what you want to say.');
       if (state.product === 'photo' && !state.consent) return hint('portrait_permission', 'permission', 'Your portrait is selected. Confirm permission before continuing.');
       return state.storyReady ? hint('story_ready', 'story', 'Your story is entered. You can request a recommendation or keep your own words.') : hint('story', 'story', 'Tell me who it is for and the feeling you want to share. You can type or use voice.');
-    case 'message_review': return state.contactReady ? hint('review_details', 'production_details_review', 'Review production details checks your final settings before approval. It does not start production.') : hint('complete_details', 'contacts', 'After reviewing words and music, Continue to details opens order and contact information.');
+    case 'message_review':
+      if(state.product==='classic')return hint('classic_scroll','message','Your words are ready. Scroll down for music, background and a preview.');
+      return state.contactReady ? hint('review_details', 'production_details_review', 'Review production details checks your final settings before approval. It does not start production.') : hint('complete_details', 'contacts', 'After reviewing words and music, Continue to details opens order and contact information.');
     case 'production_review': return hint('production_approval','result','Confirm your photo, exact words, voice and music. Only approve production when everything is final. Changes after generation require a new production with an additional cost.');
     case 'preview_send': return hint('preview', 'result', 'Inspect the finished card first. Sending or confirming an order is always your decision.');
     case 'generating': return hint('generating', 'result', 'Your saved request is being processed. Keep this page or check its status; there is no need to start another video.');

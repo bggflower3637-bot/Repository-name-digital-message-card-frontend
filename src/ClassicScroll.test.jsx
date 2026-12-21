@@ -1,0 +1,98 @@
+import React from 'react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {afterEach,beforeEach,expect,test,vi} from 'vitest';
+import SimpleStudio from './SimpleStudio';
+import {viewportContext} from './assistant/viewportContext.mjs';
+
+const first={stage:'draft',title:'A letter',message:'My card message',script:'My spoken words',reply:'Ready.',tone:'warm',musicEnabled:true,voiceStyle:'female_soft',backgroundId:'blossoms'};
+const button=name=>screen.getByRole('button',{name});
+const preview=()=>screen.getByRole('region',{name:'Preview'});
+function open(manual){
+ render(<SimpleStudio assistantV1 apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:manual?'Create it myself':'Create with AI help'}));
+ fireEvent.click(button(/01 \/ CLASSIC/));
+}
+function checkOrder(text){
+ const music=screen.getByLabelText('Choose background music');
+ const video=screen.getByLabelText('Choose background video');
+ expect(music).toBeEnabled();expect(video).toBeEnabled();
+ expect(music.compareDocumentPosition(video)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(video.compareDocumentPosition(preview())&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(preview()).toHaveTextContent(text);
+ expect(screen.queryByRole('button',{name:/^Continue|Refine my recommendation|Start a new idea/})).toBeNull();
+ expect(screen.queryByLabelText(/Music you have in mind/)).toBeNull();
+}
+beforeEach(()=>{
+ sessionStorage.clear();localStorage.clear();
+ window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();
+ vi.stubGlobal('fetch',vi.fn());
+});
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
+
+test('own words reveal editable choices immediately; preview follows changes with production still gated',()=>{
+ open(true);
+ const editor=screen.getByLabelText('Your message');
+ fireEvent.change(editor,{target:{value:'My own words'}});
+ checkOrder('My own words');
+ fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'romantic'}});
+ fireEvent.click(button('Cloud drift'));
+ fireEvent.change(editor,{target:{value:'Revised words'}});
+ expect(preview()).toHaveTextContent('Revised words');
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ expect(editor).toHaveValue('Revised words');
+ expect(editor).toBeVisible();
+ expect(preview()).toHaveTextContent('Revised words');
+ expect(screen.getByLabelText('Choose background music')).toHaveValue('romantic');
+ expect(within(preview()).getByLabelText('Preview background').getAttribute('src')).toContain('cloud');
+ expect(preview()).toHaveTextContent('Cloud drift');
+ fireEvent.click(screen.getByLabelText('Include background music'));
+ expect(preview()).toHaveTextContent('No background music');
+ fireEvent.click(button('Review production details'));
+ expect(screen.queryByRole('button',{name:/Approve &/})).toBeNull();
+ expect(fetch).not.toHaveBeenCalled();
+});
+
+test('typed draft waits for acceptance; words and independent script survive scene and wording edits',async()=>{
+ fetch.mockResolvedValue({ok:true,json:async()=>({ok:true,textChat:true,plan:first})});
+ open(false);
+ fireEvent.change(screen.getByLabelText('Message AI Help'),{target:{value:'A letter please'}});
+ fireEvent.click(button('Send'));
+ const apply=await screen.findByRole('button',{name:'Use this draft'});
+ expect(screen.queryByLabelText('Choose background music')).toBeNull();
+ fireEvent.click(apply);checkOrder(first.message);
+ fireEvent.click(button('Edit'));
+ fireEvent.change(screen.getByLabelText('Message inside your card'),{target:{value:'Adjusted wording'}});
+ expect(preview()).toHaveTextContent('Adjusted wording');
+ expect(screen.getByLabelText('Your message')).toHaveValue(first.script);
+ fireEvent.click(button('Done'));
+ expect(fetch).toHaveBeenCalledTimes(1);
+});
+test('voice delivers directly into a scrollable card without moving, including after customer media selection',async()=>{
+ let socket;
+ vi.stubGlobal('WebSocket',class{constructor(){socket=this;}readyState=1;send=vi.fn();close(){}});
+ vi.stubGlobal('AudioContext',class{sampleRate=24000;resume=async()=>{};close=async()=>{};audioWorklet={addModule:async()=>{}};createMediaStreamSource(){return {connect(){},disconnect(){}};}});
+ vi.stubGlobal('AudioWorkletNode',class{port={};connect(){}disconnect(){}});
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[]})}});
+ fetch.mockResolvedValue({ok:true,json:async()=>({ticket:'fixture'})});
+ open(false);
+ fireEvent.click(button('Use voice guidance'));
+ await waitFor(()=>expect(socket?.onmessage).toBeTruthy());
+ const emit=data=>act(()=>{socket.onmessage({data:JSON.stringify(data)});});
+ emit({type:'ready'});
+ const plan=message=>emit({type:'plan',mode:'quick',draftId:'id',plan:{...first,message}});
+ const animate=vi.fn(()=>({finished:Promise.resolve(),cancel(){}}));
+ document.getElementById('create-card').animate=animate;
+ plan('Voice draft');checkOrder('Voice draft');
+ fireEvent.click(button('Cloud drift'));
+ fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'romantic'}});
+ plan('New voice draft');checkOrder('New voice draft');
+ expect(screen.getByLabelText('Choose background music')).toHaveValue('romantic');
+ expect(preview()).toHaveTextContent('Cloud drift');
+ emit({type:'navigation_command',id:'nav',target:'advance_classic'});
+ expect(animate).not.toHaveBeenCalled();
+ const box=document.querySelector('[data-card-preview]');
+ box.getBoundingClientRect=()=>({top:60,bottom:310,height:250,width:250,left:0,right:250});
+ expect(viewportContext().visible).toContain('classic_preview');
+ expect(viewportContext().visible).not.toContain('classic_next');
+ expect(fetch).toHaveBeenCalledTimes(1);
+});

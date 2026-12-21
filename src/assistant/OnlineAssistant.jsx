@@ -1,3 +1,4 @@
+import {viewportContext} from './viewportContext.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {createAssistantEngine} from './core.mjs';
 import {dmcAdapter,selectors} from './dmcAdapter.mjs';
@@ -14,7 +15,27 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
  useEffect(()=>{try{const saved=JSON.parse(sessionStorage.getItem(METRICS)||'null');if(saved?.expiresAt<=Date.now())sessionStorage.removeItem(METRICS);}catch{sessionStorage.removeItem(METRICS);}},[]);
  useEffect(()=>{engine.current.setMode(mode);if(consent&&mode==='ai')engine.current.update(snapshot);if(mode!=='ai'){setMessage(null);setAnchor(null);}},[snapshot,mode,consent]);
  useEffect(()=>{
-  if(!consent||mode!=='ai')return;
+  setMessage(null);
+  if(!consent||mode!=='ai'||voiceActive)return;
+  if(snapshot.product==='classic'&&snapshot.stage==='message_review'){
+   const update=()=>{
+    const view=viewportContext();
+    const hints={
+     contacts:'Check your request details. You can still change your card above.',
+     classic_preview:'Preview your message over the scene. You can change the music and background above.',
+     backgrounds:'Pick a background here. Your preview updates below.',
+     music:'Choose music here, or turn it off. Backgrounds follow the music.',
+     message:'Review your words here. Scroll down to choose music.'
+    };
+    const id=Object.keys(hints).find(id=>view.visible.includes(id));
+    setMessage(id?{text:hints[id]}:null);
+   };
+   let frame;
+   const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+   const events=['scroll','resize','conversation-layout','change'];
+   events.forEach(event=>window.addEventListener(event,refresh,true));refresh();
+   return ()=>{events.forEach(event=>window.removeEventListener(event,refresh,true));cancelAnimationFrame(frame);};
+  }
   let lastScroll=0,lastPersist=0;
   const knownTarget=node=>{if(!(node instanceof Element)||node.closest('.online-assistant'))return '';return Object.keys(selectors).find(key=>node.closest(selectors[key]))||'';};
   const click=event=>{const target=knownTarget(event.target);if(target)engine.current.record({type:target==='back'?'back':'click',target});};
@@ -28,7 +49,7 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
    if(metricsEnabled.current&&Date.now()-lastPersist>=10000){lastPersist=Date.now();try{sessionStorage.setItem(METRICS,JSON.stringify({expiresAt:Date.now()+86400000,report:engine.current.report()}));}catch{}}
   },1000);
   return()=>{clearInterval(timer);observer?.disconnect();document.removeEventListener('click',click,true);document.removeEventListener('input',input,true);window.removeEventListener('scroll',scroll);};
- },[consent,mode,voiceActive,snapshot.stage]);
+ },[consent,mode,voiceActive,snapshot.stage,snapshot.product]);
  function allow(voice){engine.current.allow();engine.current.setMode('ai');engine.current.update(state.current);setConsent(true);setMessage(null);onEnable(voice);}
  function revoke(){engine.current.revoke();setConsent(false);setMessage(null);setAnchor(null);sessionStorage.removeItem(METRICS);onMyself();}
  if(!intent)return null;

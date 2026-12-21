@@ -11,9 +11,9 @@ function spokenHint(text,screen){
  if(!/(?:tap|press|click|scroll|choose|select|눌러|누르|스크롤|선택|터치|タップ|押して|スクロール|pulsa|toca)/i.test(text))return;
  const targets=screen?.product==='unselected'
   ?{classic_choice:/classic|클래식|クラシック/i,photo_choice:/talking photo|토킹|말하는 사진|トーキング/i,singing_choice:/singing|싱잉|노래하는|シンギング/i}
-  :screen?.product==='classic'?{classic_next:/continue|next step|다음|계속|次へ/i,story:/story field|text box|입력란|입력창|入力欄/i}:{};
+  :screen?.product==='classic'?{music:/music|음악|音楽/i,backgrounds:/background|배경|背景/i,classic_preview:/preview|미리보기|プレビュー/i,story:/story field|text box|입력란|입력창|入力欄/i}:{};
  const matches=Object.keys(targets).filter(id=>targets[id].test(text));
- if(matches.length===1&&!(matches[0]==='classic_next'&&screen.classicStep==='confirm'))return matches[0];
+ if(matches.length===1)return matches[0];
 }
 import {StepGuideAudio,guideLanguage} from './assistant/stepGuide.mjs';
 import {VoicePlayback} from "./voicePlayback";

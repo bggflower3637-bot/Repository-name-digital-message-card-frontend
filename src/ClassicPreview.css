@@ -1,0 +1,22 @@
+.simple-app [data-classic-scroll] .simple-review{max-width:760px;margin-inline:auto;min-width:0}
+.simple-app [data-classic-scroll] .simple-review-grid{gap:0}
+.simple-app [data-classic-scroll] .media-choices{display:block;min-width:0}
+.simple-app [data-classic-scroll] .media-choices select{width:100%;max-width:100%;min-width:0}
+.simple-app [data-classic-scroll] .music-track-list{max-height:min(320px,45dvh);overflow:auto}
+.simple-app [data-classic-scroll] .media-choices audio{max-width:100%}
+.simple-app [data-classic-scroll] .classic-section,.simple-app .classic-preview,.simple-app [data-classic-scroll] .classic-details-title{border-top:1px solid #ddc8b7;margin:32px 0 16px;padding-top:24px}
+.simple-app [data-classic-scroll] .classic-section h3,.simple-app .classic-preview h3,.simple-app [data-classic-scroll] .classic-details-title{font:italic 600 clamp(26px,4vw,36px)/1.15 Georgia,serif;color:#724557;margin-bottom:16px}
+.simple-app .classic-section h3,.simple-app .classic-preview h3{margin-top:5px}
+.classic-frame{isolation:isolate;position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(140deg,#6d445e,#514568);min-height:275px;aspect-ratio:16/10}
+.classic-frame video,.classic-frame:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.classic-frame:after{content:"";pointer-events:none;background:linear-gradient(transparent,#1d132975 22%,#1d132975 75%,transparent)}
+.simple-app .classic-frame blockquote{position:absolute;z-index:1;inset:14% 7% 23%;overflow:auto;align-content:safe center;text-align:center;color:white;background:transparent;margin:0;padding:4px;border:none;font:italic 500 clamp(19px,3vw,29px)/1.4 Georgia,serif;text-shadow:0 1px 6px #1e0b23;white-space:pre-wrap;overflow-wrap:anywhere}
+.classic-summary{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 0 8px}
+.classic-summary strong,.classic-summary small{display:block;overflow-wrap:anywhere}
+.classic-summary small{margin-bottom:4px;color:#785d6e}
+.simple-app .classic-preview .classic-caption{font-size:13px;line-height:1.5}
+@media(max-width:550px){.classic-frame{aspect-ratio:4/5}.simple-app [data-classic-scroll] .scene-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.simple-app [data-classic-scroll] .simple-review{padding-inline:14px}}
+
+.simple-app [data-classic-scroll] .classic-scroll-cue{font-weight:600;color:#714459;margin:.8rem 0}
+.simple-app [data-classic-scroll] .concierge-story-control{margin-bottom:9px}
+.simple-app [data-classic-scroll] .media-choices .classic-section:first-child{border-top:none;margin-top:8px;padding-top:5px}

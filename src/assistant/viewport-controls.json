@@ -40,7 +40,7 @@
     "label": "Your story"
   },
   "message": {
-    "selector": ".simple-written-message",
+    "selector": ".simple-written-message, [data-classic-scroll] #message-review-content textarea",
     "label": "Your card message"
   },
   "lyrics": {
@@ -60,16 +60,20 @@
     "label": "Create my singing video"
   },
   "music": {
-    "selector": ".music-library, .simple-atmosphere",
+    "selector": ".media-library, .simple-atmosphere, [data-classic-music]",
     "label": "Music collection"
   },
   "backgrounds": {
-    "selector": ".scene-grid",
+    "selector": ".scene-grid, [data-classic-background]",
     "label": "Background video choices"
   },
   "background_sample": {
     "selector": ".media-choices video",
     "label": "Selected background sample (not finished card)"
+  },
+  "classic_preview": {
+    "selector": "[data-card-preview]",
+    "label": "Classic preview with message and selected background (no final narration)"
   },
   "message_preview": {
     "selector": "#message-preview",
