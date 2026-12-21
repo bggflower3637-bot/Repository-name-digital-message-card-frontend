@@ -38,19 +38,21 @@
 .scenic-nav{display:flex;align-items:center;gap:8px;color:#714459;font-size:14px}
 .scenic-nav span{margin-right:auto}
 .simple-app .scenic-nav button{border:1px solid #d9c3a0;border-radius:50%;background:#fff9ed;color:#704559;height:44px;width:44px;cursor:pointer;font:26px/1 Georgia}
+.simple-app .classic-player-slot{width:min(100%,420px);aspect-ratio:9/16;margin:auto}
 .simple-app dialog.classic-frame{margin:auto;inset:auto;width:min(100%,420px);padding:0;border:none;max-width:none;max-height:none;aspect-ratio:9/16;box-sizing:border-box;color:white}
 .simple-app .classic-frame .classic-expand{position:absolute;z-index:3;right:14px;top:max(14px,env(safe-area-inset-top));background:#29192bbc;color:white;border:1px solid #fff8;padding:10px 14px;min-height:44px;font:600 14px/1.3 system-ui;border-radius:24px;cursor:pointer}
 .simple-app .classic-frame .classic-play{bottom:max(18px,env(safe-area-inset-bottom))}
 .simple-app .classic-frame [role=alert]{top:20%}
 .simple-app .classic-frame blockquote{inset:16% 7%;font-size:clamp(21px,5vw,30px)}
 .simple-app dialog.classic-frame[data-expanded=true]{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;margin:0;z-index:99999;border-radius:0;background:#17111c}
+.simple-app dialog.classic-frame[data-expanded=true] video{object-fit:contain;object-position:center}
+.simple-app [data-classic-scroll]:has(.classic-frame[data-expanded=true]) .scene-choice video{display:none}
 body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 @media(max-width:550px){
- .simple-app dialog.classic-frame:not([data-expanded=true]){width:calc(100vw - 32px);left:50%;transform:translateX(-50%)}
+ .simple-app .classic-player-slot{width:calc(100vw - 32px);position:relative;left:50%;transform:translateX(-50%)}
 }
 @media(min-aspect-ratio:1/1){
  .simple-app dialog.classic-frame[data-expanded=true]:before{content:"";position:absolute;inset:-36px;background:var(--poster) center/cover;filter:blur(26px) brightness(.58)}
- .simple-app dialog.classic-frame[data-expanded=true] video{object-fit:contain}
  .simple-app dialog.classic-frame[data-expanded=true] blockquote{max-width:50dvh;margin:auto}
 }
 

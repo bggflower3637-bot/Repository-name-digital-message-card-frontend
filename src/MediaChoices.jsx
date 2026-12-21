@@ -1,5 +1,6 @@
 import React,{useState,useRef,useEffect} from "react";
 import MusicLibrary,{musicFor,musicSource,MusicCredit,soloMusic} from "./MusicLibrary";
+import useMediaVisible from './useMediaVisible';
 import tracks from "./music-catalog.json";
 import flights from "./drone-catalog.json";
 import landscapes from "./scenic-catalog.json";
@@ -12,11 +13,14 @@ export function backgroundSource(id){return backgrounds[id]?.src||"/backgrounds/
 export function backgroundFor(plan){return backgrounds[plan.backgroundId]?plan.backgroundId:["romantic","sympathy","calm"].includes(plan.tone)?"butterflies":"blossoms";}
 function SceneSample({id,poster}){
  const ref=useRef(null);
+ const visible=useMediaVisible(ref);
  React.useLayoutEffect(()=>{
   const clip=ref.current;
+  if(!visible)return;
+  if(!clip.autoplay)clip.play().catch(()=>{});
   return ()=>clip.pause();
- },[]);
- return <video ref={ref} aria-hidden="true" muted playsInline loop autoPlay poster={poster} src={backgroundSource(id)}/>;
+ },[visible]);
+ return <video ref={ref} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/>;
 }
 export default function MediaChoices({classic=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);
@@ -70,7 +74,7 @@ export default function MediaChoices({classic=false,plan,onChange,audioLabel="Yo
    onClick={()=>selectScene(id,"You selected this background scene.")}>
    {classic&&id===background&&sample===id
     ?<SceneSample id={id} poster={poster}/>
-    :(s.poster||classic)&&<img src={poster} alt="" loading="lazy"/>}
+    :(s.poster||classic)&&<img src={poster} alt="" loading="lazy" decoding="async"/>}
    {s.category==="drone"&&<span className="flight-tag">DRONE</span>}{s.name}
   </button>;
  })}</div>

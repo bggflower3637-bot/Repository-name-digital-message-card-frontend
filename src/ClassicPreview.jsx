@@ -6,15 +6,25 @@ import './ClassicPreview.css';
 function PreviewPlayer({scene,videoSrc,song,message}){
  const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
  const [expanded,setExpanded]=useState(false);
+ const returnPoint=useRef(null);
  function toggleSize(){
-  const box=frame.current;
-  if(box.showModal&&box.show){
-   box.close();
-   if(expanded)box.show();
-   else box.showModal();
-  }
+  if(expanded&&playing)pause();
+  if(!expanded)returnPoint.current={top:window.scrollY,focus:document.activeElement};
   setExpanded(!expanded);
  }
+ React.useLayoutEffect(()=>{
+  const box=frame.current,origin=returnPoint.current;
+  if(!origin||!box.showModal)return;
+  // Switch dialog modes after sizing the player. Native show() would scroll to its first button.
+  box.close();
+  if(expanded)box.showModal();
+  else{
+   box.open=true;
+   origin.focus?.focus({preventScroll:true});
+   returnPoint.current=null;
+  }
+  window.scrollTo({top:origin.top,behavior:'instant'});
+ },[expanded]);
  const [playing,setPlaying]=useState(false),[error,setError]=useState(false);
  function pause(){
   attempt.current++;
@@ -39,13 +49,8 @@ function PreviewPlayer({scene,videoSrc,song,message}){
    track?.pause();
   };
  },[]);
- function align(){
-  const clip=video.current,track=audio.current;
-  if(!track||!clip||!track.duration||!clip.duration)return;
-  const position=track.currentTime%clip.duration;
-  if(Math.abs(clip.currentTime-position)>.4&&!clip.seeking)clip.currentTime=position;
- }
  async function play(){
+  if(!expanded)toggleSize();
   const clip=video.current,track=audio.current,token=++attempt.current;
   clip.closest('[data-classic-scroll]')?.querySelectorAll('.media-choices audio').forEach(a=>{if(!a.paused)a.pause();});
   setPlaying(true);
@@ -53,7 +58,6 @@ function PreviewPlayer({scene,videoSrc,song,message}){
   try{
    // Start both within the tap, before yielding user activation on mobile.
    await Promise.all([clip.play(),track?.play()]);
-   if(token===attempt.current)align();
   }catch{
    if(token!==attempt.current)return;
    pause();
@@ -63,10 +67,10 @@ function PreviewPlayer({scene,videoSrc,song,message}){
  function interrupted(event){
   if(playing&&event.currentTarget.paused)pause();
  }
- return <dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
-  <video ref={video} preload="metadata" playsInline muted loop poster={scene.poster}
+ return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
+  <video ref={video} preload="none" playsInline muted loop poster={scene.poster}
    src={videoSrc} aria-label="Preview background" onPause={interrupted}/>
-  {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted} onTimeUpdate={align}/>}
+  {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted}/>}
   <button className="classic-expand" type="button" onClick={toggleSize}>
    <span aria-hidden="true">{expanded?'✕':'⛶'}</span> {expanded?'Close':'Full screen'}
   </button>
@@ -75,7 +79,7 @@ function PreviewPlayer({scene,videoSrc,song,message}){
   <button type="button" className="classic-play" onClick={playing?pause:play}>
    <span aria-hidden="true">{playing?'Ⅱ':'▶'}</span> {playing?'Pause preview':'Play preview'}
   </button>
- </dialog>;
+ </dialog></div>;
 }
 
 export default function ClassicPreview({plan}){

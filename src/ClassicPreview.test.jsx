@@ -57,16 +57,38 @@ test('rejected audio stops the scene and permits a retry',async()=>{
  expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('full screen preserves both media elements, message and playback',async()=>{
+test('full screen preserves both media elements and message and plays on request',async()=>{
  const {container}=render(view(card));
- await click();
  const video=container.querySelector('video'),audio=container.querySelector('.classic-frame audio');
  await click('Full screen');
+ expect(play).not.toHaveBeenCalled();
+ await click();
  expect(container.querySelector('[data-expanded=true]')).toHaveTextContent(card.message);
  expect(screen.getByRole('button',{name:'Pause preview'})).toBeVisible();
  await click('Close');
  expect(container.querySelector('video')).toBe(video);
  expect(container.querySelector('.classic-frame audio')).toBe(audio);
- expect(pause).not.toHaveBeenCalled();
+ expect(pause.mock.contexts).toEqual([video,audio]);
  expect(play).toHaveBeenCalledTimes(2);
+});
+
+test('Play preview centers the whole card and Close stops the music and video',async()=>{
+ const {container}=render(view(card));
+ const box=screen.getByRole('dialog',{name:'Card player'});
+ await click();
+ expect(box).toHaveAttribute('data-expanded','true');
+ await click('Close');
+ expect(box).toHaveAttribute('data-expanded','false');
+ expect(pause.mock.contexts).toEqual([container.querySelector('video'),container.querySelector('.classic-frame audio')]);
+});
+test('music time updates never seek the looping background even at a loop boundary',async()=>{
+ const {container}=render(view(card));
+ const clip=container.querySelector('video'),song=container.querySelector('.classic-frame audio');
+ Object.defineProperty(clip,'duration',{value:10});
+ Object.defineProperty(song,'duration',{value:90});
+ await click();
+ clip.currentTime=9.95;
+ song.currentTime=10.05;
+ fireEvent.timeUpdate(song);
+ expect(clip.currentTime).toBe(9.95);
 });

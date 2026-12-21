@@ -1,9 +1,13 @@
 import React, {useEffect, useRef, useState} from "react";
 import "./PhoneHero.css";
+import useMediaVisible from "./useMediaVisible";
 
 export default function PhoneHero({onCreate,onCreateMyself} = {}) {
   const [stage, setStage] = useState(0);
-  const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const demo=useRef(null);
+  const visible=useMediaVisible(demo);
+  const [enabled, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const playing=enabled && visible;
   const video = useRef(null);
   const [sound, setSound] = useState(false);
   const [ready, setReady] = useState(false);
@@ -37,7 +41,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
       <div className="phone-hero-actions"><div className="hero-voice-entry"><div className="hero-floral-choices" role="group" aria-label="Create your card"><a className="hero-floral-choice hero-floral-ai" href="#create-with-ai" onClick={onCreate} aria-label="Create with AI help" aria-describedby="hero-voice-notice"><span className="hero-choice-flower" aria-hidden="true"/><span>AI Help</span><small>Type or speak</small></a><a className="hero-floral-choice hero-floral-myself" href="#create-with-ai" onClick={onCreateMyself} aria-label="Create it myself"><span className="hero-choice-flower" aria-hidden="true"/><span>Myself</span></a></div><small id="hero-voice-notice">Multilingual AI help • Type or speak in your language.</small></div><a className="phone-sample-link" href="/sample-card">Open a sample card</a></div>
       <p className="photo-story-delivery">Made by you. Opened on their phone. Shared with one link.</p>
     </div>
-    <div className="phone-demo">
+    <div ref={demo} className="phone-demo">
       <div className="phone-demo-photo">
         <img className="phone-hand" src="/phone-in-living-room-v2.png" width="1024" height="1536" alt="A hand holding a digital message card on a phone, with a softly blurred living room behind it" fetchPriority="high"/>
         <div className={"phone-demo-screen stage-"+stage}>
@@ -54,7 +58,7 @@ export default function PhoneHero({onCreate,onCreateMyself} = {}) {
         </div>
         {stage === 2 && ready && (turned || reducedMotion) && time > 0.15 && <div className="photo-story-source" aria-label="Illustration of turning a still portrait into a video"><img src="/demo/birthday-preview-v1.jpg" width="360" height="640" alt="Still frame of the sample portrait"/><span>Start with<br/><strong>one photo</strong></span><svg className="photo-story-arrow" viewBox="0 0 60 45" fill="none" aria-hidden="true"><path d="M3 40C25 43 42 31 48 8M36 15L49 5L56 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>}
       </div>
-      <div className="phone-demo-controls"><span>Photo → talking video → a card to keep</span><button type="button" onClick={()=>setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button><button type="button" onClick={()=>{setStage(0);setPlaying(true);}}>Replay</button><button type="button" aria-pressed={sound} onClick={()=>{if(!sound){setStage(2);setPlaying(true);}setSound(!sound);}}>{sound ? "Mute sample" : "Hear sample"}</button></div>
+      <div className="phone-demo-controls"><span>Photo → talking video → a card to keep</span><button type="button" onClick={()=>setPlaying(!enabled)}>{playing ? "Pause demo" : "Play demo"}</button><button type="button" onClick={()=>{setStage(0);setPlaying(true);}}>Replay</button><button type="button" aria-pressed={sound} onClick={()=>{if(!sound){setStage(2);setPlaying(true);}setSound(!sound);}}>{sound ? "Mute sample" : "Hear sample"}</button></div>
       <p className="phone-demo-note">Illustrative demo · Portrait shown is a still from the sample video · Sound starts only when you choose</p>
     </div>
   </section>;

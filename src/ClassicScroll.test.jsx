@@ -204,3 +204,26 @@ test('Classic autoplays the default drone silently before any scene tap and swit
  fireEvent.click(button('Flowers'));
  expect(clips()).toHaveLength(0);
 });
+
+test('offscreen Classic sample pauses and resumes when visible again',()=>{
+ const observers=new Map();
+ vi.stubGlobal('IntersectionObserver',class{
+  constructor(callback){this.callback=callback;}
+  observe(el){observers.set(el,this.callback);}
+  disconnect(){}
+ });
+ const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});
+ const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();
+ open(true);
+ fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'Sea day'}});
+ const clip=button(flights[0].name).querySelector('video');
+ const update=visible=>act(()=>observers.get(clip)([{target:clip,isIntersecting:visible}]));
+ update(true);
+ expect(play.mock.contexts).toContain(clip);
+ pause.mockClear();
+ update(false);
+ expect(pause.mock.contexts).toContain(clip);
+ play.mockClear();
+ update(true);
+ expect(play.mock.contexts).toEqual([clip]);
+});
