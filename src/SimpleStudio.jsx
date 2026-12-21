@@ -11,7 +11,7 @@ import "./SingingDesign.css";
 import PhoneHero from "./PhoneHero";
 import BrandLogo from "./BrandLogo";
 import CardConcierge from "./CardConcierge";
-import ClassicPreview from './ClassicPreview';
+import ClassicPreview,{PhotoPreview} from './ClassicPreview';
 import ConversationWindow from './assistant/ConversationWindow';
 import OnlineAssistant from "./assistant/OnlineAssistant";
 import LiveConsultation from "./LiveConsultation";
@@ -277,7 +277,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
        <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
        <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea rows={4} maxLength={1500} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
        <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p></>:<div className="simple-message-reading"><span className="simple-kicker">Message inside your card</span><p className="simple-written-message" role="region" aria-label="Message inside your card">{draft.message}</p>{draft.script!==draft.message&&<details className="simple-script"><summary>Words spoken in your video</summary><p className="simple-written-message">{draft.script}</p></details>}</div>}
-      </div>{!classic&&<aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto photoUrl={photoUrl} readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><p>Finished card: spoken message, music and timed subtitles.</p><button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button></aside>}</div></>}
+      </div>{!classic&&<aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><PhotoPreview photoUrl={photoUrl} plan={draft}/><button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button></aside>}</div></>}
       {classic&&<>
        <MediaChoices classic plan={draft} onChange={selectMedia}/>
        <ClassicPreview plan={draft} checkoutApi={directClassic?apiBase:null}/>

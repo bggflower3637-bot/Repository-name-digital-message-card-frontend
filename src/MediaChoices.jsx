@@ -23,10 +23,9 @@ function SceneSample({id,poster}){
  },[visible]);
  return <><video ref={ref} data-assistant-scene={id} aria-hidden="true" muted playsInline loop preload="none" autoPlay={typeof IntersectionObserver==='undefined'} poster={poster} src={backgroundSource(id)}/><LoopBlend video={ref} small/></>;
 }
-export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,plan,onChange,audioLabel="Your background music",readOnly=false}){
+export default function MediaChoices({classic=false,talkingPhoto=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);
  const galleryMode=classic||talkingPhoto;
- const [showLayout,setShowLayout]=useState(false);
  const [sceneCategory,setSceneCategory]=useState("all");
  const [sample,setSample]=useState(talkingPhoto?background:flights[0].id);
  function selectScene(id,visualReason,tile){
@@ -86,7 +85,7 @@ export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,
   const poster=s.poster||'/backgrounds/'+id+'.jpg';
   return <button type="button" className="scene-choice" aria-label={s.name} key={id} aria-pressed={id===background}
    onClick={e=>selectScene(id,"You selected this background scene.",e.currentTarget)}>
-   {galleryMode&&id===background&&sample===id&&!(talkingPhoto&&photoUrl&&showLayout)
+   {galleryMode&&id===background&&sample===id
     ?<SceneSample id={id} poster={poster}/>
     :(s.poster||galleryMode)&&<img src={poster} alt="" loading="lazy" decoding="async"/>}
    {s.category==="drone"&&<span className="flight-tag">DRONE</span>}{s.name}
@@ -95,17 +94,7 @@ export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,
  {talkingPhoto&&<>
   <p><strong>Selected background · {scene.name}</strong></p>
   {credit}
-  {photoUrl&&<>
-   <button type="button" className="text-button" aria-expanded={showLayout} onClick={()=>setShowLayout(!showLayout)}>{showLayout?'Close layout preview':'Preview with my photo'}</button>
-   {showLayout&&<>
-    <div className="photo-scene-layout">
-     <SceneSample key={background} id={background} poster={scene.poster||'/backgrounds/'+background+'.jpg'}/>
-     <img src={photoUrl} alt="Your photo over the selected background"/>
-     <span>Subtitles appear here</span>
-    </div>
-    <p>Layout preview only. Your photo will speak in the finished video.</p>
-   </>}
-  </>}
+
  </>}
  {!galleryMode&&<><video data-assistant-scene={background} key={background} controls playsInline muted loop preload="none" src={backgroundSource(background)} aria-label="Selected background video" style={{width:"100%",maxHeight:240,borderRadius:14}}/><p className="concierge-disclosure">Watch the scene and listen to the music before choosing. These are separate samples without narration or subtitles; your finished card combines them with your spoken message and timed subtitles. Other settings can be requested, and we’ll suggest the closest available scene.</p></>}</div>;
 }

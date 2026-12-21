@@ -5,7 +5,53 @@ import {backgroundFor,backgrounds,backgroundSource} from './MediaChoices';
 import {musicFor,musicSource} from './MusicLibrary';
 import './ClassicPreview.css';
 
-function PreviewPlayer({scene,videoSrc,song,message,buy}){
+// Estimate reading time from the script until production supplies actual speech timing.
+function PhotoCaptions({script,video}){
+ const [index,setIndex]=useState(0);
+ const cues=React.useMemo(()=>{
+  const parts=[],chars=typeof Intl.Segmenter==='function'
+   ?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(script),s=>s.segment)
+   :Array.from(script);
+  let line='',weight=0;
+  function flush(){if(line.trim())parts.push({text:line.trim(),seconds:Math.max(2,weight/11)});line='';weight=0;}
+  for(const c of chars){
+   const width=/[\u2e80-\uffff]|\p{Extended_Pictographic}/u.test(c)?2:1;
+   if(weight+width>32||c==='\n')flush();
+   line+=c;weight+=width;
+   if((weight>=21&&/\s/.test(c))||(weight>=12&&/[.!?。！？]/.test(c)))flush();
+  }
+  flush();return parts;
+ },[script]);
+ useEffect(()=>{
+  const clip=video.current;
+  if(cues.length<2)return;
+  let previous=0,elapsed=0;
+  const total=cues.reduce((sum,c)=>sum+c.seconds,0);
+  function advance(){
+   // The background can loop several times during a longer message.
+   if(clip.currentTime<previous&&Number.isFinite(clip.duration))elapsed+=clip.duration;
+   previous=clip.currentTime;
+   let t=(elapsed+previous)%total;
+   setIndex(cues.findIndex(c=>(t-=c.seconds)<0));
+  }
+  clip.addEventListener('timeupdate',advance);
+  return ()=>clip.removeEventListener('timeupdate',advance);
+ },[cues,video]);
+ return <span dir="auto" aria-label="Preview subtitles">{cues[index]?.text}</span>;
+}
+
+export function PhotoPreview({plan,photoUrl}){
+ const id=backgroundFor(plan),song=plan.musicEnabled?musicSource(musicFor(plan)):null;
+ if(!photoUrl)return <p>Add your photo above to preview the card.</p>;
+ return <section className="photo-preview" aria-label="Talking photo preview">
+  <h3>Preview</h3>
+  <p>See your photo with the background{song?', music':''} and sample subtitles. Your photo stays still until we create the talking video. Final captions follow the voice.</p>
+  <PreviewPlayer key={JSON.stringify([id,song,photoUrl,plan.script])} scene={backgrounds[id]} videoSrc={backgroundSource(id)}
+   photoUrl={photoUrl} song={song} message={plan.script||plan.message}/>
+ </section>;
+}
+
+function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl}){
  const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
  const [expanded,setExpanded]=useState(false);
  const returnPoint=useRef(null);
@@ -36,7 +82,7 @@ function PreviewPlayer({scene,videoSrc,song,message,buy}){
  }
  useEffect(()=>{
   const clip=video.current,track=audio.current;
-  const root=clip.closest('[data-classic-scroll]');
+  const root=clip.closest('[data-classic-scroll],.simple-atmosphere');
   function sample(event){
    if(event.target.matches('.media-choices audio'))pause();
   }
@@ -54,7 +100,7 @@ function PreviewPlayer({scene,videoSrc,song,message,buy}){
  async function play(){
   if(!expanded)toggleSize();
   const clip=video.current,track=audio.current,token=++attempt.current;
-  clip.closest('[data-classic-scroll]')?.querySelectorAll('.media-choices audio').forEach(a=>{if(!a.paused)a.pause();});
+  clip.closest('[data-classic-scroll],.simple-atmosphere')?.querySelectorAll('.media-choices audio').forEach(a=>{if(!a.paused)a.pause();});
   setPlaying(true);
   setError(false);
   try{
@@ -69,15 +115,20 @@ function PreviewPlayer({scene,videoSrc,song,message,buy}){
  function interrupted(event){
   if(playing&&event.currentTarget.paused)pause();
  }
- return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
-  <video ref={video} preload="none" playsInline muted loop poster={scene.poster}
+ const media=<><video ref={video} preload="none" playsInline muted loop poster={scene.poster||videoSrc.replace('.mp4','.jpg')}
    src={videoSrc} aria-label="Preview background" onPause={interrupted}/>
-  <LoopBlend video={video}/>
+  <LoopBlend video={video}/></>;
+ return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
+  {photoUrl?<div className="photo-scene-layout">
+   {media}
+   <img src={photoUrl} alt="Your photo over the selected background"/>
+   <PhotoCaptions script={message} video={video}/>
+  </div>:media}
   {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted}/>}
   <button className="classic-expand" type="button" onClick={toggleSize}>
    <span aria-hidden="true">{expanded?'✕':'⛶'}</span> {expanded?'Close':'Full screen'}
   </button>
-  <blockquote tabIndex={0} dir="auto">{message}</blockquote>
+  {!photoUrl&&<blockquote tabIndex={0} dir="auto">{message}</blockquote>}
   {error&&<span role="alert">Couldn’t play the preview. Tap to retry.</span>}
   {expanded&&buy&&<div className="classic-modal-buy">{buy(pause)}</div>}
   <button type="button" className="classic-play" onClick={playing?pause:play}>
