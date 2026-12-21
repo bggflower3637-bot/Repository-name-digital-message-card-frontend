@@ -79,7 +79,7 @@ export function useClassicPurchase(apiBase,plan,portrait=null){
 export function PhotoPurchase({apiBase,plan,file,consent,subject,photoInput,permissionInput,children}){
  const buy=useClassicPurchase(apiBase,plan,{file,consent,subject,photoInput,permissionInput});
  return buy&&<div className="classic-buy">
-  <small>After payment, HeyGen uses your photo and message to animate the lips. The final voice may differ from the preview.</small>
+  <small>After payment, HeyGen animates your photo to speak your message in an AI-generated voice.</small>
   {!file?<label className="checkout-error" htmlFor="simple-photo">Choose a photo to continue ↑</label>:<div className="checkout-permission">{children}{!consent&&<strong>Check the box above to open checkout.</strong>}</div>}
   {buy()}
  </div>;

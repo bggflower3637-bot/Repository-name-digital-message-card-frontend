@@ -116,3 +116,5 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 .simple-app .classic-buy .checkout-permission:focus-within{outline:3px solid #804558;outline-offset:2px}
 .simple-app .classic-buy .checkout-permission strong,.simple-app .classic-buy .checkout-error{display:block;color:#96223c;font-size:14px;line-height:1.4;margin-top:6px}
 .simple-app .classic-buy label.checkout-error{cursor:pointer;text-decoration:underline;padding:10px}
+
+.simple-app .simple-atmosphere .photo-order>img{display:block;width:100%;max-width:390px;max-height:55svh;object-fit:contain;margin:18px auto 0;border-radius:16px}
