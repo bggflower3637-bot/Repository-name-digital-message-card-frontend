@@ -55,7 +55,7 @@ test('photo player starts both media together and advances script captions acros
  const {PhotoPreview}=await import('./ClassicPreview');
  const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();
  const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});
- const plan={backgroundId:flights[1].id,message:'Inside only',script:'First sentence. Second sentence. Third sentence.',musicEnabled:true,tone:'warm'};
+ const plan={backgroundId:flights[1].id,message:'Inside only',script:'First sentence. Wishing you a wonderful year. Third sentence.',musicEnabled:true,tone:'warm'};
  const view=p=><aside className="simple-atmosphere"><div className="media-choices"><audio title="sample"/></div><PhotoPreview plan={p} photoUrl="blob:portrait"/></aside>;
  const {container,rerender}=render(view(plan));
  const clip=container.querySelector('video'),track=container.querySelector('dialog audio');
@@ -65,9 +65,9 @@ test('photo player starts both media together and advances script captions acros
  expect(play.mock.contexts).toEqual([clip,track]);expect(pause.mock.contexts).toContain(screen.getByTitle('sample'));
  const caption=screen.getByLabelText('Preview subtitles');
  expect(caption.textContent).toBe('First sentence.');
- clip.currentTime=2.7;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Second sentence.');
- clip.currentTime=.3;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Second sentence.');
- clip.currentTime=1.5;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Third sentence.');
+ clip.currentTime=2.7;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Wishing you a wonderful year.');
+ clip.currentTime=.3;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Wishing you a wonderful year.');
+ clip.currentTime=2.3;fireEvent.timeUpdate(clip);expect(caption.textContent).toBe('Third sentence.');
  fireEvent.click(button('Close'));expect(pause.mock.contexts).toContain(track);expect(pause.mock.contexts).toContain(clip);
  rerender(view({...plan,musicEnabled:false,script:'부모님 사랑합니다.'}));
  expect(container.querySelector('dialog audio')).toBeNull();

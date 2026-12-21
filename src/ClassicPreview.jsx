@@ -14,11 +14,18 @@ function PhotoCaptions({script,video}){
    :Array.from(script);
   let line='',weight=0;
   function flush(){if(line.trim())parts.push({text:line.trim(),seconds:Math.max(2,weight/11)});line='';weight=0;}
-  for(const c of chars){
-   const width=/[\u2e80-\uffff]|\p{Extended_Pictographic}/u.test(c)?2:1;
-   if(weight+width>32||c==='\n')flush();
-   line+=c;weight+=width;
-   if((weight>=21&&/\s/.test(c))||(weight>=12&&/[.!?。！？]/.test(c)))flush();
+  const size=c=>/[\u2e80-\uffff]|\p{Extended_Pictographic}/u.test(c)?2:1;
+  for(const [i,c] of chars.entries()){
+   if(/\s/.test(c)){
+    // Keep a whole word on the current cue when it fits.
+    let next=0;
+    for(let j=i+1;j<chars.length&&!/\s/.test(chars[j])&&next<=32;j++)next+=size(chars[j]);
+    if(c==='\n'||weight+1+next>32)flush();
+    if(!line)continue;
+   }
+   if(weight+size(c)>32)flush();
+   line+=c;weight+=size(c);
+   if(/[。！？]/.test(c)||(/[.!?]/.test(c)&&/\s/.test(chars[i+1]||'')))flush();
   }
   flush();return parts;
  },[script]);
