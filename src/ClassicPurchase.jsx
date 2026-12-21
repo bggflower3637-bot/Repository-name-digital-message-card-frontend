@@ -1,5 +1,5 @@
 import {photoTime} from './photo-time.mjs';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import SenderCardReview from './SenderCardReview';
 
 export async function checkoutUrl(apiBase,plan,portrait=null){
@@ -42,15 +42,23 @@ export async function checkoutUrl(apiBase,plan,portrait=null){
 }
 
 export function useClassicPurchase(apiBase,plan,portrait=null){
+ const alert=useRef(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   const reset=()=>setBusy(false);
   window.addEventListener('pageshow',reset);
   return ()=>window.removeEventListener('pageshow',reset);
  },[]);
+ useEffect(()=>{if(error&&portrait)alert.current?.scrollIntoView?.({block:'center'});},[error]);
  if(apiBase==null)return null;
  async function buy(pause){
   if(busy)return;
+  if(portrait&&(!portrait.file||!portrait.consent)){
+   const input=(portrait.file?portrait.permissionInput:portrait.photoInput).current;
+   input?.focus({preventScroll:true});
+   input?.parentElement?.scrollIntoView?.({block:'center'});
+   return;
+  }
   setError('');setBusy(true);
   try{
    pause?.();
@@ -61,16 +69,18 @@ export function useClassicPurchase(apiBase,plan,portrait=null){
   }
  }
  return pause=><>
+  {portrait&&error&&<span ref={alert} className="checkout-error" role="alert">{error}</span>}
   <button className="primary-button" type="button" disabled={busy} onClick={()=>buy(pause)}>{busy?'Opening checkout…':portrait?'Buy Talking Photo · US$9.99':'Buy Classic · US$4.99'}</button>
   <small>Payment approves this version for production. Changes cost extra. Review before sending.</small>
-  {error&&<span role="alert">{error}</span>}
+  {!portrait&&error&&<span role="alert">{error}</span>}
  </>;
 }
 
-export function PhotoPurchase({apiBase,plan,file,consent,subject}){
- const buy=useClassicPurchase(apiBase,plan,{file,consent,subject});
+export function PhotoPurchase({apiBase,plan,file,consent,subject,photoInput,permissionInput,children}){
+ const buy=useClassicPurchase(apiBase,plan,{file,consent,subject,photoInput,permissionInput});
  return buy&&<div className="classic-buy">
   <small>After payment, HeyGen uses your photo and message to animate the lips. The final voice may differ from the preview.</small>
+  {!file?<label className="checkout-error" htmlFor="simple-photo">Choose a photo to continue ↑</label>:<div className="checkout-permission">{children}{!consent&&<strong>Check the box above to open checkout.</strong>}</div>}
   {buy()}
  </div>;
 }

@@ -109,3 +109,10 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 .simple-app .photo-preview .photo-scene-layout[data-background=true][data-captions=true] img{top:3%;height:77%}
 .simple-app .photo-preview .photo-scene-layout[data-background=false]{background:#17111c}
 .simple-app .photo-preview .classic-frame [role=alert]{top:9%;font-size:14px}
+
+.simple-app .classic-buy .checkout-permission{padding:12px;border:1px solid #cda89d;border-radius:12px;background:#fff9f3;text-align:left;margin:6px 0}
+.simple-app .classic-buy .simple-consent{font-size:15px;line-height:1.4;color:#402a38;cursor:pointer;align-items:center}
+.simple-app .classic-buy .simple-consent input{width:23px;height:23px;flex:none;accent-color:#804558}
+.simple-app .classic-buy .checkout-permission:focus-within{outline:3px solid #804558;outline-offset:2px}
+.simple-app .classic-buy .checkout-permission strong,.simple-app .classic-buy .checkout-error{display:block;color:#96223c;font-size:14px;line-height:1.4;margin-top:6px}
+.simple-app .classic-buy label.checkout-error{cursor:pointer;text-decoration:underline;padding:10px}

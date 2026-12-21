@@ -135,3 +135,21 @@ test('typing and interim dictation show time and retain the original until a sho
  change('Your message','안녕하세요');
  expect(button(/Buy Talking/)).toBeEnabled();
 });
+test('photo checkout offers missing permission beside Buy and only submits after confirmation',async()=>{
+ render(<SimpleStudio apiBase="/api" assistantV1/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(button(/Let your photo speak/));
+ change('Your message','Happy birthday!');
+ fireEvent.click(button('Review wording'));
+ const buy=()=>button(/Buy Talking Photo/);
+ fireEvent.click(buy());expect(fetch).not.toHaveBeenCalled();
+ expect(screen.getByLabelText('Add your portrait')).toHaveFocus();
+ fireEvent.change(screen.getByLabelText('Add your portrait'),{target:{files:[new File(['fixture'],'sample.jpg',{type:'image/jpeg'})]}});
+ fireEvent.click(buy());expect(fetch).not.toHaveBeenCalled();
+ const permission=screen.getByRole('checkbox',{name:/permission to use this photo/});
+ expect(permission).toHaveFocus();expect(permission.closest('.classic-buy')).toContainElement(buy());
+ fireEvent.click(permission);expect(permission).toBeChecked();expect(fetch).not.toHaveBeenCalled();
+ fetch.mockResolvedValueOnce({ok:false,status:503,json:async()=>({error:'Mock checkout unavailable'})});
+ fireEvent.click(buy());expect(await screen.findByText('Mock checkout unavailable')).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(1);expect(fetch.mock.calls[0][0]).toBe('/api/create-checkout-session');
+ expect(JSON.parse(fetch.mock.calls[0][1].body.get('messageData')).photoConsent).toBe(true);
+});
