@@ -35,6 +35,8 @@ test('own words reveal editable choices immediately; preview follows changes wit
  const editor=screen.getByLabelText('Your message');
  fireEvent.change(editor,{target:{value:'My own words'}});
  checkOrder('My own words');
+ expect(button(flights[0].name)).toHaveAttribute('aria-pressed','true');
+ expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
  fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'romantic'}});
  fireEvent.click(button('Cloud drift'));
  fireEvent.change(editor,{target:{value:'Revised words'}});
@@ -61,6 +63,8 @@ test('typed draft waits for acceptance; words and independent script survive sce
  const apply=await screen.findByRole('button',{name:'Use this draft'});
  expect(screen.queryByLabelText('Choose background music')).toBeNull();
  fireEvent.click(apply);checkOrder(first.message);
+ expect(button(flights[0].name)).toHaveAttribute('aria-pressed','true');
+ expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
  fireEvent.click(button('Edit'));
  fireEvent.change(screen.getByLabelText('Message inside your card'),{target:{value:'Adjusted wording'}});
  expect(preview()).toHaveTextContent('Adjusted wording');
@@ -84,6 +88,8 @@ test('voice delivers directly into a scrollable card without moving, including a
  const animate=vi.fn(()=>({finished:Promise.resolve(),cancel(){}}));
  document.getElementById('create-card').animate=animate;
  plan('Voice draft');checkOrder('Voice draft');
+ expect(button(flights[0].name)).toHaveAttribute('aria-pressed','true');
+ expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
  fireEvent.click(button('Cloud drift'));
  fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'romantic'}});
  plan('New voice draft');checkOrder('New voice draft');
@@ -105,7 +111,7 @@ test('Classic offers portrait landscapes, theme filtering and full-resolution se
  fireEvent.change(music,{target:{value:'romantic'}});
  const scene=screen.getByLabelText('Choose background video');
  expect(scene.options.length).toBeGreaterThanOrEqual(18);
- expect(scene.value).toBe('half-dome');
+ expect(scene.value).toBe(flights[0].id);
  fireEvent.click(button('Mountains'));
  fireEvent.click(button(/Zhangjiajie/));
  expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/sky-pillars.mp4');
@@ -136,7 +142,7 @@ test('Drone flights filters Classic footage and preserves music and message',()=
  expect(button('Emerald shoreline')).toHaveAttribute('aria-pressed','true');
 });
 
-test('All scenes starts at the first drone even with a non-drone selection',()=>{
+test('All scenes starts at the first drone on entry and after a non-drone selection',()=>{
  vi.spyOn(HTMLElement.prototype,'offsetLeft','get').mockImplementation(function(){
   return this.classList.contains('scene-choice')?Array.from(this.parentNode.children).indexOf(this)*250:0;
  });
@@ -148,7 +154,7 @@ test('All scenes starts at the first drone even with a non-drone selection',()=>
  expect(Array.from(gallery.children).slice(0,flights.length).map(el=>el.getAttribute('aria-label'))).toEqual(flights.map(f=>f.name));
  expect(Array.from(menu.options).slice(0,flights.length).map(el=>el.value)).toEqual(flights.map(f=>f.id));
  expect(gallery.scrollLeft).toBe(0);
- expect(menu.value).toBe('half-dome');
+ expect(menu.value).toBe(flights[0].id);
  fireEvent.click(button('Flowers'));
  fireEvent.click(button('Daisies in bloom'));
  fireEvent.click(button('All scenes'));

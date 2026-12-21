@@ -19,6 +19,7 @@ import ProductionApproval from "./ProductionApproval";
 import ProductionProgress from "./ProductionProgress";
 import SenderCardReview from "./SenderCardReview";
 import {loadDraftPhoto,saveDraftPhoto} from "./draftPhoto";
+import flights from './drone-catalog.json';
 import MediaChoices, {backgroundFor, backgrounds} from "./MediaChoices";
 import VoiceInput from "./VoiceInput";
 import {musicFor} from "./MusicLibrary";
@@ -75,7 +76,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   ?consultations.quick?.story?.trim():'';
  const inline=!!manualWords&&manualWords.length<=500;
  const draft=inline?{title:'Just for you',message:manualWords,script:manualWords,originalStory:manualWords,
-  voiceStyle:'female_soft',tone:'warm',musicEnabled:true,backgroundId:'half-dome',...mediaChoice}:storedDraft;
+  voiceStyle:'female_soft',tone:'warm',musicEnabled:true,backgroundId:flights[0].id,...mediaChoice}:storedDraft;
  const [editing,setEditing]=useState(saved.editing===true);
  const [reviewEditing,setReviewEditing]=useState(saved.reviewEditing===true);
  const [photoSubject,setPhotoSubject]=useState(saved.photoSubject==="pet"?"pet":"person");
@@ -195,7 +196,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}
  function apply(plan){
-  setDraft({...plan,backgroundId:backgroundFor(plan),...(classic?mediaChoice:{})});
+  setDraft({...plan,backgroundId:classic?(storedDraft?.backgroundId??flights[0].id):backgroundFor(plan),...(classic?mediaChoice:{})});
   setEditing(false);setReviewEditing(false);setComplete(false);setError("");
   if(!classic)setDestination({id:"create-card",forwardOnly:true});
  }
