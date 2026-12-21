@@ -1,3 +1,5 @@
+import PhotoTime from './PhotoTime';
+import {photoTime} from './photo-time.mjs';
 import {PhotoPurchase} from './ClassicPurchase';
 import {classicFlow} from './assistant/classicFlow.mjs';
 import {traceFlow} from './assistant/flowTrace.mjs';
@@ -83,6 +85,8 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  const [editing,setEditing]=useState(saved.editing===true);
  const [reviewEditing,setReviewEditing]=useState(saved.reviewEditing===true);
  const [photoSubject,setPhotoSubject]=useState(saved.photoSubject==="pet"?"pet":"person");
+ const scriptField=useRef(null);
+ const photoOver=mode==="photo"&&draft&&photoTime(draft.script||"",photoSubject).over;
  const [photo,setPhoto]=useState(null),[photoUrl,setPhotoUrl]=useState("");
  const [consent,setConsent]=useState(false),[error,setError]=useState("");
  const [sender,setSender]=useState(saved.sender||""),[recipient,setRecipient]=useState(saved.recipient||""),[email,setEmail]=useState(saved.email||"");
@@ -221,6 +225,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   if(mode==="photo"&&photoRestoring)return showError("Restoring your saved portrait. Please try again in a moment.");
   if(mode==="photo"&&(!photo||!consent))return showError("Choose a portrait and confirm permission to use it.");
   if(detailsError)return showError(detailsError);
+  if(photoOver)return showError("Shorten the spoken message to continue.");
   if(draft.script.length>(mode==="photo"?(photoSubject==="pet"?80:160):500))return showError(mode==="photo"?(photoSubject==="pet"?"Keep the pet message within 80 characters.":"Keep the spoken photo message within 160 characters."):"Keep the spoken message within 500 characters.");
   setReviewEditing(false);setComplete(true);setDestination({id:"message-preview",forwardOnly:true});return true;
  }
@@ -277,9 +282,12 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
       <div className="simple-review-grid" style={classic?{gridTemplateColumns:"minmax(0,1fr)"}:undefined} id="message-review-content"><div>{reviewEditing?<>
        <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.message} onChange={e=>update("message",e.target.value)}/></label>
        <VoiceInput apiBase={apiBase} value={draft.message} onChange={v=>update("message",v)} label="Speak your card message"/>
-       <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea rows={4} maxLength={1500} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
+       <details className="simple-script"><summary>Edit the words spoken in your video</summary><label className="field">Your message<textarea ref={scriptField} rows={4} maxLength={2000} value={draft.script} onChange={e=>update("script",e.target.value)}/></label><VoiceInput maxLength={2000} recordingLimit={photoSubject==="pet"?10:17} apiBase={apiBase} value={draft.script} onChange={v=>update("script",v)} label="Speak your video script"/></details>
        <p className="simple-help">The written message and spoken script can be different. Once you edit the script separately, it stays independent.</p></>:<div className="simple-message-reading"><span className="simple-kicker">Message inside your card</span><p className="simple-written-message" role="region" aria-label="Message inside your card">{draft.message}</p>{draft.script!==draft.message&&<details className="simple-script"><summary>Words spoken in your video</summary><p className="simple-written-message">{draft.script}</p></details>}</div>}
-      </div>{!classic&&<aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><PhotoPreview photoUrl={photoUrl} plan={draft}/>{directPhoto?<PhotoPurchase apiBase={apiBase} plan={draft} file={photo} consent={consent} subject={photoSubject}/>:<button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button>}</aside>}</div></>}
+      {mode==="photo"&&<PhotoTime apiBase={apiBase} value={draft.script||""} subject={photoSubject} onEdit={()=>{
+       setReviewEditing(true);requestAnimationFrame(()=>{const el=scriptField.current;if(el){el.closest("details").open=true;el.focus();}});
+      }} onApply={v=>update(draft.message===draft.script?"message":"script",v)}/>}
+      </div>{!classic&&<aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/><PhotoPreview photoUrl={photoUrl} plan={draft}/>{directPhoto?photoOver?<p role="alert">Shorten the spoken message above before checkout.</p>:<PhotoPurchase apiBase={apiBase} plan={draft} file={photo} consent={consent} subject={photoSubject}/>:<button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button>}</aside>}</div></>}
       {classic&&<>
        <MediaChoices classic plan={draft} onChange={selectMedia}/>
        <ClassicPreview plan={draft} checkoutApi={directClassic?apiBase:null}/>

@@ -82,8 +82,8 @@ test("refinement keeps the original story across the editor and latest changes",
 
 test('manual message limits are visible before review and do not truncate an existing long draft',()=>{
  const onApply=jest.fn();render(<CardConcierge apiBase="/api" mode="photo" selfDirected simple initialPlan={{...plan,message:'x'.repeat(170),script:'x'.repeat(170)}} onApply={onApply}/>);
- const field=screen.getByRole('textbox',{name:'Your message'});expect(field).toHaveAttribute('maxlength','160');expect(field).toHaveValue('x'.repeat(170));expect(screen.getByText(/170 \/ 160 characters/)).toBeVisible();
- fireEvent.click(screen.getByRole('button',{name:'Review wording'}));expect(onApply).not.toHaveBeenCalled();expect(field).toHaveFocus();expect(screen.getByText(/Keep the video message within 160 characters/)).toBeVisible();
+ const field=screen.getByRole('textbox',{name:'Your message'});expect(field).toHaveAttribute('maxlength','2000');expect(field).toHaveValue('x'.repeat(170));expect(screen.getByText(/170 \/ 160 characters/)).toBeVisible();
+ expect(screen.getByRole('button',{name:'Review wording'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Edit myself'}));expect(onApply).not.toHaveBeenCalled();expect(field).toHaveFocus();expect(screen.getByText(/Over the character limit/)).toBeVisible();
  fireEvent.change(field,{target:{value:'My short personal message'}});fireEvent.click(screen.getByRole('button',{name:'Review wording'}));expect(onApply).toHaveBeenCalledWith(expect.objectContaining({script:'My short personal message'}));
 });
 test('AI story input stays long while exact-word handoff explains the video limit',()=>{

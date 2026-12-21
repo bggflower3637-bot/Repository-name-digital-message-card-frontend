@@ -1,3 +1,4 @@
+import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useState} from 'react';
 import SenderCardReview from './SenderCardReview';
 
@@ -5,6 +6,7 @@ export async function checkoutUrl(apiBase,plan,portrait=null){
  const attemptKey=portrait?'dmc:photo-attempt':'dmc:classic-attempt';
  if(portrait){
   if(!portrait.file||!portrait.consent)throw Error('Choose a photo and confirm permission to use it.');
+  if(photoTime(plan.script||'',portrait.subject).over)throw Error('Shorten the spoken message before checkout.');
   const limit=portrait.subject==='pet'?80:160;
   if(!plan.script?.trim()||plan.script.length>limit)throw Error('Enter a spoken message of up to '+limit+' characters.');
  }
