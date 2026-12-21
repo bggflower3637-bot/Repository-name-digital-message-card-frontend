@@ -29,7 +29,11 @@ export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,
  const [showLayout,setShowLayout]=useState(false);
  const [sceneCategory,setSceneCategory]=useState("all");
  const [sample,setSample]=useState(talkingPhoto?background:flights[0].id);
- function selectScene(id,visualReason){
+ function selectScene(id,visualReason,tile){
+  const list=gallery.current;
+  if(talkingPhoto&&tile&&list&&(tile.offsetLeft<list.scrollLeft||tile.offsetLeft+tile.offsetWidth>list.scrollLeft+list.clientWidth)){
+   list.scrollLeft=tile.offsetLeft;
+  }
   if(galleryMode){
    const clip=gallery.current?.querySelector('video');
    if(id===background&&clip?.paused)clip.play().catch(()=>{});
@@ -47,7 +51,7 @@ export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,
   const selected=list.querySelector('[aria-pressed="true"]');
   list.scrollLeft=selected?selected.offsetLeft:0;
  },[sceneCategory,galleryMode]);
- // Only the dropdown needs to reveal a selection. Taps keep the gallery in place.
+ // Menu changes reveal the new selection after filters reset.
  useEffect(()=>{
   const list=gallery.current;
   if(!galleryMode||!list||menuTarget.current!==background)return;
@@ -81,7 +85,7 @@ export default function MediaChoices({classic=false,talkingPhoto=false,photoUrl,
  <div ref={gallery} className="scene-grid">{visible.map(([id,s])=>{
   const poster=s.poster||'/backgrounds/'+id+'.jpg';
   return <button type="button" className="scene-choice" aria-label={s.name} key={id} aria-pressed={id===background}
-   onClick={()=>selectScene(id,"You selected this background scene.")}>
+   onClick={e=>selectScene(id,"You selected this background scene.",e.currentTarget)}>
    {galleryMode&&id===background&&sample===id&&!(talkingPhoto&&photoUrl&&showLayout)
     ?<SceneSample id={id} poster={poster}/>
     :(s.poster||galleryMode)&&<img src={poster} alt="" loading="lazy" decoding="async"/>}

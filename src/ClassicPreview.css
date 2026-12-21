@@ -74,10 +74,17 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 .simple-app [data-photo-scenes] select{width:100%;min-width:0;max-width:100%}
 .simple-app .photo-scene-intro{border-top:1px solid #decab9;margin-top:22px;padding-top:8px}
 .simple-app .photo-scene-intro p{font-size:15px;line-height:1.5}
-.simple-app [data-photo-scenes] .scene-choice{flex-basis:clamp(155px,63%,245px)}
 .simple-app [data-photo-scenes] .scenic-nav span{font-size:12px}
 .simple-app [data-photo-scenes] .scenic-nav button{flex-shrink:0}
 .simple-app .photo-scene-layout{isolation:isolate;position:relative;width:min(100%,360px);margin:15px auto;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#352936}
 .simple-app .photo-scene-layout :is(video,.loop-blend){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .simple-app .photo-scene-layout img{position:absolute;left:7.78%;top:19.53%;width:84.44%;height:59.375%;object-fit:contain;z-index:2}
 .simple-app .photo-scene-layout span{position:absolute;inset:81.64% 7.5% 5.08%;display:grid;place-items:center;color:#492535;background:#fffdf6e0;font:italic 15px Georgia,serif;z-index:2}
+.simple-app [data-photo-scenes] .media-category-buttons[aria-label="Video themes"]{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.simple-app [data-photo-scenes] .media-category-buttons[aria-label="Video themes"] button{white-space:nowrap}
+.simple-app [data-photo-scenes] .scene-choice{flex-basis:min(78%,250px)}
+.simple-app [data-photo-scenes] .photo-scene-layout video{margin:0}
+@media(max-width:550px){
+ .simple-app .simple-atmosphere:has([data-photo-scenes]){padding-inline:12px;margin-inline:-12px}
+ .simple-app [data-photo-scenes] .scene-grid{margin-inline:-10px}
+}

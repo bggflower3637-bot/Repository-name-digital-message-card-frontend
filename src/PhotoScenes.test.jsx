@@ -23,7 +23,11 @@ test.each(['Person','Pet'])('Myself %s shows drone backgrounds first and preserv
  expect(items.slice(0,17).map(item=>item.getAttribute('aria-label'))).toEqual(flights.map(f=>f.name));
  expect(items[0].querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
  change('Choose background music','romantic');
+ const list=items[1].parentElement;
+ Object.defineProperty(list,"clientWidth",{value:275});
+ Object.defineProperties(items[1],{offsetLeft:{value:195},offsetWidth:{value:181}});
  fireEvent.click(items[1]);
+ expect(list.scrollLeft).toBe(195);
  expect(items[0].querySelector('video')).toBeNull();
  const video=items[1].querySelector('video');
  expect(video.muted&&video.loop&&video.playsInline).toBe(true);
