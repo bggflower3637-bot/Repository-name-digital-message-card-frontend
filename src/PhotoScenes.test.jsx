@@ -18,6 +18,14 @@ test.each(['Person','Pet'])('Myself %s shows drone backgrounds first and preserv
  fireEvent.change(screen.getByLabelText(subject==='Pet'?'Add your pet photo':'Add your portrait'),{target:{files:[new File(['fixture'],'sample.jpg',{type:'image/jpeg'})]}});
  change('Your message','Have a lovely day!');
  fireEvent.click(button('Review wording'));
+ expect(button(/Buy Talking Photo · US\$9.99/)).toBeEnabled();
+ expect(screen.queryByText(/Continue to details/)).toBeNull();
+ expect(screen.getByLabelText('Add background video')).not.toBeChecked();
+ expect(screen.getByLabelText('Show subtitles')).not.toBeChecked();
+ expect(document.querySelector('.photo-preview video')).toBeNull();
+ expect(screen.queryByLabelText('Preview subtitles')).toBeNull();
+ fireEvent.click(screen.getByLabelText('Add background video'));
+ fireEvent.click(screen.getByLabelText('Show subtitles'));
  expect(screen.getByText(/This video plays behind your photo/)).toBeVisible();
  const items=Array.from(document.querySelectorAll('.scene-choice'));
  expect(items.slice(0,17).map(item=>item.getAttribute('aria-label'))).toEqual(flights.map(f=>f.name));
@@ -55,7 +63,7 @@ test('photo player starts both media together and advances script captions acros
  const {PhotoPreview}=await import('./ClassicPreview');
  const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();
  const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});
- const plan={backgroundId:flights[1].id,message:'Inside only',script:'First sentence. Wishing you a wonderful year. Third sentence.',musicEnabled:true,tone:'warm'};
+ const plan={backgroundEnabled:true,captionsEnabled:true,backgroundId:flights[1].id,message:'Inside only',script:'First sentence. Wishing you a wonderful year. Third sentence.',musicEnabled:true,tone:'warm'};
  const view=p=><aside className="simple-atmosphere"><div className="media-choices"><audio title="sample"/></div><PhotoPreview plan={p} photoUrl="blob:portrait"/></aside>;
  const {container,rerender}=render(view(plan));
  const clip=container.querySelector('video'),track=container.querySelector('dialog audio');
@@ -75,4 +83,23 @@ test('photo player starts both media together and advances script captions acros
  expect(screen.queryByText('Inside only')).toBeNull();
  expect(fetch).not.toHaveBeenCalled();
  vi.restoreAllMocks();
+});
+
+test('portrait only starts speech and reduced music on one tap and cancels on close',async()=>{
+ const {PhotoPreview}=await import('./ClassicPreview');
+ const synth={speak:vi.fn(),pause:vi.fn(),resume:vi.fn(),cancel:vi.fn()};
+ vi.stubGlobal('speechSynthesis',synth);
+ vi.stubGlobal('SpeechSynthesisUtterance',class{constructor(text){this.text=text;}});
+ const plan={message:'Card',script:'생일 축하합니다!',musicEnabled:true,tone:'warm'};
+ const {container,rerender}=render(<PhotoPreview plan={plan} photoUrl="blob:portrait"/>);
+ fireEvent.click(button('Play preview'));
+ expect(synth.speak.mock.calls[0][0]).toMatchObject({text:plan.script,lang:'ko-KR'});
+ expect(container.querySelector('audio').volume).toBeCloseTo(.12);
+ expect(container.querySelector('video')).toBeNull();expect(screen.queryByLabelText('Preview subtitles')).toBeNull();
+ fireEvent.click(button('Pause preview'));expect(synth.pause).toHaveBeenCalled();
+ synth.paused=true;fireEvent.click(button('Play preview'));expect(synth.resume).toHaveBeenCalled();
+ fireEvent.click(button('Close'));expect(synth.cancel).toHaveBeenCalled();
+ rerender(<PhotoPreview plan={{...plan,musicEnabled:false,captionsEnabled:true}} photoUrl="blob:portrait"/>);
+ expect(container.querySelector('audio')).toBeNull();expect(screen.getByLabelText('Preview subtitles')).toHaveTextContent(plan.script);
+ expect(fetch).not.toHaveBeenCalled();
 });

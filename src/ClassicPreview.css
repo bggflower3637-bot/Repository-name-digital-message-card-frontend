@@ -100,3 +100,12 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
  .simple-app .simple-atmosphere:has([data-photo-scenes]){padding-inline:12px;margin-inline:-12px}
  .simple-app [data-photo-scenes] .scene-grid{margin-inline:-10px}
 }
+
+.simple-app .simple-atmosphere .photo-options{display:grid;gap:12px;margin:18px 0}
+.simple-app .simple-atmosphere .photo-options label{margin:0;display:flex;gap:12px;align-items:center;font-size:16px;min-height:44px;cursor:pointer}
+.simple-app .photo-options input{width:20px;height:20px;accent-color:#804558}
+.simple-app .photo-preview .photo-scene-layout[data-background=false] img{inset:0;width:100%;height:100%;object-fit:contain}
+.simple-app .photo-preview .photo-scene-layout[data-background=true] img{left:4%;width:92%;top:6%;height:88%}
+.simple-app .photo-preview .photo-scene-layout[data-background=true][data-captions=true] img{top:3%;height:77%}
+.simple-app .photo-preview .photo-scene-layout[data-background=false]{background:#17111c}
+.simple-app .photo-preview .classic-frame [role=alert]{top:9%;font-size:14px}

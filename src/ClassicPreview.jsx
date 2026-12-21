@@ -1,3 +1,4 @@
+import usePhotoSpeech from './usePhotoSpeech';
 import {useClassicPurchase} from './ClassicPurchase';
 import LoopBlend from './LoopBlend';
 import React,{useEffect,useRef,useState} from 'react';
@@ -6,7 +7,7 @@ import {musicFor,musicSource} from './MusicLibrary';
 import './ClassicPreview.css';
 
 // Estimate reading time from the script until production supplies actual speech timing.
-function PhotoCaptions({script,video}){
+function PhotoCaptions({script,video,playing,background}){
  const [index,setIndex]=useState(0);
  const cues=React.useMemo(()=>{
   const parts=[],chars=typeof Intl.Segmenter==='function'
@@ -32,6 +33,11 @@ function PhotoCaptions({script,video}){
  useEffect(()=>{
   const clip=video.current;
   if(cues.length<2)return;
+  if(!clip){
+   if(!playing)return;
+   const timer=setTimeout(()=>setIndex(i=>(i+1)%cues.length),cues[index].seconds*1000);
+   return ()=>clearTimeout(timer);
+  }
   let previous=0,elapsed=0;
   const total=cues.reduce((sum,c)=>sum+c.seconds,0);
   function advance(){
@@ -43,7 +49,7 @@ function PhotoCaptions({script,video}){
   }
   clip.addEventListener('timeupdate',advance);
   return ()=>clip.removeEventListener('timeupdate',advance);
- },[cues,video]);
+ },[cues,video,background?false:playing,background?0:index]);
  return <span dir="auto" aria-label="Preview subtitles">{cues[index]?.text}</span>;
 }
 
@@ -52,18 +58,19 @@ export function PhotoPreview({plan,photoUrl}){
  if(!photoUrl)return <p>Add your photo above to preview the card.</p>;
  return <section className="photo-preview" aria-label="Talking photo preview">
   <h3>Preview</h3>
-  <p>See your photo with the background{song?', music':''} and sample subtitles. Your photo stays still until we create the talking video. Final captions follow the voice.</p>
-  <PreviewPlayer key={JSON.stringify([id,song,photoUrl,plan.script])} scene={backgrounds[id]} videoSrc={backgroundSource(id)}
-   photoUrl={photoUrl} song={song} message={plan.script||plan.message}/>
+  <p>Hear your message in a device voice. Your photo stays still in this preview. The finished video adds lip sync and the final voice.</p>
+  <PreviewPlayer key={JSON.stringify([id,song,photoUrl,plan.script,plan.backgroundEnabled,plan.captionsEnabled])} scene={backgrounds[id]} videoSrc={backgroundSource(id)}
+   background={!!plan.backgroundEnabled} captions={!!plan.captionsEnabled} photoUrl={photoUrl} song={song} message={plan.script||plan.message}/>
  </section>;
 }
 
-function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl}){
+function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl,background=true,captions=false}){
  const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
+ const speech=usePhotoSpeech(!!photoUrl,message);
  const [expanded,setExpanded]=useState(false);
  const returnPoint=useRef(null);
  function toggleSize(){
-  if(expanded&&playing)pause();
+  if(expanded){speech.stop();pause();}
   if(!expanded)returnPoint.current={top:window.scrollY,focus:document.activeElement};
   setExpanded(!expanded);
  }
@@ -83,13 +90,14 @@ function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl}){
  const [playing,setPlaying]=useState(false),[error,setError]=useState(false);
  function pause(){
   attempt.current++;
+  speech.pause();
   video.current?.pause();
   audio.current?.pause();
   setPlaying(false);
  }
  useEffect(()=>{
   const clip=video.current,track=audio.current;
-  const root=clip.closest('[data-classic-scroll],.simple-atmosphere');
+  const root=frame.current.closest('[data-classic-scroll],.simple-atmosphere');
   function sample(event){
    if(event.target.matches('.media-choices audio'))pause();
   }
@@ -100,22 +108,27 @@ function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl}){
    attempt.current++;
    root?.removeEventListener('play',sample,true);
    document.removeEventListener('visibilitychange',hide);
-   clip.pause();
+   clip?.pause();
    track?.pause();
   };
  },[]);
  async function play(){
   if(!expanded)toggleSize();
   const clip=video.current,track=audio.current,token=++attempt.current;
-  clip.closest('[data-classic-scroll],.simple-atmosphere')?.querySelectorAll('.media-choices audio').forEach(a=>{if(!a.paused)a.pause();});
+  frame.current.closest('[data-classic-scroll],.simple-atmosphere')?.querySelectorAll('.media-choices audio').forEach(a=>{if(!a.paused)a.pause();});
   setPlaying(true);
   setError(false);
   try{
    // Start both within the tap, before yielding user activation on mobile.
-   await Promise.all([clip.play(),track?.play()]);
+   const mixing=speech.start(track,()=>{
+    pause();
+    if(clip)clip.currentTime=0;
+    if(track)track.currentTime=0;
+   });
+   await Promise.all([mixing,clip?.play(),track?.play()]);
   }catch{
    if(token!==attempt.current)return;
-   pause();
+   speech.stop();pause();
    setError(true);
   }
  }
@@ -125,17 +138,18 @@ function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl}){
  const media=<><video ref={video} preload="none" playsInline muted loop poster={scene.poster||videoSrc.replace('.mp4','.jpg')}
    src={videoSrc} aria-label="Preview background" onPause={interrupted}/>
   <LoopBlend video={video}/></>;
- return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
-  {photoUrl?<div className="photo-scene-layout">
-   {media}
+ return <div className="classic-player-slot"><dialog open ref={frame} style={{'--poster':!background?'none':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
+  {photoUrl?<div className="photo-scene-layout" data-background={background} data-captions={captions}>
+   {background&&media}
    <img src={photoUrl} alt="Your photo over the selected background"/>
-   <PhotoCaptions script={message} video={video}/>
+   {captions&&<PhotoCaptions script={message} video={video} playing={playing} background={background}/>}
   </div>:media}
   {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted}/>}
   <button className="classic-expand" type="button" onClick={toggleSize}>
    <span aria-hidden="true">{expanded?'✕':'⛶'}</span> {expanded?'Close':'Full screen'}
   </button>
   {!photoUrl&&<blockquote tabIndex={0} dir="auto">{message}</blockquote>}
+  {speech.notice&&<span role="alert">{speech.notice}</span>}
   {error&&<span role="alert">Couldn’t play the preview. Tap to retry.</span>}
   {expanded&&buy&&<div className="classic-modal-buy">{buy(pause)}</div>}
   <button type="button" className="classic-play" onClick={playing?pause:play}>

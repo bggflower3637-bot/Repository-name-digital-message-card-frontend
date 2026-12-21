@@ -1,21 +1,35 @@
 import React,{useEffect,useState} from 'react';
 import SenderCardReview from './SenderCardReview';
 
-const attemptKey='dmc:classic-attempt';
-export async function checkoutUrl(apiBase,plan){
+export async function checkoutUrl(apiBase,plan,portrait=null){
+ const attemptKey=portrait?'dmc:photo-attempt':'dmc:classic-attempt';
+ if(portrait){
+  if(!portrait.file||!portrait.consent)throw Error('Choose a photo and confirm permission to use it.');
+  const limit=portrait.subject==='pet'?80:160;
+  if(!plan.script?.trim()||plan.script.length>limit)throw Error('Enter a spoken message of up to '+limit+' characters.');
+ }
  const messageData={mode:'quick',inputMode:'exact',customText:plan.script,voiceMode:'manual',voiceStyle:plan.voiceStyle,
   tone:plan.tone,musicEnabled:plan.musicEnabled,musicId:plan.musicId||'',backgroundId:plan.backgroundId,
   card:{id:'pink-poppy',version:1,title:plan.title||'Just for you',message:plan.message}};
- const fingerprint=JSON.stringify(messageData);
+ if(portrait)Object.assign(messageData,{mode:'photo',photoConsent:true,photoSubject:portrait.subject,
+  backgroundEnabled:!!plan.backgroundEnabled,captionsEnabled:!!plan.captionsEnabled});
+ const fingerprint=portrait?JSON.stringify(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  await new Blob([JSON.stringify(messageData),portrait.file]).arrayBuffer())))):JSON.stringify(messageData);
  let attempt;
  try{attempt=JSON.parse(sessionStorage.getItem(attemptKey));}catch{}
  if(attempt?.fingerprint!==fingerprint){
   attempt={fingerprint,id:crypto.randomUUID()};
   sessionStorage.setItem(attemptKey,JSON.stringify(attempt));
  }
- const response=await fetch(apiBase+'/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({flow:'classic',type:'quick',requestId:attempt.id,messageData,productionApproved:true,productionApprovalVersion:1}),
-  signal:AbortSignal.timeout(45000)});
+ const payload={flow:portrait?'photo':'classic',type:messageData.mode,requestId:attempt.id,messageData,productionApproved:true,productionApprovalVersion:1};
+ let body=JSON.stringify(payload);
+ if(portrait){
+  body=new FormData();
+  for(const [key,value] of Object.entries(payload))body.append(key,key==='messageData'?JSON.stringify(value):String(value));
+  body.append('photo',portrait.file);
+ }
+ const response=await fetch(apiBase+'/create-checkout-session',{method:'POST',body,
+  headers:portrait?{}:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000)});
  const data=await response.json();
  if(!response.ok){
   if(response.status===409&&data.error?.includes('checkout expired'))sessionStorage.removeItem(attemptKey);
@@ -25,7 +39,7 @@ export async function checkoutUrl(apiBase,plan){
  return data.url;
 }
 
-export function useClassicPurchase(apiBase,plan){
+export function useClassicPurchase(apiBase,plan,portrait=null){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   const reset=()=>setBusy(false);
@@ -38,17 +52,25 @@ export function useClassicPurchase(apiBase,plan){
   setError('');setBusy(true);
   try{
    pause?.();
-   window.location.assign(await checkoutUrl(apiBase,plan));
+   window.location.assign(await checkoutUrl(apiBase,plan,portrait));
   }catch(e){
    setError(e.name==='Error'?e.message:'Checkout could not open. Your draft is saved. Please try again.');
    setBusy(false);
   }
  }
  return pause=><>
-  <button className="primary-button" type="button" disabled={busy} onClick={()=>buy(pause)}>{busy?'Opening checkout…':'Buy Classic · US$4.99'}</button>
+  <button className="primary-button" type="button" disabled={busy} onClick={()=>buy(pause)}>{busy?'Opening checkout…':portrait?'Buy Talking Photo · US$9.99':'Buy Classic · US$4.99'}</button>
   <small>Payment approves this version for production. Changes cost extra. Review before sending.</small>
   {error&&<span role="alert">{error}</span>}
  </>;
+}
+
+export function PhotoPurchase({apiBase,plan,file,consent,subject}){
+ const buy=useClassicPurchase(apiBase,plan,{file,consent,subject});
+ return buy&&<div className="classic-buy">
+  <small>After payment, HeyGen uses your photo and message to animate the lips. The final voice may differ from the preview.</small>
+  {buy()}
+ </div>;
 }
 
 export function ClassicReturn({apiBase}){
@@ -82,7 +104,7 @@ export function ClassicReturn({apiBase}){
  },[apiBase,orderId,accessToken,canceled,retry]);
  const closed=['expired','refunded'].includes(status?.paymentStatus);
  return <main className="simple-app"><div className="classic-return">
-  <span className="simple-kicker">DMC · CLASSIC</span>
+  <span className="simple-kicker">DMC · {new URLSearchParams(window.location.search).get('flow')==='photo'?'TALKING PHOTO':'CLASSIC'}</span>
   {canceled||closed?<><h1>{canceled?'Checkout canceled':status.paymentStatus==='expired'?'Checkout expired':'Payment refunded'}</h1>
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>

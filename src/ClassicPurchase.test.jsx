@@ -39,3 +39,16 @@ test('cancel returns to editor and never starts production',()=>{
  window.history.replaceState(null,'','/cancel?flow=classic');vi.stubGlobal('fetch',vi.fn());
  render(<ClassicReturn apiBase="/api"/>);expect(screen.getByRole('link')).toHaveAttribute('href','/card-studio#create-card');expect(fetch).not.toHaveBeenCalled();
 });
+test('photo consent, separate retry key and optional layers in multipart checkout',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({url:'https://checkout.stripe.com/test'})));
+ const portrait={subject:'person',file:new File(['fixture'],'portrait.jpg',{type:'image/jpeg'})};
+ await expect(checkoutUrl('/api',plan,portrait)).rejects.toThrow(/permission/);
+ expect(fetch).not.toHaveBeenCalled();
+ portrait.consent=true;
+ for(const p of [plan,plan,{...plan,captionsEnabled:true,backgroundEnabled:true}])await checkoutUrl('/api',p,portrait);
+ const [a,b,c]=fetch.mock.calls.map(call=>call[1].body);
+ expect(a.get('flow')).toBe('photo');expect(a.get('photo').name).toBe('portrait.jpg');
+ expect(a.get('requestId')).toBe(b.get('requestId'));expect(a.get('requestId')).not.toBe(c.get('requestId'));
+ expect(JSON.parse(a.get('messageData'))).toMatchObject({mode:'photo',photoConsent:true,photoSubject:'person',backgroundEnabled:false,captionsEnabled:false});
+ expect(JSON.parse(c.get('messageData'))).toMatchObject({backgroundEnabled:true,captionsEnabled:true});
+});
