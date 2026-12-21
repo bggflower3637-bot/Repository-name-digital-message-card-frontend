@@ -163,3 +163,36 @@ test('All scenes starts at the first drone on entry and after a non-drone select
  fireEvent.change(menu,{target:{value:'sky-pillars'}});
  expect(gallery.scrollLeft).toBeGreaterThan(0);
 });
+
+test('Classic plays only the tapped scene inline, including the default, and switches from the menu',()=>{
+ const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});
+ const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();
+ open(true);
+ fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'A summer day'}});
+ const music=screen.getByLabelText('Choose background music').value;
+ const clips=()=>document.querySelectorAll('.scene-choice video');
+ expect(clips()).toHaveLength(0);
+ fireEvent.click(button(flights[0].name));
+ expect(clips()).toHaveLength(1);
+ const clip=button(flights[0].name).querySelector('video');
+ expect(clip.muted).toBe(true);
+ expect(clip.loop).toBe(true);
+ expect(clip.autoplay).toBe(true);
+ expect(clip.playsInline).toBe(true);
+ expect(clip.src).toContain(flights[0].file);
+ fireEvent.click(button(flights[0].name));
+ expect(play.mock.contexts).toContain(clip);
+ fireEvent.click(button(flights[1].name));
+ expect(pause.mock.contexts).toContain(clip);
+ expect(clips()).toHaveLength(1);
+ expect(clips()[0].src).toContain(flights[1].file);
+ fireEvent.change(screen.getByLabelText('Choose background video'),{target:{value:'sky-pillars'}});
+ expect(clips()).toHaveLength(1);
+ expect(clips()[0].src).toContain('sky-pillars.mp4');
+ expect(preview().querySelector('video').src).toEqual(clips()[0].src);
+ expect(screen.getByLabelText('Choose background music')).toHaveValue(music);
+ expect(preview()).toHaveTextContent('A summer day');
+ expect(play.mock.contexts.every(el=>el===clip)).toBe(true);
+ fireEvent.click(button('Flowers'));
+ expect(clips()).toHaveLength(0);
+});
