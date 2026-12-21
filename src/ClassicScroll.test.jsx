@@ -164,15 +164,14 @@ test('All scenes starts at the first drone on entry and after a non-drone select
  expect(gallery.scrollLeft).toBeGreaterThan(0);
 });
 
-test('Classic plays only the tapped scene inline, including the default, and switches from the menu',()=>{
+test('Classic autoplays the default drone silently before any scene tap and switches from the menu',()=>{
  const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{});
  const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockResolvedValue();
  open(true);
  fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'A summer day'}});
  const music=screen.getByLabelText('Choose background music').value;
  const clips=()=>document.querySelectorAll('.scene-choice video');
- expect(clips()).toHaveLength(0);
- fireEvent.click(button(flights[0].name));
+ expect(document.querySelector('audio[autoplay]')).toBeNull();
  expect(clips()).toHaveLength(1);
  const clip=button(flights[0].name).querySelector('video');
  expect(clip.muted).toBe(true);

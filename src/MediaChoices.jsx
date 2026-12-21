@@ -21,7 +21,7 @@ function SceneSample({id,poster}){
 export default function MediaChoices({classic=false,plan,onChange,audioLabel="Your background music",readOnly=false}){
  const background=backgroundFor(plan),music=musicFor(plan);
  const [sceneCategory,setSceneCategory]=useState("all");
- const [sample,setSample]=useState(null);
+ const [sample,setSample]=useState(flights[0].id);
  function selectScene(id,visualReason){
   if(classic){
    const clip=gallery.current?.querySelector('video');
