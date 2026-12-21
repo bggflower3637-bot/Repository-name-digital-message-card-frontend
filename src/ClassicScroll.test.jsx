@@ -96,3 +96,24 @@ test('voice delivers directly into a scrollable card without moving, including a
  expect(viewportContext().visible).not.toContain('classic_next');
  expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test('Classic offers portrait landscapes, theme filtering and full-resolution selection without changing music',()=>{
+ open(true);
+ fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'Our next trip'}});
+ const music=screen.getByLabelText('Choose background music');
+ fireEvent.change(music,{target:{value:'romantic'}});
+ const scene=screen.getByLabelText('Choose background video');
+ expect(scene.options.length).toBeGreaterThanOrEqual(18);
+ expect(scene.value).toBe('half-dome');
+ fireEvent.click(button('Mountains'));
+ fireEvent.click(button(/Zhangjiajie/));
+ expect(preview().querySelector('video')).toHaveAttribute('src','/video-library/sky-pillars.mp4');
+ fireEvent.click(button('Ocean'));
+ fireEvent.click(button(/Bali/));
+ expect(preview()).toHaveTextContent('Turquoise cove');
+ expect(preview().querySelector('video')).toHaveAttribute('poster','/video-library/bali-cove.jpg');
+ expect(music.value).toBe('romantic');
+ expect(preview()).toHaveTextContent('Our next trip');
+ fireEvent.change(scene,{target:{value:'daisies'}});
+ expect(button('Daisies in bloom')).toHaveAttribute('aria-pressed','true');
+});

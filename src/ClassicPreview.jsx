@@ -4,7 +4,17 @@ import {musicFor,musicSource} from './MusicLibrary';
 import './ClassicPreview.css';
 
 function PreviewPlayer({scene,videoSrc,song,message}){
- const video=useRef(null),audio=useRef(null),attempt=useRef(0);
+ const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
+ const [expanded,setExpanded]=useState(false);
+ function toggleSize(){
+  const box=frame.current;
+  if(box.showModal&&box.show){
+   box.close();
+   if(expanded)box.show();
+   else box.showModal();
+  }
+  setExpanded(!expanded);
+ }
  const [playing,setPlaying]=useState(false),[error,setError]=useState(false);
  function pause(){
   attempt.current++;
@@ -53,16 +63,19 @@ function PreviewPlayer({scene,videoSrc,song,message}){
  function interrupted(event){
   if(playing&&event.currentTarget.paused)pause();
  }
- return <div className="classic-frame" data-card-preview="true" data-playing={playing}>
+ return <dialog open ref={frame} style={{'--poster':'url('+(scene.poster||videoSrc.replace('.mp4','.jpg'))+')'}} aria-label="Card player" onCancel={e=>{e.preventDefault();toggleSize();}} data-expanded={expanded} className="classic-frame" data-card-preview="true" data-playing={playing}>
   <video ref={video} preload="metadata" playsInline muted loop poster={scene.poster}
    src={videoSrc} aria-label="Preview background" onPause={interrupted}/>
   {song&&<audio ref={audio} preload="none" loop src={song} onPause={interrupted} onTimeUpdate={align}/>}
+  <button className="classic-expand" type="button" onClick={toggleSize}>
+   <span aria-hidden="true">{expanded?'✕':'⛶'}</span> {expanded?'Close':'Full screen'}
+  </button>
   <blockquote tabIndex={0} dir="auto">{message}</blockquote>
   {error&&<span role="alert">Couldn’t play the preview. Tap to retry.</span>}
   <button type="button" className="classic-play" onClick={playing?pause:play}>
    <span aria-hidden="true">{playing?'Ⅱ':'▶'}</span> {playing?'Pause preview':'Play preview'}
   </button>
- </div>;
+ </dialog>;
 }
 
 export default function ClassicPreview({plan}){

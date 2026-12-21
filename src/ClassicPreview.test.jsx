@@ -56,3 +56,17 @@ test('rejected audio stops the scene and permits a retry',async()=>{
  await click();
  expect(screen.queryByRole('alert')).toBeNull();
 });
+
+test('full screen preserves both media elements, message and playback',async()=>{
+ const {container}=render(view(card));
+ await click();
+ const video=container.querySelector('video'),audio=container.querySelector('.classic-frame audio');
+ await click('Full screen');
+ expect(container.querySelector('[data-expanded=true]')).toHaveTextContent(card.message);
+ expect(screen.getByRole('button',{name:'Pause preview'})).toBeVisible();
+ await click('Close');
+ expect(container.querySelector('video')).toBe(video);
+ expect(container.querySelector('.classic-frame audio')).toBe(audio);
+ expect(pause).not.toHaveBeenCalled();
+ expect(play).toHaveBeenCalledTimes(2);
+});

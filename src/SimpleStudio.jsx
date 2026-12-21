@@ -75,7 +75,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
   ?consultations.quick?.story?.trim():'';
  const inline=!!manualWords&&manualWords.length<=500;
  const draft=inline?{title:'Just for you',message:manualWords,script:manualWords,originalStory:manualWords,
-  voiceStyle:'female_soft',tone:'warm',musicEnabled:true,backgroundId:'blossoms',...mediaChoice}:storedDraft;
+  voiceStyle:'female_soft',tone:'warm',musicEnabled:true,backgroundId:'half-dome',...mediaChoice}:storedDraft;
  const [editing,setEditing]=useState(saved.editing===true);
  const [reviewEditing,setReviewEditing]=useState(saved.reviewEditing===true);
  const [photoSubject,setPhotoSubject]=useState(saved.photoSubject==="pet"?"pet":"person");
