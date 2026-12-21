@@ -22,7 +22,7 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
     const view=viewportContext();
     const hints={
      contacts:'Check your request details. You can still change your card above.',
-     classic_preview:'Preview your message over the scene. You can change the music and background above.',
+     classic_preview:'Play the preview. If you like it, choose Buy Classic when shown. Review the finished card before sending it.',
      backgrounds:'Pick a background here. Your preview updates below.',
      music:'Choose music here, or turn it off. Backgrounds follow the music.',
      message:'Review your words here. Scroll down to choose music.'

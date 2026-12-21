@@ -1,10 +1,11 @@
+import {useClassicPurchase} from './ClassicPurchase';
 import LoopBlend from './LoopBlend';
 import React,{useEffect,useRef,useState} from 'react';
 import {backgroundFor,backgrounds,backgroundSource} from './MediaChoices';
 import {musicFor,musicSource} from './MusicLibrary';
 import './ClassicPreview.css';
 
-function PreviewPlayer({scene,videoSrc,song,message}){
+function PreviewPlayer({scene,videoSrc,song,message,buy}){
  const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
  const [expanded,setExpanded]=useState(false);
  const returnPoint=useRef(null);
@@ -78,19 +79,21 @@ function PreviewPlayer({scene,videoSrc,song,message}){
   </button>
   <blockquote tabIndex={0} dir="auto">{message}</blockquote>
   {error&&<span role="alert">Couldn’t play the preview. Tap to retry.</span>}
+  {expanded&&buy&&<div className="classic-modal-buy">{buy(pause)}</div>}
   <button type="button" className="classic-play" onClick={playing?pause:play}>
    <span aria-hidden="true">{playing?'Ⅱ':'▶'}</span> {playing?'Pause preview':'Play preview'}
   </button>
  </dialog></div>;
 }
 
-export default function ClassicPreview({plan}){
+export default function ClassicPreview({plan,checkoutApi}){
+ const buy=useClassicPurchase(checkoutApi,plan);
  const id=backgroundFor(plan),scene=backgrounds[id],music=musicFor(plan);
  const song=plan.musicEnabled?musicSource(music):null;
  return <section className="classic-preview" aria-labelledby="classic-preview-title">
   <span className="simple-kicker">YOUR CARD</span>
   <h3 id="classic-preview-title">Preview</h3>
-  <PreviewPlayer key={id+':'+song} scene={scene} videoSrc={backgroundSource(id)} song={song} message={plan.message}/>
+  <PreviewPlayer buy={buy} key={id+':'+song} scene={scene} videoSrc={backgroundSource(id)} song={song} message={plan.message}/>
   <div className="classic-summary">
    <div><small>Music</small><strong>{song?music.name:'No background music'}</strong></div>
    <div><small>Background</small><strong>{scene.name}</strong></div>
@@ -98,5 +101,6 @@ export default function ClassicPreview({plan}){
   {scene.category==='drone'&&<p className="classic-caption">Drone footage by {scene.artist} · <a href={'/flights.html#'+id} target="_blank" rel="noreferrer">CC BY 3.0 · Edited excerpt</a></p>}
   {plan.message!==plan.script&&<details><summary>Spoken words</summary><p dir="auto">{plan.script}</p></details>}
   <p className="classic-caption">{song?'Play your message and background with the selected music.':'Music is off for this preview.'} Narration and timed subtitles are added during production.</p>
+  {buy&&<div className="classic-buy">{buy()}</div>}
  </section>;
 }

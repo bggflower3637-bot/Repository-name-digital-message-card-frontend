@@ -1,3 +1,4 @@
+import {ClassicReturn} from './ClassicPurchase';
 import React from "react";
 import SimpleStudio from "./SimpleStudio";
 import RecipientCard from "./GiftCard";
@@ -8,6 +9,6 @@ export default function App(){
  const path=window.location.pathname;
  if(path==="/doordash-orders")return <DoorDashOrders apiBase={API_BASE}/>;
  if(["/card","/sample-card"].includes(path))return <RecipientCard apiBase={API_BASE}/>;
- if(["/success","/cancel"].includes(path))return <CheckoutReturn apiBase={API_BASE} enabled={false}/>;
+ if(["/success","/cancel"].includes(path))return new URLSearchParams(window.location.search).get("flow")==="classic"?<ClassicReturn apiBase={API_BASE}/>:<CheckoutReturn apiBase={API_BASE} enabled={false}/>;
  return <SimpleStudio apiBase={API_BASE} assistantV1={new URLSearchParams(window.location.search).get("assistant")!=="control"}/>;
 }

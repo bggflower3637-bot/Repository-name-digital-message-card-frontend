@@ -50,7 +50,9 @@ test('own words reveal editable choices immediately; preview follows changes wit
  expect(preview()).toHaveTextContent('Cloud drift');
  fireEvent.click(screen.getByLabelText('Include background music'));
  expect(preview()).toHaveTextContent('No background music');
- fireEvent.click(button('Review production details'));
+ expect(button(/Buy Classic/)).toBeEnabled();
+ expect(screen.queryByText('Request details')).toBeNull();
+ expect(screen.queryByLabelText('Order number')).toBeNull();
  expect(screen.queryByRole('button',{name:/Approve &/})).toBeNull();
  expect(fetch).not.toHaveBeenCalled();
 });

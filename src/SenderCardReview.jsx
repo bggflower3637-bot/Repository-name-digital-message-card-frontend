@@ -3,11 +3,11 @@ import {GiftCard} from "./GiftCard";
 import ProductionApproval from "./ProductionApproval";
 import MediaChoices from "./MediaChoices";
 
-export default function SenderCardReview({apiBase,order,status,onRefresh}){
+export default function SenderCardReview({apiBase,order,status,onRefresh,allowRemake=true}){
  const data=status.senderReview;
  const cacheKey="dmc:revision:"+order.orderId+":"+data.revision+":"+data.jobId;
  const [saved]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(cacheKey)||"null");}catch{return null;}});
- const [edit,setEdit]=useState(saved?.edit===true),[draft,setDraft]=useState(()=>saved?.draft||({...data}));
+ const [edit,setEdit]=useState(allowRemake&&saved?.edit===true),[draft,setDraft]=useState(()=>saved?.draft||({...data}));
  const [email,setEmail]=useState(saved?.email??data.deliveryEmail??""),[confirmed,setConfirmed]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  useEffect(()=>{try{if(data.approved||status.emailSent)sessionStorage.removeItem(cacheKey);else sessionStorage.setItem(cacheKey,JSON.stringify({edit,draft,email}));}catch{}},[cacheKey,edit,draft,email,data.approved,status.emailSent]);
@@ -30,7 +30,7 @@ export default function SenderCardReview({apiBase,order,status,onRefresh}){
   <p>{status.emailSent?"Your approved card has been emailed.":data.approved?"Your send approval is saved. Delivery is being processed.":"Open the cover and play the actual finished video, including voice, music and subtitles. Nothing has been emailed yet."}</p>
   <GiftCard key={data.jobId} card={data.card} senderName={data.senderName} recipientName={data.recipientName} videoUrl={new URL(status.videoUrl,apiBase.startsWith("http")?apiBase:"https://digital-message-card-server.onrender.com").href}/>
   {!data.approved&&!status.emailSent&&<>
-   <button type="button" className="text-button" disabled={locked} onClick={()=>{if(edit)setDraft({...data});setEdit(value=>!value);setConfirmed(false);}}>{edit?"Cancel editing":"Request a remake"}</button>
+   {allowRemake&&   <button type="button" className="text-button" disabled={locked} onClick={()=>{if(edit)setDraft({...data});setEdit(value=>!value);setConfirmed(false);}}>{edit?"Cancel editing":"Request a remake"}</button>}
    {edit?<div className="sender-revision-fields">
     <label className="field">Cover greeting<input maxLength={48} value={draft.card.title} onChange={e=>setDraft(p=>({...p,card:{...p.card,title:e.target.value}}))}/></label>
     <label className="field">Message inside your card<textarea rows={4} maxLength={1500} value={draft.card.message} onChange={e=>setDraft(p=>({...p,card:{...p.card,message:e.target.value}}))}/></label>

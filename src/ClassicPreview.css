@@ -58,3 +58,12 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 }
 
 .scene-choice .flight-tag{position:absolute;left:12px;top:14px;background:#21192aba;color:white;font:600 10px/1.4 system-ui;letter-spacing:.14em;padding:5px 9px;border-radius:16px}
+
+.simple-app :is(.classic-buy,.classic-modal-buy){display:grid;justify-items:center;gap:6px;text-align:center;margin:14px auto;max-width:390px}
+.simple-app .classic-modal-buy{position:absolute;z-index:3;bottom:calc(70px + env(safe-area-inset-bottom));inset-inline:8px;color:white;background:#231829db;border-radius:18px;padding:10px;margin-block:0}
+.simple-app .classic-modal-buy small{color:white;font-size:12px;line-height:1.35}
+.simple-app .classic-return{max-width:690px;margin:auto;padding:42px 20px 100px;overflow-wrap:anywhere}
+.simple-app .classic-return a.primary-button{display:inline-flex}
+@media(max-height:530px){.simple-app .classic-modal-buy{inset:auto 8px 12px auto;width:47%;max-height:45dvh;overflow:auto}.simple-app .classic-frame:has(.classic-modal-buy) .classic-play{left:24%;font-size:12px;padding:10px}}
+.simple-app dialog.classic-frame:has(.classic-modal-buy) blockquote{bottom:calc(205px + env(safe-area-inset-bottom))}
+@media(max-height:530px){.simple-app dialog.classic-frame:has(.classic-modal-buy) blockquote{bottom:52dvh}}
