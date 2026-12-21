@@ -30,7 +30,7 @@
 
 /* Classic scene browser and inline portrait player */
 .simple-app [data-classic-scroll] .scene-grid{display:flex;position:relative;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#b18d62 transparent;padding:0 0 10px;margin:8px 0}
-.simple-app [data-classic-scroll] .scene-choice{flex:0 0 min(81%,245px);scroll-snap-align:start;position:relative;padding:0;border:0;background:#463546;color:white;text-shadow:0 1px 3px black;aspect-ratio:9/14;display:flex;align-items:flex-end;justify-content:center;isolation:isolate;font:600 16px/1.4 Georgia,serif;padding:0 8px 20px}
+.simple-app [data-classic-scroll] .scene-choice{flex:0 0 min(calc(50% - 7px),245px);scroll-snap-align:start;position:relative;padding:0;border:0;background:#463546;color:white;text-shadow:0 1px 3px black;aspect-ratio:9/14;display:flex;align-items:flex-end;justify-content:center;isolation:isolate;font:600 16px/1.4 Georgia,serif;padding:0 8px 20px}
 .simple-app [data-classic-scroll] .scene-choice :is(img,video),.simple-app [data-classic-scroll] .scene-choice:before{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:cover;z-index:-2}
 .simple-app [data-classic-scroll] .scene-choice:before{content:"";background:linear-gradient(transparent 52%,#140c20d6);z-index:-1}
 .simple-app [data-classic-scroll] .scene-choice[aria-pressed=true]{outline:3px solid #ffdc87;outline-offset:-4px}

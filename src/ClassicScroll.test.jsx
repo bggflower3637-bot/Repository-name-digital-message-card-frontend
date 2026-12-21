@@ -155,6 +155,15 @@ test('All scenes starts at the first drone on entry and after a non-drone select
  expect(Array.from(menu.options).slice(0,flights.length).map(el=>el.value)).toEqual(flights.map(f=>f.id));
  expect(gallery.scrollLeft).toBe(0);
  expect(menu.value).toBe(flights[0].id);
+ const second=button(flights[1].name);
+ fireEvent.click(second);
+ expect(second.querySelector('video')).toHaveAttribute('src','/video-library/'+flights[1].file);
+ expect(button(flights[0].name).querySelector('video')).toBeNull();
+ expect(gallery.scrollLeft).toBe(0);
+ gallery.scrollLeft=250;
+ fireEvent.click(button(flights[2].name));
+ expect(gallery.scrollLeft).toBe(250);
+ expect(gallery.querySelector('video').parentElement).toBe(button(flights[2].name));
  fireEvent.click(button('Flowers'));
  fireEvent.click(button('Daisies in bloom'));
  fireEvent.click(button('All scenes'));
