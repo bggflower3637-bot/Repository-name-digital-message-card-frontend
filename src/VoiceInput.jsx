@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import "./VoiceInput.css";
 let microphoneOwner=null;
 
-export default function VoiceInput({apiBase,value,onChange,label="Speak instead of typing",onStart,compact=false,recordingLimit=0,maxLength=3000}) {
+export default function VoiceInput({apiBase,value,onChange,label="Speak instead of typing",onStart,onBusyChange,compact=false,recordingLimit=0,maxLength=3000}) {
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState("");
  useEffect(()=>{
   if(!recordingLimit||phase!=="recording"||!session.current?.recorder)return;
@@ -10,6 +10,7 @@ export default function VoiceInput({apiBase,value,onChange,label="Speak instead 
   const tick=()=>{const elapsed=Math.floor((Date.now()-start)/1000);setMessage("Recorded "+elapsed+" / "+recordingLimit+" sec of speech. Video estimate updates after transcription.");};
   tick();const timer=setInterval(tick,500);return ()=>clearInterval(timer);
  },[phase,recordingLimit]);
+ useEffect(()=>{onBusyChange?.(phase!=="idle");},[onBusyChange,phase]);
  const current=useRef({value,onChange,onStart});current.current={value,onChange,onStart};
  const session=useRef(null),mounted=useRef(false),browserFailed=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;const s=session.current;if(!s)return;s.cancelled=true;clearTimeout(s.timer);s.controller?.abort();s.recognition?.abort();if(s.recorder?.state==="recording")s.recorder.stop();s.stream?.getTracks().forEach(t=>t.stop());if(microphoneOwner===s)microphoneOwner=null;};},[]);

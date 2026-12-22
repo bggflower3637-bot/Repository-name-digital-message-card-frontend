@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,cleanup,act} from '@testing-library/react';
 import {test,expect,vi,afterEach} from 'vitest';
 import SingingSong from './SingingSong';
 afterEach(cleanup);
@@ -58,7 +58,9 @@ test('AI writes editable lyrics without generating a song and requires permissio
  let saved;function Harness(){const [value,setValue]=useState({songId:'birthday-pop',lyrics:'Old words',lyricsConsent:true});return <SingingSong value={value} onChange={v=>{saved=v;setValue(v);}} apiBase="/api"/>;}
  global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({plan:{stage:'draft',message:'Shine today, Mom'}})});
  render(<Harness/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'Birthday lyrics for Mom'}});fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));
- await screen.findByText(/AI lyrics added/);expect(saved.lyrics).toBe('Shine today, Mom');expect(saved.lyricsConsent).toBe(false);expect(fetch).toHaveBeenCalledTimes(1);expect(fetch.mock.calls[0][0]).toBe('/api/card-concierge');expect(JSON.parse(fetch.mock.calls[0][1].body).product).toBe('singing');
+ const use=await screen.findByRole('button',{name:'Use these lyrics'});
+ expect(saved.lyrics).toBe('Old words');expect(saved.lyricsConsent).toBe(true);
+ fireEvent.click(use);await screen.findByText(/AI lyrics added/);expect(saved.lyrics).toBe('Shine today, Mom');expect(saved.lyricsConsent).toBe(false);expect(fetch).toHaveBeenCalledTimes(1);expect(fetch.mock.calls[0][0]).toBe('/api/card-concierge');expect(JSON.parse(fetch.mock.calls[0][1].body).product).toBe('singing');
 });
 
 test('late AI lyrics do not overwrite edits made while waiting',async()=>{
@@ -85,4 +87,29 @@ test('pending lyric drafts can be cancelled without starting a video or acceptin
 
 test('leaving a pending lyric draft aborts its request',()=>{
  global.fetch=vi.fn(()=>new Promise(()=>{}));const view=render(<SingingSong value={{lyrics:'Keep me'}} onChange={()=>{}} apiBase="/api"/>);fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.click(screen.getByRole('button',{name:'Help me write my lyrics'}));const signal=fetch.mock.calls[0][1].signal;view.unmount();expect(signal.aborted).toBe(true);
+});
+test('dictate a story, compare another draft and edit before accepting',async()=>{
+ let mic;
+ vi.stubGlobal('SpeechRecognition',class{start(){mic=this;this.onstart();}stop(){this.onend();}abort(){}});
+ try{
+  function Harness(){const [value,setValue]=useState({source:'photo',songId:'birthday-pop',lyrics:'Original'});return <SingingSong value={value} onChange={setValue} apiBase="/api"/>;}
+  const draft=message=>({ok:true,json:async()=>({plan:{stage:'draft',message}})});
+  global.fetch=vi.fn().mockResolvedValueOnce(draft('First chorus')).mockResolvedValueOnce(draft('Second chorus'));
+  render(<Harness/>);
+  const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+  click('Write my own lyrics');
+  fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My own line'}});
+  click('Let AI help with my lyrics');click('Dictate your story');
+  act(()=>mic.onresult({results:[[{transcript:'엄마 생신을 축하하고 싶어요'}]]}));
+  expect(screen.getByRole('button',{name:'Help me write my lyrics'})).toBeDisabled();
+  expect(fetch).not.toHaveBeenCalled();
+  click('Stop dictation');click('Help me write my lyrics');
+  await screen.findByText('First chorus');
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({story:'엄마 생신을 축하하고 싶어요',product:'singing',music:expect.stringContaining('pop')});
+  click('Try again');await screen.findByText('Second chorus');click('Edit myself');
+  fireEvent.change(screen.getByLabelText('Edit the AI draft'),{target:{value:'Custom chorus'}});
+  expect(screen.getByLabelText('Your lyrics')).toHaveValue('My own line');
+  click('Use these lyrics');expect(screen.getByLabelText('Your lyrics')).toHaveValue('Custom chorus');
+  expect(fetch.mock.calls.map(c=>c[0])).toEqual(['/api/card-concierge','/api/card-concierge']);
+ }finally{vi.unstubAllGlobals();}
 });
