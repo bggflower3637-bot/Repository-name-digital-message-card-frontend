@@ -80,3 +80,17 @@ test('finished photo replaces the waiting screen with the private card',async()=
  expect(screen.getByText(/Your card is ready/)).toBeVisible();
  expect(screen.queryByLabelText('Talking Photo progress')).toBeNull();
 });
+
+test.each([['creating_song','Composing your song'],['animating_singer','Animating your singer']])('Singing checkout shows the paid stage %s',async(step,label)=>{
+ window.history.replaceState(null,'',path.replace('classic','singing'));
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({paymentStatus:'paid',status:'processing',step})));
+ render(<ClassicReturn apiBase="/api"/>);
+ expect(await screen.findByText(label)).toBeVisible();
+});
+test('Singing private return opens finished card for review before delivery',async()=>{
+ window.history.replaceState(null,'',path.replace('classic','singing'));
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({paymentStatus:'paid',videoUrl:'/outputs/song.mp4',senderReview:{ready:true,revision:1,jobId:'j',card:{id:'pink-poppy',title:'Song',message:'Love'}}})));
+ render(<ClassicReturn apiBase="https://api.example.test"/>);
+ expect(await screen.findByRole('button',{name:'Open your card'})).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(1);
+});

@@ -1,6 +1,7 @@
 import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
+import ProductionProgress from './ProductionProgress';
 import SenderCardReview from './SenderCardReview';
 
 export async function checkoutUrl(apiBase,plan,portrait=null){
@@ -126,18 +127,19 @@ export function ClassicReturn({apiBase}){
   poll(true);
   return ()=>{stopped=true;clearTimeout(timer);};
  },[apiBase,orderId,accessToken,canceled,retry]);
+ const singing=new URLSearchParams(window.location.search).get('flow')==='singing';
  const photo=new URLSearchParams(window.location.search).get('flow')==='photo';
  const ready=status?.senderReview?.ready&&status.videoUrl;
  const closed=['expired','refunded'].includes(status?.paymentStatus);
  return <main className="simple-app"><div className="classic-return">
-  <span className="simple-kicker">DMC · {new URLSearchParams(window.location.search).get('flow')==='photo'?'TALKING PHOTO':'CLASSIC'}</span>
+  <span className="simple-kicker">DMC · {singing?'SINGING PHOTO':photo?'TALKING PHOTO':'CLASSIC'}</span>
   {canceled||closed?<><h1>{canceled?'Checkout canceled':status.paymentStatus==='expired'?'Checkout expired':'Payment refunded'}</h1>
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>
     {(!photo||ready)&&<p>Keep this private page to return to your card. Share only the finished card link.</p>}
     {photo&&ready&&<h2 className="tp-ready" role="status">✦ Your card is ready!</h2>}
     {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
-     !error&&!status?.needsHelp&&(photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
+     !error&&!status?.needsHelp&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
    </>}
