@@ -168,3 +168,45 @@ test('voice samples can be compared without changing the selected voice',()=>{
  }
  expect(female).toBeChecked();expect(fetch).not.toHaveBeenCalled();
 });
+
+test.each(['Person','Pet'])('AI Help %s applies the written and spoken drafts directly to photo settings',async subject=>{
+ const plan={stage:'draft',message:'A sunny birthday!',script:'Happy birthday, Sam!',reply:'Ready.',tone:'warm',musicEnabled:true,backgroundId:'blossoms'};
+ fetch.mockResolvedValue({ok:true,json:async()=>({ok:true,textChat:true,plan})});
+ render(<SimpleStudio apiBase="/api" assistantV1/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ fireEvent.click(button(/Let your photo speak/));
+ if(subject==='Pet')fireEvent.click(button('Pet'));
+ fireEvent.change(screen.getByLabelText(subject==='Pet'?'Add your pet photo':'Add your portrait'),{target:{files:[new File(['fixture'],'sample.jpg',{type:'image/jpeg'})]}});
+ change('Message AI Help','Write a birthday greeting');
+ fireEvent.click(button('Send'));
+ const accept=await screen.findByRole('button',{name:'Use this draft'});
+ expect(screen.queryByLabelText('Add background video')).toBeNull();
+ fireEvent.click(accept);
+ expect(await screen.findByLabelText('Add background video')).not.toBeChecked();
+ expect(screen.getByLabelText('Show subtitles')).not.toBeChecked();
+ expect(button(/Buy Talking Photo/)).toBeEnabled();
+ expect(screen.queryByRole('button',{name:'Use my words as written'})).toBeNull();
+ expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent(plan.message);
+ fireEvent.click(screen.getByLabelText('Add background video'));
+ const scenes=document.querySelectorAll('.scene-choice');
+ expect(scenes[0].querySelector('video')).toHaveAttribute('src','/video-library/'+flights[0].file);
+ fireEvent.click(scenes[1]);
+ change('Choose background music','romantic');
+ fireEvent.click(document.querySelector('.simple-edit-toggle'));
+ change('Message inside your card','Another birthday!');
+ expect(document.querySelector('.simple-script textarea')).toHaveValue(plan.script);
+ expect(scenes[1]).toHaveAttribute('aria-pressed','true');
+ if(subject==='Person'){
+  fireEvent.click(document.querySelector('.simple-edit-toggle'));
+  fireEvent.click(screen.getByRole('radio',{name:/Male Ash/}));
+  fireEvent.click(screen.getByRole('checkbox',{name:/permission to use this photo/}));
+  fetch.mockResolvedValueOnce({ok:false,status:503,json:async()=>({error:'Mock checkout unavailable'})});
+  fireEvent.click(button(/Buy Talking Photo/));
+  expect(await screen.findByText('Mock checkout unavailable')).toBeVisible();
+  const [,request]=fetch.mock.calls.find(([url])=>url.endsWith('/create-checkout-session'));
+  expect(JSON.parse(request.body.get('messageData'))).toMatchObject({
+   customText:plan.script,card:{message:'Another birthday!'},backgroundId:flights[1].id,voiceStyle:'male_deep'
+  });
+ }
+ expect(fetch.mock.calls.filter(([url])=>url.endsWith('/card-concierge'))).toHaveLength(1);
+});

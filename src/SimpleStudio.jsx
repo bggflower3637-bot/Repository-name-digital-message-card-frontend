@@ -156,6 +156,11 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
    return committed('message');
   }
   if(draft&&!editing)return {applied:false};
+  if(mode==='photo'){
+   if(complete||submitting||reviewEditing)return {applied:false};
+   apply({...plan,script:plan.script?.trim()?plan.script:plan.message});
+   return committed('message');
+  }
   setIncomingVoiceDraft({mode,plan});return committed('message');
  }
  function independentMode(){guide.current?.stop();setVoiceEntry(false);setCreationStyle('manual');setAssistantIntent(false);setDestination({id:mode&&!choosing||singingSelected?'create-card':'create-with-ai',enterFromBelow:true});}
@@ -205,7 +210,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}
  function apply(plan){
-  setDraft({...plan,photoVoice:storedDraft?.photoVoice,backgroundId:storedDraft?.backgroundId??(!classic&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...(classic?mediaChoice:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
+  setDraft({...plan,photoVoice:storedDraft?.photoVoice,backgroundId:storedDraft?.backgroundId??(!classic&&mode!=='photo'&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...(classic?mediaChoice:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
   setEditing(false);setReviewEditing(false);setComplete(false);setError("");
   if(!classic)setDestination({id:"create-card",forwardOnly:true});
  }
