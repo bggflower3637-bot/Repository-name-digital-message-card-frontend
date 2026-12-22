@@ -73,3 +73,21 @@
 .singing-star img,.singing-saved-cards img{width:100px;height:120px;border-radius:15px;object-fit:cover;object-position:center 25%}
 .singing-star strong{display:block;font:italic 700 26px Georgia,serif}
 .singing-saved-cards a{display:inline-block;text-decoration:none}
+
+@media(min-width:761px){
+ .singing-sources{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .simple-app .singing-performers{grid-template-columns:repeat(5,minmax(0,1fr));max-width:100%}
+}
+.singing-performers img{object-position:center 15%}
+.simple-app .singing-performers>button{scroll-margin-bottom:96px}
+.simple-app .singing-performers+.singing-continue:not(:disabled){position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 4px 18px #513b2166}
+
+@media(max-width:760px){
+ .simple-app .simple-create .singing-sources>button{display:grid;grid-template-columns:75px 1fr;align-items:center;gap:4px 10px;padding:16px 12px;min-height:108px}
+ .singing-sources .singing-cast,.singing-sources .singing-source-icon{grid-row:1/3;align-self:center;justify-self:center}
+ .singing-cast img{width:43px;height:56px}
+ .singing-sources strong{font-size:22px;align-self:end}
+ .singing-sources small{line-height:1.4;align-self:start}
+ .singing-sources .singing-choice-mark{top:6px;right:6px}
+ .singing-sources{gap:10px;margin-top:18px}
+}

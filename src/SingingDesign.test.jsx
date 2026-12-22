@@ -117,3 +117,29 @@ test('saved paid card returns to its private review in the current tab',async()=
  expect(screen.getByAltText('Aria')).toBeVisible();
  expect(screen.getByRole('link',{name:'View my singing card'})).toHaveAttribute('href','/success?flow=singing&order_id='+id+'#session_id=fixture');
 });
+
+test.each(['K-pop','Global Pop'])('%s has five singers per voice and keeps the specific portrait when returning',async group=>{
+ const roster=(await import('./singers.json')).default.filter(s=>s.group===group);
+ const {default:App}=await import('./App');
+ global.fetch=vi.fn(async url=>url.endsWith('/singing-checkout')?{ok:true,json:async()=>({enabled:true,character:true,amount:1499,currency:'usd'})}:{ok:false,json:async()=>({error:'Mock stop'})});
+ render(<App/>);
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));click(/03 \/ SINGING/);click(new RegExp(group+' singer'));
+ for(const gender of ['Male','Female'])expect(roster.filter(s=>s.gender===gender)).toHaveLength(5);
+ const buttons=screen.getByRole('group',{name:'Choose your '+group+' singer'}).querySelectorAll('button');
+ expect(buttons).toHaveLength(10);
+ for(const [i,s] of roster.entries()){
+  fireEvent.click(buttons[i]);expect(buttons[i]).toHaveAttribute('aria-pressed','true');
+  expect(buttons[i].querySelector('img')).toHaveAttribute('src','/singers/'+s.id+'.webp');
+ }
+ click('Choose my song');
+ const artist=group==='K-pop'?'Nari':'Rose';
+ expect(screen.getByAltText(artist+' for this production')).toBeVisible();
+ click('Back');expect(screen.getByAltText(artist).closest('button')).toHaveAttribute('aria-pressed','true');
+ click('Choose my song');click(/Birthday sunshine/);
+ const buy=await screen.findByRole('button',{name:new RegExp('Buy '+group+' Singer')});
+ fireEvent.click(screen.getByRole('checkbox',{name:/These are my own/}));
+ fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));
+ fireEvent.click(buy);await screen.findByText('Mock stop');
+ expect(fetch.mock.calls.find(([url])=>url.endsWith('/create-checkout-session'))[1].body.get('singerId')).toBe(artist.toLowerCase());
+},15000);

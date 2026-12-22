@@ -1,9 +1,12 @@
 import React,{useState} from 'react';
 
-export const singers={
- Male:{name:'Jae',portrait:'/characters/asian/jae.jpg'},
- Female:{name:'Aria',portrait:'/characters/asian/aria.jpg'}
-};
+import roster from './singers.json';
+export const singers=roster.map(s=>({...s,name:s.id[0].toUpperCase()+s.id.slice(1),portrait:'/singers/'+s.id+'.webp'}));
+export function performer(card){
+ if(card?.source!=='character')return null;
+ const id=card.singerId??(card.gender==='Male'?'jae':'aria');
+ return singers.find(s=>s.id===id&&s.gender===card.gender);
+}
 const key='dmc:paid-singing-v1';
 export function savedPerformances(){
  try{
@@ -13,7 +16,7 @@ export function savedPerformances(){
 }
 export function rememberPerformance(orderId,token,status){
  if(status.mode!=='singing'||status.paymentStatus!=='paid'||!token)return;
- const card={orderId,token,source:status.singer,gender:status.gender,songId:status.songId,ready:!!status.senderReview?.ready};
+ const card={orderId,token,source:status.singer,singerId:status.singerId,gender:status.gender,songId:status.songId,ready:!!status.senderReview?.ready};
  try{sessionStorage.setItem(key,JSON.stringify([card,...savedPerformances().filter(c=>c.orderId!==orderId)].slice(0,30)));}catch{}
 }
 export function SavePerformance({apiBase,url}){

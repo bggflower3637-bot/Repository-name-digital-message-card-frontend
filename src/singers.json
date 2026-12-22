@@ -1,0 +1,22 @@
+[
+ {"id":"jae","gender":"Male","group":"K-pop"},
+ {"id":"aria","gender":"Female","group":"K-pop"},
+ {"id":"jun","gender":"Male","group":"K-pop"},
+ {"id":"lumi","gender":"Female","group":"K-pop"},
+ {"id":"reo","gender":"Male","group":"K-pop"},
+ {"id":"mina","gender":"Female","group":"K-pop"},
+ {"id":"ryu","gender":"Male","group":"K-pop"},
+ {"id":"yuna","gender":"Female","group":"K-pop"},
+ {"id":"soo","gender":"Male","group":"K-pop"},
+ {"id":"nari","gender":"Female","group":"K-pop"},
+ {"id":"miles","gender":"Male","group":"Global Pop"},
+ {"id":"eva","gender":"Female","group":"Global Pop"},
+ {"id":"leo","gender":"Male","group":"Global Pop"},
+ {"id":"zara","gender":"Female","group":"Global Pop"},
+ {"id":"noah","gender":"Male","group":"Global Pop"},
+ {"id":"ivy","gender":"Female","group":"Global Pop"},
+ {"id":"felix","gender":"Male","group":"Global Pop"},
+ {"id":"maya","gender":"Female","group":"Global Pop"},
+ {"id":"dante","gender":"Male","group":"Global Pop"},
+ {"id":"rose","gender":"Female","group":"Global Pop"}
+]

@@ -1,4 +1,4 @@
-import {singers} from './SingingLibrary';
+import {performer} from './SingingLibrary';
 import VoiceInput from './VoiceInput';
 import React,{useEffect,useRef,useState} from 'react';
 import ProductionApproval from './ProductionApproval';
@@ -7,7 +7,7 @@ import songs from './singing-songs.json';
 const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
 export default function SingingSong({value,allowKpopCheckout=false,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange,photoUrl}){
  const [offer,setOffer]=useState(null);
- const artist=value.source==='character'?singers[value.gender]:null;
+ const artist=performer(value);
  const eligible=(allowKpopCheckout&&!!artist||!!photo&&!!consent&&value.source==='photo')&&!reviewToken&&!generationEnabled&&!value.job;
  const checkout=eligible&&(!artist||offer?.character===true)&&offer?.enabled===true&&offer.currency==='usd'&&Number.isInteger(offer.amount)&&offer.amount>0;
  useEffect(()=>{
@@ -26,7 +26,7 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
    if(paymentAttempt.current?.snapshot!==productionSnapshot||paymentAttempt.current?.photo!==photo)
     paymentAttempt.current={snapshot:productionSnapshot,photo,id:crypto.randomUUID()};
    const data=new FormData();
-   for(const [key,item] of Object.entries({flow:'singing',type:'singing',source:value.source,gender:value.gender,
+   for(const [key,item] of Object.entries({flow:'singing',type:'singing',source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),
     songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photoConsent:consent,
     requestId:paymentAttempt.current.id,productionApproved,productionApprovalVersion:1}))data.set(key,String(item));
    if(!artist)data.set('photo',photo);
@@ -54,9 +54,9 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const [approvedSnapshot,setApprovedSnapshot]=useState("");
- const productionSnapshot=JSON.stringify({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photo:photo?[photo.name,photo.size,photo.lastModified]:null,consent});
+ const productionSnapshot=JSON.stringify({source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photo:photo?[photo.name,photo.size,photo.lastModified]:null,consent});
  const productionApproved=approvedSnapshot===productionSnapshot;
- useEffect(()=>setApprovedSnapshot(""),[productionSnapshot,photo?.name,checkout]);
+ React.useLayoutEffect(()=>setApprovedSnapshot(""),[productionSnapshot,photo?.name,checkout]);
  const job=value.job,locked=busy||!!value.attemptId;
  const lyricText=(value.lyrics||'').replace(/\r\n?/g,'\n').trim(),lyricLines=lyricText?lyricText.split('\n').length:0;
  const context=JSON.stringify([value.lyrics||'',lyricStory,value.songId]);
@@ -106,7 +106,7 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
   if(value.source==='photo'&&(!photo||!consent)){setError('Return to your portrait and confirm permission.');return;}
   submitting.current=true;setBusy(true);setError('');
   const requestId=attempt.current||crypto.randomUUID();attempt.current=requestId;onChange({...value,attemptId:requestId});
-  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),productionApproved:String(productionApproved),productionApprovalVersion:"1",requestId}))data.set(key,item);
+  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),productionApproved:String(productionApproved),productionApprovalVersion:"1",requestId}))data.set(key,item);
   if(value.source==='photo')data.set('photo',photo);
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
   try{const r=await fetch(apiBase+'/singing-videos',{method:'POST',headers:{Authorization:'Bearer '+reviewToken},body:data,signal:controller.signal});const result=await r.json();if(!r.ok){if([400,403,429].includes(r.status)){attempt.current='';change.current({...latest.current,attemptId:null});}throw Error(result.error||'Could not start your singing video.');}change.current({...latest.current,attemptId:requestId,job:{jobId:result.jobId,accessToken:result.accessToken}});setStatus(result);}
@@ -114,7 +114,7 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
  }
  if(job)return <div className="singing-song"><h3>Your little performance.</h3><p>This production is saved. Changing the photo, singer, lyrics or music requires a new production with an additional cost.</p><p role="status">{status?steps[status.step]||'Checking your saved video…':'Checking your saved video…'}</p><ProductionProgress status={status?.status} step={status?.step} singing/>{['error','interrupted'].includes(status?.status)&&<p role="alert">{status.error}</p>}{status?.status==='completed'&&status.videoUrl&&<><video className="singing-finished-video" src={status.videoUrl} controls playsInline preload="metadata"/><a className="simple-button singing-open-video" href={status.videoUrl} target="_blank" rel="noopener noreferrer">Open my finished video</a></>}{['error','interrupted'].includes(status?.status)&&status?.diagnostic?.video==='accepted'&&reviewToken&&<button className="simple-button singing-recover-video" disabled={busy} type="button" onClick={recover}>{busy?'Checking your saved video…':'Continue my saved video'}</button>}{error&&<p role="alert">{error}</p>}{!(status?.status==='completed'&&status.videoUrl)&&<button type="button" className="simple-button singing-check-status" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Check again</button>}</div>;
  return <div className="singing-song">
-  {artist&&<div className="singing-star"><img alt={artist.name} src={artist.portrait}/><span>Your K-pop singer<strong>{artist.name}</strong></span></div>}
+  {artist&&<div className="singing-star"><img alt={artist.name} src={artist.portrait}/><span>Your {artist.group} singer<strong>{artist.name}</strong></span></div>}
   {generationEnabled&&<p role="status">Private singing test · Uses the remaining approved test budget. An identical finished video is reused at no new generation cost.</p>}
   {!generationEnabled&&!checkout&&<p role="status">Choose your singer and personalize your lyrics. Video creation is not open yet.</p>}
   <div className="singing-song-options" role="group" aria-label="Choose your song">{songs.map(song=><button key={song.id} type="button" aria-pressed={value.songId===song.id} disabled={locked||writing} onClick={()=>update({songId:song.id,lyrics:!value.lyrics?.trim()||value.lyrics===songs.find(s=>s.id===value.songId)?.lyrics?song.lyrics:value.lyrics,lyricsConsent:false})}><strong>{song.name}</strong><small>{song.description}</small></button>)}</div>
@@ -149,9 +149,9 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
    <p>After payment, ElevenLabs creates a song of about 20 seconds from your lyrics. HeyGen animates your photo. Review the video before sharing.</p>
   </fieldset>}
   {checkout&&artist&&<p>ElevenLabs creates a song of about 20 seconds after payment. HeyGen animates {artist.name} to sing it. Review your video before sharing.</p>}
-  <ProductionApproval approved={productionApproved} onChange={yes=>setApprovedSnapshot(yes?productionSnapshot:"")}><p>Singer: {value.source==='photo'?'My photo':`K-pop singer · ${value.gender||'Not chosen'}`}</p>{artist&&<img className="production-portrait" alt={artist.name+" for this production"} src={artist.portrait}/>}{photoUrl&&value.source==='photo'&&<img className="production-portrait" src={photoUrl} alt="Portrait for this production"/>}<p>Song: {songs.find(song=>song.id===value.songId)?.name||'Not chosen'}</p><blockquote>{value.lyrics}</blockquote></ProductionApproval>
+  <ProductionApproval approved={productionApproved} onChange={yes=>setApprovedSnapshot(yes?productionSnapshot:"")}><p>Singer: {value.source==='photo'?'My photo':artist?.group+' singer · '+artist?.name}</p>{artist&&<img className="production-portrait" alt={artist.name+" for this production"} src={artist.portrait}/>}{photoUrl&&value.source==='photo'&&<img className="production-portrait" src={photoUrl} alt="Portrait for this production"/>}<p>Song: {songs.find(song=>song.id===value.songId)?.name||'Not chosen'}</p><blockquote>{value.lyrics}</blockquote></ProductionApproval>
   {error&&<p role="alert">{error}</p>}
-  <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={checkout?buy:generate}>{checkout?(busy?'Opening checkout…':(artist?'Buy K-pop Singer':'Buy Singing Photo')+' · US$'+(offer.amount/100).toFixed(2)):busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
+  <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={checkout?buy:generate}>{checkout?(busy?'Opening checkout…':(artist?'Buy '+artist.group+' Singer':'Buy Singing Photo')+' · US$'+(offer.amount/100).toFixed(2)):busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
   <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||(value.attemptId?'Retry checks the same saved request. Your lyrics are kept until its status is known.':'Ready to create your singing video.')}</p>
   <p className="singing-preview-note">{checkout?'Secure checkout with Stripe.':generationEnabled?'Your finished video will appear here.':'Preview only · No payment required.'}</p>
  </div>;
