@@ -12,5 +12,5 @@ export default function App(){
  if(path==="/doordash-orders")return <DoorDashOrders apiBase={API_BASE}/>;
  if(["/card","/sample-card"].includes(path))return <RecipientCard apiBase={API_BASE}/>;
  if(["/success","/cancel"].includes(path))return ["classic","photo","singing"].includes(new URLSearchParams(window.location.search).get("flow"))?<ClassicReturn apiBase={API_BASE}/>:<CheckoutReturn apiBase={API_BASE} enabled={false}/>;
- return <SimpleStudio apiBase={API_BASE} assistantV1={new URLSearchParams(window.location.search).get("assistant")!=="control"}/>;
+ return <SimpleStudio allowKpopCheckout apiBase={API_BASE} assistantV1={new URLSearchParams(window.location.search).get("assistant")!=="control"}/>;
 }

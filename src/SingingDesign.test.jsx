@@ -89,3 +89,31 @@ test('AI lyric story and edited lyrics survive repeated back and return without 
  fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'A birthday for Mom'}});fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My edited chorus'}});
  for(let i=0;i<5;i++){fireEvent.click(screen.getByRole('button',{name:'Back'}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByText('Let AI help with my lyrics'));expect(screen.getByLabelText('Who is it for, and what would you like to say?')).toHaveValue('A birthday for Mom');expect(screen.getByLabelText('Your lyrics')).toHaveValue('My edited chorus');}expect(fetch).not.toHaveBeenCalled();
 });
+
+test.each([['Male','Jae'],['Female','Aria']])('K-pop %s portrait persists to checkout without uploading another photo',async(gender,name)=>{
+ global.fetch=vi.fn(async url=>url.endsWith('/singing-checkout')?{ok:true,json:async()=>({enabled:true,character:true,amount:1499,currency:'usd'})}:{ok:false,json:async()=>({error:'Mock stop'})});
+ const {default:App}=await import('./App');render(<App/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+ click(/03 \/ SINGING/);click(/K-pop singer/);
+ expect(screen.getByAltText(name)).toBeVisible();
+ click(gender);click('Choose my song');
+ expect(screen.getByAltText(name+' for this production')).toBeVisible();
+ click(/Birthday sunshine/);
+ fireEvent.click(screen.getByRole('checkbox',{name:/These are my own/}));
+ const buy=await screen.findByRole('button',{name:/Buy K-pop Singer.*14.99/});
+ fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));
+ fireEvent.click(buy);await screen.findByText('Mock stop');
+ const data=fetch.mock.calls.find(([url])=>url.endsWith('/create-checkout-session'))[1].body;
+ expect(data.get('gender')).toBe(gender);expect(data.get('source')).toBe('character');expect(data.has('photo')).toBe(false);
+});
+test('saved paid card returns to its private review in the current tab',async()=>{
+ const {rememberPerformance}=await import('./SingingLibrary');
+ const id='order_'+'a'.repeat(36);
+ const status={mode:'singing',singer:'character',gender:'Female',songId:'birthday-pop',paymentStatus:'paid',senderReview:{ready:true}};
+ rememberPerformance(id,'fixture',status);rememberPerformance(id,'fixture',status);
+ render(<SimpleStudio apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));
+ expect(screen.getByAltText('Aria')).toBeVisible();
+ expect(screen.getByRole('link',{name:'View my singing card'})).toHaveAttribute('href','/success?flow=singing&order_id='+id+'#session_id=fixture');
+});

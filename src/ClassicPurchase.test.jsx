@@ -94,3 +94,18 @@ test('Singing private return opens finished card for review before delivery',asy
  expect(await screen.findByRole('button',{name:'Open your card'})).toBeVisible();
  expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test('paid singing return downloads the reviewed MP4 without sending',async()=>{
+ window.history.replaceState(null,'',path.replace('classic','singing'));
+ const blob=new Blob(['mock'],{type:'video/mp4'});
+ const click=vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
+ const create=URL.createObjectURL;URL.createObjectURL=vi.fn(()=>'blob:fixture');
+ try{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(result({mode:'singing',paymentStatus:'paid',videoUrl:'/outputs/song.mp4',senderReview:{ready:true,revision:1,jobId:'j',card:{id:'pink-poppy',title:'Song',message:'Love'}}})).mockResolvedValueOnce({ok:true,blob:async()=>blob}));
+  render(<ClassicReturn apiBase="https://api.example.test"/>);
+  fireEvent.click(await screen.findByText('Save video to device'));
+  await waitFor(()=>expect(click).toHaveBeenCalledTimes(1));
+  expect(fetch.mock.calls[1][0]).toBe('https://api.example.test/outputs/song.mp4');
+  expect(click.mock.instances[0].download).toBe('DMC-singing-card.mp4');
+ }finally{click.mockRestore();URL.createObjectURL=create;}
+});

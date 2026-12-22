@@ -1,6 +1,7 @@
 import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
+import {rememberPerformance,SavePerformance} from './SingingLibrary';
 import ProductionProgress from './ProductionProgress';
 import SenderCardReview from './SenderCardReview';
 
@@ -115,7 +116,7 @@ export function ClassicReturn({apiBase}){
     if(!response.ok)throw Error();
     const data=await response.json();
     if(stopped)return;
-    setStatus(data);setError(false);
+    rememberPerformance(orderId,accessToken,data);setStatus(data);setError(false);
     if(data.paymentStatus==='pending'&&first){
      await fetch(url+'/confirm-payment',{method:'POST',headers,signal:AbortSignal.timeout(30000)});
     }
@@ -140,6 +141,7 @@ export function ClassicReturn({apiBase}){
     {photo&&ready&&<h2 className="tp-ready" role="status">✦ Your card is ready!</h2>}
     {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
      !error&&!status?.needsHelp&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
+    {singing&&ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl}/>}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
    </>}
