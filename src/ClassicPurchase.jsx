@@ -1,3 +1,4 @@
+import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import SenderCardReview from './SenderCardReview';
@@ -6,11 +7,12 @@ export async function checkoutUrl(apiBase,plan,portrait=null){
  const attemptKey=portrait?'dmc:photo-attempt':'dmc:classic-attempt';
  if(portrait){
   if(!portrait.file||!portrait.consent)throw Error('Choose a photo and confirm permission to use it.');
+  if(portrait.subject==='person'&&!voices.some(v=>v.id===plan.photoVoice))throw Error('Choose a male or female voice before checkout.');
   if(photoTime(plan.script||'',portrait.subject).over)throw Error('Shorten the spoken message before checkout.');
   const limit=portrait.subject==='pet'?80:160;
   if(!plan.script?.trim()||plan.script.length>limit)throw Error('Enter a spoken message of up to '+limit+' characters.');
  }
- const messageData={mode:'quick',inputMode:'exact',customText:plan.script,voiceMode:'manual',voiceStyle:plan.voiceStyle,
+ const messageData={mode:'quick',inputMode:'exact',customText:plan.script,voiceMode:'manual',voiceStyle:portrait?.subject==="person"?plan.photoVoice:plan.voiceStyle,
   tone:plan.tone,musicEnabled:plan.musicEnabled,musicId:plan.musicId||'',backgroundId:plan.backgroundId,
   card:{id:'pink-poppy',version:1,title:plan.title||'Just for you',message:plan.message}};
  if(portrait)Object.assign(messageData,{mode:'photo',photoConsent:true,photoSubject:portrait.subject,
@@ -38,6 +40,9 @@ export async function checkoutUrl(apiBase,plan,portrait=null){
   throw Error(data.error||'Checkout is temporarily unavailable.');
  }
  if(new URL(data.url).origin!=='https://checkout.stripe.com')throw Error('Could not verify checkout.');
+ if(portrait&&data.orderId){
+  try{sessionStorage.setItem(attemptKey,JSON.stringify({...attempt,orderId:data.orderId,photoHash:await portraitDigest(portrait.file)}));}catch{/* The waiting screen can show an envelope instead. */}
+ }
  return data.url;
 }
 
@@ -51,12 +56,18 @@ export function useClassicPurchase(apiBase,plan,portrait=null){
  },[]);
  useEffect(()=>{if(error&&portrait)alert.current?.scrollIntoView?.({block:'center'});},[error]);
  if(apiBase==null)return null;
+ const needsVoice=portrait?.subject==='person'&&!voices.some(v=>v.id===plan.photoVoice);
  async function buy(pause){
   if(busy)return;
   if(portrait&&(!portrait.file||!portrait.consent)){
    const input=(portrait.file?portrait.permissionInput:portrait.photoInput).current;
    input?.focus({preventScroll:true});
    input?.parentElement?.scrollIntoView?.({block:'center'});
+   return;
+  }
+  if(needsVoice){
+   const option=document.querySelector('.tp-voices input');
+   option?.focus({preventScroll:true});option?.closest('fieldset')?.scrollIntoView?.({block:'center'});
    return;
   }
   setError('');setBusy(true);
@@ -69,6 +80,7 @@ export function useClassicPurchase(apiBase,plan,portrait=null){
   }
  }
  return pause=><>
+  {portrait?.subject==='person'&&<strong>{needsVoice?'Choose a voice above before checkout.':'Voice · '+voices.find(v=>v.id===plan.photoVoice).name}</strong>}
   {portrait&&error&&<span ref={alert} className="checkout-error" role="alert">{error}</span>}
   <button className="primary-button" type="button" disabled={busy} onClick={()=>buy(pause)}>{busy?'Opening checkout…':portrait?'Buy Talking Photo · US$9.99':'Buy Classic · US$4.99'}</button>
   <small>Payment approves this version for production. Changes cost extra. Review before sending.</small>
@@ -114,15 +126,18 @@ export function ClassicReturn({apiBase}){
   poll(true);
   return ()=>{stopped=true;clearTimeout(timer);};
  },[apiBase,orderId,accessToken,canceled,retry]);
+ const photo=new URLSearchParams(window.location.search).get('flow')==='photo';
+ const ready=status?.senderReview?.ready&&status.videoUrl;
  const closed=['expired','refunded'].includes(status?.paymentStatus);
  return <main className="simple-app"><div className="classic-return">
   <span className="simple-kicker">DMC · {new URLSearchParams(window.location.search).get('flow')==='photo'?'TALKING PHOTO':'CLASSIC'}</span>
   {canceled||closed?<><h1>{canceled?'Checkout canceled':status.paymentStatus==='expired'?'Checkout expired':'Payment refunded'}</h1>
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>
-    <p>Keep this private page to return to your card. Share only the finished card link.</p>
-    {status?.senderReview?.ready&&status.videoUrl?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
-     !error&&!status?.needsHelp&&<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>}
+    {(!photo||ready)&&<p>Keep this private page to return to your card. Share only the finished card link.</p>}
+    {photo&&ready&&<h2 className="tp-ready" role="status">✦ Your card is ready!</h2>}
+    {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
+     !error&&!status?.needsHelp&&(photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
    </>}

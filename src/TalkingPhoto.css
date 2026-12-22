@@ -1,0 +1,29 @@
+.simple-app .tp-voices{border:0;padding:0;min-width:0;margin:10px 0 30px;text-align:left}
+.tp-voices legend{font:600 24px Georgia,serif;color:#522f3f;padding:0}
+.simple-app .tp-voices p{font-size:14px;line-height:1.5;margin:7px 0 14px}
+.tp-option{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #dacac2;background:#fffdfa;border-radius:16px;margin:9px 0}
+.tp-option[data-picked=true]{background:#fff2ed;border-color:#88465b;box-shadow:inset 0 0 0 1px #88465b}
+.simple-app .tp-option label{display:flex;align-items:center;flex:1;gap:10px;font-size:16px;cursor:pointer;color:#432838;line-height:1.3;margin:0;min-height:52px}
+.simple-app .tp-option input{accent-color:#88465b;width:20px;height:20px;margin:0}
+.tp-option small{display:block;color:#735962;font-size:14px}
+.simple-app .tp-option button{min-height:44px;padding:8px 14px;background:#f5e8db;border:0;border-radius:24px;font:600 14px system-ui;color:#663748;cursor:pointer}
+.simple-app .tp-progress{position:relative;max-width:448px;text-align:center;margin:12px auto;padding:32px 18px 18px;background:radial-gradient(ellipse at top,#fff2d7,transparent 58%),#fffaf6;border:1px solid #e7d4bd;border-radius:28px;color:#592e40}
+.tp-halo{position:relative;display:grid;place-items:center;width:clamp(108px,36vw,158px);aspect-ratio:1;margin:0 auto 25px;background:linear-gradient(145deg,#fffdf5,#efc7b5);border-radius:50%;box-shadow:0 6px 30px #c693562e}
+.tp-halo:before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(transparent 10%,#bb8440,#ffe5a1 46%,transparent 55%,#cd9757,transparent);padding:3px;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:tp-ring 5s linear infinite}
+.tp-halo img{position:absolute;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.tp-halo span{font-size:54px;color:#88465b}
+.tp-halo i{position:absolute;font:24px Georgia;color:#bc8234;left:-16%;top:25%;animation:tp-glint 2.8s ease-in-out infinite alternate}
+.tp-halo i:nth-last-child(2){left:107%;top:72%;animation-delay:-1s}
+.tp-halo i:last-child{left:94%;top:1%;font-size:15px;animation-delay:-2s}
+.simple-app .tp-progress h1,.simple-app .tp-ready{font:normal clamp(24px,6vw,32px)/1.2 Georgia,serif;letter-spacing:-.02em;text-align:center;margin:14px auto;color:#592e40}
+.tp-progress ol{padding:0;list-style:none;margin:20px auto;text-align:left;max-width:315px}
+.tp-progress li{display:flex;align-items:center;gap:12px;padding:8px 0;color:#796764;font:15px/1.4 system-ui}
+.tp-progress b{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;border:1px solid #c3afa1}
+.tp-progress [data-done=true] b{background:#376954;border-color:#376954;color:white;font-size:13px}
+.tp-progress [aria-current]{font-weight:650;color:#77324c}
+.tp-progress [aria-current] b{border:3px solid #e6c6ad;border-top-color:#8c4763;animation:tp-ring 1.6s linear infinite}
+.simple-app .tp-progress p{font:14px/1.55 system-ui;color:#695651}
+.tp-ready{animation:tp-glint .65s ease-out}
+@keyframes tp-ring{to{transform:rotate(360deg)}}
+@keyframes tp-glint{from{transform:translateY(7px);opacity:.38}to{transform:translateY(-3px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.tp-progress *,.tp-halo:before,.tp-ready{animation:none!important}}

@@ -1,3 +1,4 @@
+import {VoiceChoice} from './TalkingPhoto';
 import PhotoTime from './PhotoTime';
 import {photoTime} from './photo-time.mjs';
 import {PhotoPurchase} from './ClassicPurchase';
@@ -203,7 +204,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}
  function apply(plan){
-  setDraft({...plan,backgroundId:storedDraft?.backgroundId??(!classic&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...(classic?mediaChoice:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
+  setDraft({...plan,photoVoice:storedDraft?.photoVoice,backgroundId:storedDraft?.backgroundId??(!classic&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...(classic?mediaChoice:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
   setEditing(false);setReviewEditing(false);setComplete(false);setError("");
   if(!classic)setDestination({id:"create-card",forwardOnly:true});
  }
@@ -220,7 +221,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
  const photoInput=useRef(null),permissionInput=useRef(null);
  const checkoutPermission=directPhoto&&draft&&!editing&&!photoOver;
  const permissionField=<label className="simple-consent"><input ref={permissionInput} type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);storePhoto(photo,e.target.checked);}}/>{photoSubject==="pet"?"I have permission to use this pet photo and create an AI video.":"I have permission to use this photo and create an AI video of the person shown."}</label>;
- function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);setConsent(false);storePhoto(file,false);setComplete(false);}
+ function selectPhoto(file){setError("");if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setError("Choose a JPG, PNG or WebP photo up to 10 MB.");return;}setPhoto(file);if(directPhoto&&storedDraft)setDraft(d=>({...d,photoVoice:undefined}));setConsent(false);storePhoto(file,false);setComplete(false);}
  function review(){
   setError("");
   const showError=message=>{setError(message);setComplete(false);setDestination({id:"studio-review-error"});};
@@ -290,7 +291,7 @@ export default function SimpleStudio({apiBase,assistantV1=false,assistantToolsRe
       {mode==="photo"&&<PhotoTime apiBase={apiBase} value={draft.script||""} subject={photoSubject} onEdit={()=>{
        setReviewEditing(true);requestAnimationFrame(()=>{const el=scriptField.current;if(el){el.closest("details").open=true;el.focus();}});
       }} onApply={v=>update(draft.message===draft.script?"message":"script",v)}/>}
-      </div>{!classic&&<aside className="simple-atmosphere"><span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/>
+      </div>{!classic&&<aside className="simple-atmosphere">{directPhoto&&photoSubject==="person"&&<VoiceChoice value={draft.photoVoice} onChange={v=>update("photoVoice",v)}/>}<span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/>
        {directPhoto?<section className="photo-order" aria-label="Your Talking Photo">
         {photoUrl&&<img src={photoUrl} alt="Photo selected for your video"/>}
         {photoOver?<p role="alert">Shorten the spoken message above before checkout.</p>:<PhotoPurchase apiBase={apiBase} plan={draft} file={photo} consent={consent} subject={photoSubject} photoInput={photoInput} permissionInput={permissionInput}>{permissionField}</PhotoPurchase>}

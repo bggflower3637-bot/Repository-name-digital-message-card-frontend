@@ -45,10 +45,38 @@ test('photo consent, separate retry key and optional layers in multipart checkou
  await expect(checkoutUrl('/api',plan,portrait)).rejects.toThrow(/permission/);
  expect(fetch).not.toHaveBeenCalled();
  portrait.consent=true;
- for(const p of [plan,plan,{...plan,captionsEnabled:true,backgroundEnabled:true}])await checkoutUrl('/api',p,portrait);
+ await expect(checkoutUrl('/api',plan,portrait)).rejects.toThrow(/voice/);
+ for(const p of [plan,plan,{...plan,captionsEnabled:true,backgroundEnabled:true}])await checkoutUrl('/api',{...p,photoVoice:'female_soft'},portrait);
  const [a,b,c]=fetch.mock.calls.map(call=>call[1].body);
  expect(a.get('flow')).toBe('photo');expect(a.get('photo').name).toBe('portrait.jpg');
  expect(a.get('requestId')).toBe(b.get('requestId'));expect(a.get('requestId')).not.toBe(c.get('requestId'));
- expect(JSON.parse(a.get('messageData'))).toMatchObject({mode:'photo',photoConsent:true,photoSubject:'person',backgroundEnabled:false,captionsEnabled:false});
+ expect(JSON.parse(a.get('messageData'))).toMatchObject({mode:'photo',voiceStyle:'female_soft',photoConsent:true,photoSubject:'person',backgroundEnabled:false,captionsEnabled:false});
  expect(JSON.parse(c.get('messageData'))).toMatchObject({backgroundEnabled:true,captionsEnabled:true});
+});
+test('photo waiting follows real milestones and does not assume payment',async()=>{
+ const {PhotoProgress}=await import('./TalkingPhoto');
+ const view=status=><PhotoProgress orderId="demo" status={status}/>;
+ const {rerender}=render(view({paymentStatus:'pending'}));
+ expect(screen.getByRole('status')).toHaveTextContent('Checking your payment');
+ expect(screen.queryByText('Payment confirmed')).toBeNull();
+ for(const [step,label] of [['waiting_in_queue','in the queue'],['generating_tts','Preparing your message'],['creating_photo_video','coming to life']]){
+  rerender(view({step,paymentStatus:'paid'}));
+  expect(screen.getByRole('status')).toHaveTextContent(label);
+  expect(screen.getByText('Payment confirmed')).toBeVisible();
+ }
+});
+test.each([true,false])('photo status after payment, needsHelp=%s',async needsHelp=>{
+ window.history.replaceState(null,'',path.replace('classic','photo'));
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({paymentStatus:'paid',step:'creating_photo_video',needsHelp})));
+ render(<ClassicReturn apiBase="/api"/>);
+ if(needsHelp){expect(await screen.findByRole('alert')).toBeVisible();expect(screen.queryByRole('status')).toBeNull();}
+ else expect(await screen.findByText(/coming to life/)).toBeVisible();
+});
+test('finished photo replaces the waiting screen with the private card',async()=>{
+ window.history.replaceState(null,'',path.replace('classic','photo'));
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({paymentStatus:'paid',videoUrl:'/outputs/test.mp4',senderReview:{ready:true,revision:1,jobId:'j',card:{id:'pink-poppy',title:'Hi',message:'Hello'}}})));
+ render(<ClassicReturn apiBase="https://api.example.test"/>);
+ expect(await screen.findByRole('button',{name:'Open your card'})).toBeVisible();
+ expect(screen.getByText(/Your card is ready/)).toBeVisible();
+ expect(screen.queryByLabelText('Talking Photo progress')).toBeNull();
 });

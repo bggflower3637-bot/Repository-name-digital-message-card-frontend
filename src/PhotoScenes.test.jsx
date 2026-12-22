@@ -145,7 +145,26 @@ test('photo checkout offers missing permission beside Buy and only submits after
  expect(permission).toHaveFocus();expect(permission.closest('.classic-buy')).toContainElement(buy());
  fireEvent.click(permission);expect(permission).toBeChecked();expect(fetch).not.toHaveBeenCalled();
  fetch.mockResolvedValueOnce({ok:false,status:503,json:async()=>({error:'Mock checkout unavailable'})});
+ fireEvent.click(buy());expect(fetch).not.toHaveBeenCalled();
+ const male=screen.getByRole('radio',{name:/Male Ash/});
+ expect(male).toHaveFocus();expect(male).not.toBeChecked();
+ fireEvent.click(male);expect(male).toBeChecked();
  fireEvent.click(buy());expect(await screen.findByText('Mock checkout unavailable')).toBeVisible();
  expect(fetch).toHaveBeenCalledTimes(1);expect(fetch.mock.calls[0][0]).toBe('/api/create-checkout-session');
- expect(JSON.parse(fetch.mock.calls[0][1].body.get('messageData')).photoConsent).toBe(true);
+ expect(JSON.parse(fetch.mock.calls[0][1].body.get('messageData'))).toMatchObject({photoConsent:true,voiceMode:'manual',voiceStyle:'male_deep'});
+});
+test('voice samples can be compared without changing the selected voice',()=>{
+ render(<SimpleStudio apiBase="/api" assistantV1/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(button(/Let your photo speak/));
+ change('Your message','Happy birthday!');fireEvent.click(button('Review wording'));
+ const male=screen.getByRole('radio',{name:/Male Ash/}),female=screen.getByRole('radio',{name:/Female Coral/});
+ expect(male).not.toBeChecked();expect(female).not.toBeChecked();
+ fireEvent.click(female);
+ for(const name of ['Ash','Coral']){
+  const listen=button('Listen to '+name),audio=listen.nextElementSibling;
+  expect(audio.src).toBe('https://cdn.openai.com/API/docs/audio/'+name.toLowerCase()+'.wav');
+  audio.play=vi.fn().mockResolvedValue();fireEvent.click(listen);expect(audio.play).toHaveBeenCalledOnce();
+  fireEvent.play(audio);expect(button('Stop '+name)).toBeVisible();fireEvent.ended(audio);
+ }
+ expect(female).toBeChecked();expect(fetch).not.toHaveBeenCalled();
 });
