@@ -1,5 +1,6 @@
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import LanguageCloud from '../LanguageCloud';
 import './ConversationWindow.css';
 
 export default function ConversationWindow({enabled,open,request,active,onClose,children}){
@@ -54,9 +55,24 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  <section ref={panel} role="region" aria-label="AI conversation" id="online-assistant-panel"
   className={'conversation-window'+(small?' collapsed':'')+(top?' at-top':'')}
   onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setSmall(true);}}}>
+  {!small&&<svg className="conversation-sky" viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+   <defs>
+    <linearGradient id="conversation-light" x2="0" y2="1">
+     <stop stopColor="#e6edff"/><stop offset=".24" stopColor="#fbfdff"/>
+     <stop offset=".63" stopColor="#f9fbff"/><stop offset="1" stopColor="#e1dffa"/>
+    </linearGradient>
+   </defs>
+   <path fill="url(#conversation-light)" stroke="#b6add9" strokeWidth="1.3" vectorEffect="non-scaling-stroke"
+    d="M20 135 C-8 99 13 45 55 44 C68 14 99 7 125 20
+       C156 -6 201 -3 225 23 C257 6 294 20 303 48
+       C343 45 367 98 342 135 C363 154 362 194 344 214
+       C371 255 345 307 310 308 C299 342 259 356 228 339
+       C203 365 155 365 130 341 C96 359 60 343 50 315
+       C8 310 -9 255 17 221 C-3 198 -3 159 20 135Z"/>
+  </svg>}
   <header>
    <button type="button" aria-expanded={!small} aria-label={small?'Expand AI conversation':'Minimize AI conversation'} onClick={()=>setSmall(!small)}>
-    <span className="conversation-mark" aria-hidden="true">{active?'●':'✦'}</span>
+    <LanguageCloud/>{active&&<span className="conversation-mark" aria-hidden="true">●</span>}
     {small&&active?'Voice on':'AI Help'}
     <span aria-hidden="true">{small?'+':'−'}</span>
    </button>
