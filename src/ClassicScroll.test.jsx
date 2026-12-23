@@ -229,3 +229,39 @@ test('offscreen Classic sample pauses and resumes when visible again',()=>{
  update(true);
  expect(play.mock.contexts).toEqual([clip]);
 });
+
+// A mobile tap starts and ends at the same viewport coordinates. Sliding the
+// editor beneath it can activate the adjacent voice or miss the video tile.
+test.each(['Classic','Talking Photo'])('%s controls stay in place throughout entry',kind=>{
+ const animations=[];
+ const old=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'animate');
+ Object.defineProperty(HTMLElement.prototype,'animate',{configurable:true,value:function(frames){
+  if(this.id==='create-card')animations.push(frames);
+  return {finished:Promise.resolve(),cancel:vi.fn()};
+ }});
+ try{
+  render(<SimpleStudio assistantV1 apiBase="/api"/>);
+  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+  fireEvent.click(button(kind==='Classic'?/01 \/ CLASSIC/:/02 \/ TALKING PHOTO/));
+  fireEvent.change(screen.getByLabelText('Your message'),{target:{value:'Happy birthday!'}});
+  if(kind==='Talking Photo'){
+   fireEvent.click(button('Review wording'));
+   const male=screen.getByRole('radio',{name:'Male Ash'});
+   fireEvent.click(male);
+   expect(male).toBeChecked();
+   expect(screen.getByRole('radio',{name:'Female Coral'})).not.toBeChecked();
+   expect(screen.getByText(/Voice · Ash/)).toBeVisible();
+  }else{
+   for(const scene of [flights[1],flights[0],flights[1]])fireEvent.click(button(scene.name));
+   expect(button(flights[1].name)).toHaveAttribute('aria-pressed','true');
+   expect(preview().querySelector('video').src).toContain(flights[1].file);
+  }
+  expect(fetch).not.toHaveBeenCalled();
+  for(const frames of animations){
+   expect(frames.map(f=>f.transform||'none')).toEqual(frames.map(()=> 'none'));
+  }
+ }finally{
+  if(old)Object.defineProperty(HTMLElement.prototype,'animate',old);
+  else delete HTMLElement.prototype.animate;
+ }
+});

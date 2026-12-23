@@ -191,12 +191,16 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){target.scrollIntoView({behavior:"instant",block:"start"});return;}
   const start=window.scrollY,offset=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+(parseFloat(getComputedStyle(target).scrollMarginTop)||0);
   const desired=Math.max(0,Math.min(start+target.getBoundingClientRect().top-offset,document.documentElement.scrollHeight-window.innerHeight));
-  // Align before paint, then slide only the incoming panel. Animating both
-  // the page scroll and panel caused different directions after layout shrank.
-  if(destination.id!=="top"&&typeof target.animate==="function"){
+  // A tap is hit-tested again on release. Keep the Classic and Talking
+  // Photo controls stationary while the customer starts interacting.
+  const editor=target.classList.contains("simple-making");
+  if(editor||(destination.id!=="top"&&typeof target.animate==="function")){
    window.scrollTo({top:desired,behavior:"instant"});
+   if(typeof target.animate!=="function")return;
    const travel=Math.round(Math.max(180,Math.min(280,window.innerHeight*.32)));
-   const arrival=target.animate([{transform:`translate3d(0, ${travel}px, 0)`,opacity:.72},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:1100,easing:"cubic-bezier(0.22, 0.08, 0.22, 1)"});
+   const arrival=editor
+    ?target.animate([{opacity:.82},{opacity:1}],{duration:180,easing:"ease-out"})
+    :target.animate([{transform:`translate3d(0, ${travel}px, 0)`,opacity:.72},{transform:"translate3d(0, 0, 0)",opacity:1}],{duration:1100,easing:"cubic-bezier(0.22, 0.08, 0.22, 1)"});
    arrivalRef.current=arrival.finished.then(()=>true,()=>false);
    return()=>arrival.cancel();
   }
