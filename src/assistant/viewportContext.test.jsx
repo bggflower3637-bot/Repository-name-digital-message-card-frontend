@@ -52,3 +52,15 @@ test('a card behind the floating conversation needs scrolling until the panel mo
  rect(document.querySelector('button'),5);
  expect(viewportContext().above).toContain('classic_choice');
 });
+
+test('a freely positioned conversation leaves both sides visible',()=>{
+ document.body.innerHTML='<main class="simple-app"><div class="simple-paths"><button>Classic</button><button>Photo</button><button>Singing</button></div></main><section class="conversation-window" data-placed="true"></section>';
+ const panel=document.querySelector('section');
+ rect(panel,240);
+ const cards=document.querySelectorAll('button');
+ cards.forEach((button,i)=>rect(button,40+200*i));
+ const state=viewportContext();
+ expect(state.visible).toContain('classic_choice');
+ expect(state.visible).toContain('singing_choice');
+ expect(state.visible).not.toContain('photo_choice');
+});

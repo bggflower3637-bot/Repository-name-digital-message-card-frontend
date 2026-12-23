@@ -7,6 +7,43 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  const [small,setSmall]=useState(false);
  const [top,setTop]=useState(false);
  const panel=useRef(null),space=useRef(null);
+ const drag=useRef(null),moved=useRef(false);
+ function startDrag(e){
+  if(!e.isPrimary||e.button!==0)return;
+  moved.current=false;
+  const button=e.target.closest('button');
+  if(button&&!button.hasAttribute('aria-expanded'))return;
+  const box=panel.current.getBoundingClientRect();
+  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,top:box.top,toggle:!!button};
+  (button||e.currentTarget).setPointerCapture(e.pointerId);
+ }
+ function moveDrag(e){
+  const d=drag.current;
+  if(!d||e.pointerId!==d.id)return;
+  const dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!moved.current&&Math.hypot(dx,dy)<6)return;
+  moved.current=true;
+  const node=panel.current;
+  node.dataset.placed='true';
+  node.style.setProperty('--drag-x',d.left+dx+'px');
+  node.style.setProperty('--drag-y',d.top+dy+'px');
+ }
+ function endDrag(e){
+  if(drag.current?.id!==e.pointerId)return;
+  const d=drag.current;
+  drag.current=null;
+  // A fast swipe can swallow the following synthetic click on touch devices.
+  if(e.type==='pointerup'&&e.pointerType==='touch'&&d.toggle&&!moved.current){
+   moved.current=true;
+   setSmall(value=>!value);
+   return;
+  }
+  if(moved.current){
+   const box=panel.current.getBoundingClientRect(),view=window.visualViewport;
+   setTop(box.top+box.height/2<(view?.offsetTop||0)+(view?.height||window.innerHeight)/2);
+   window.dispatchEvent(new Event('conversation-layout'));
+  }
+ }
  useLayoutEffect(()=>{if(open)setSmall(false);},[request,open]);
  useLayoutEffect(()=>{
   if(!open||!enabled)return;
@@ -16,17 +53,23 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
    node.style.setProperty('--available',height+'px');
    node.style.setProperty('--edge-top',(view?.offsetTop||0)+'px');
    node.style.setProperty('--edge-bottom',Math.max(0,window.innerHeight-height-(view?.offsetTop||0))+'px');
+   node.style.setProperty('--edge-left',(view?.offsetLeft||0)+'px');
+   node.style.setProperty('--view-width',(view?.width||window.innerWidth)+'px');
    const input=document.activeElement;
    if(input?.matches('input,textarea,[contenteditable=true]')&&!node.contains(input)){
     const field=input.getBoundingClientRect(),box=node.getBoundingClientRect();
-    if(field.bottom>box.top-8&&field.top<box.bottom+8)
+    if(field.bottom>box.top-8&&field.top<box.bottom+8){
+     delete node.dataset.placed;
      setTop(field.top+field.height/2>(view?.offsetTop||0)+height/2);
+    }
    }
   }
   fit();
   let frame;
   const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(fit);};
   const resize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+   node.style.setProperty('--panel-height',node.offsetHeight+'px');
+   node.style.setProperty('--panel-width',node.offsetWidth+'px');
    if(space.current)space.current.style.height=(node.offsetHeight+20)+'px';
    window.dispatchEvent(new Event('conversation-layout'));
   }):null;
@@ -36,6 +79,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   view?.addEventListener('scroll',fit);
   window.addEventListener('resize',fit);
   return ()=>{
+   drag.current=null;
    resize?.disconnect();cancelAnimationFrame(frame);
    document.removeEventListener('focusin',update);
    view?.removeEventListener('resize',fit);
@@ -70,13 +114,15 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
        C203 365 155 365 130 341 C96 359 60 343 50 315
        C8 310 -9 255 17 221 C-3 198 -3 159 20 135Z"/>
   </svg>}
-  <header>
+  <header onPointerDown={startDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}
+   onPointerUp={endDrag} onPointerCancel={endDrag}
+   onClickCapture={e=>{if(moved.current&&e.detail){e.stopPropagation();moved.current=false;}}}>
    <button type="button" aria-expanded={!small} aria-label={small?'Expand AI conversation':'Minimize AI conversation'} onClick={()=>setSmall(!small)}>
     <LanguageCloud/>{active&&<span className="conversation-mark" aria-hidden="true">●</span>}
     {small&&active?'Voice on':'AI Help'}
     <span aria-hidden="true">{small?'+':'−'}</span>
    </button>
-   {!small&&<button type="button" aria-label={top?'Move conversation down':'Move conversation up'} onClick={()=>setTop(!top)}>{top?'↓':'↑'}</button>}
+   {!small&&<button type="button" aria-label={top?'Move conversation down':'Move conversation up'} onClick={()=>{delete panel.current.dataset.placed;setTop(!top);}}>{top?'↓':'↑'}</button>}
    <button type="button" aria-label={active?'End voice and close AI conversation':'Close AI conversation'} onClick={onClose}>×</button>
   </header>
   <div hidden={small}>{children}</div>

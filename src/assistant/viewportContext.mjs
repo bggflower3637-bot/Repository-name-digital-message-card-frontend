@@ -15,7 +15,11 @@ export function viewportContext(root=document){
    let startY=y,endY=end;
    const center=(Math.max(x,r.left)+Math.min(right,r.right))/2;
    if(box&&center>=box.left&&center<=box.right){
-    if(panel.classList.contains('at-top'))startY=Math.max(y,box.bottom);
+    // A floating panel can leave usable space on both sides.
+    const belowPanel=panel.dataset?.placed
+     ? Math.min(end,r.bottom)-Math.max(box.bottom,r.top,y)>Math.min(box.top,r.bottom,end)-Math.max(y,r.top)
+     : panel.classList.contains('at-top');
+    if(belowPanel)startY=Math.max(y,box.bottom);
     else endY=Math.min(end,box.top);
    }
    let top=Math.max(startY,r.top),bottom=Math.min(endY,r.bottom);
