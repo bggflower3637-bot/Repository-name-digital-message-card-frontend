@@ -13,7 +13,18 @@
 .conversation-window .language-cloud{width:52px}
 .conversation-window.collapsed .language-cloud{width:68px;display:block}
 .conversation-window.collapsed header,.conversation-window.collapsed header button{padding:0;background:transparent}
-.conversation-window.collapsed [data-voice-active] .language-cloud{filter:drop-shadow(0 0 5px #7c4bdc)}
+.conversation-window.collapsed [data-voice-active] .language-cloud{
+ transition:filter .22s ease-out,translate .22s ease-out;
+}
+.conversation-window.collapsed:has(.conversation-session[data-speaking]) [data-voice-active] .language-cloud{
+ filter:drop-shadow(0 0 4px #74dafa) drop-shadow(0 0 8px #8655f5);
+ transition-duration:.12s;
+}
+@media(prefers-reduced-motion:no-preference){
+ .conversation-window.collapsed:has(.conversation-session[data-speaking]) [data-voice-active] .language-cloud{
+  translate:0 -3px;
+ }
+}
 .conversation-window:not(.collapsed) header{padding:0 14px 5px}
 .conversation-window:not(.collapsed) header button:not(:first-child){background:#ffffffbf;box-shadow:inset 0 0 0 1px #dad8ef}
 .conversation-window:not(.collapsed) header button:not(:first-child):hover{background:#e7e4fa}

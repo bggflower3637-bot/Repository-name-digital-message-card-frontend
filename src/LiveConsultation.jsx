@@ -172,7 +172,7 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
   if(log)log.scrollTop=log.scrollHeight;
  },[lines,active,message]);
  if(compact)return <>
-  {active&&<div className="conversation-session">
+  {active&&<div className="conversation-session" data-speaking={speaking||undefined}>
    <span>{phase==='connecting'?'Connecting…':phase==='thinking'?'Thinking…':speaking?'Speaking':'Listening'} {remaining!=null&&Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')}</span>
    <button type="button" onClick={()=>stop()} aria-label="End voice conversation">End voice</button>
   </div>}
