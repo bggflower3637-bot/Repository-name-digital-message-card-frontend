@@ -13,6 +13,25 @@ test.each(['Classic message','Talking photo'])('expiry carries the spoken story 
 test('a finished recommendation opens message review without another request',()=>{
  sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Finish with draft'}));expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Stay happy, Mom.');
 });
-test('new speech invalidates an earlier draft so unfinished corrections remain editable',()=>{
- sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));expect(screen.queryByRole('region',{name:'Message inside your card'})).not.toBeInTheDocument();expect(screen.getByRole('textbox',{name:/Who is it for/})).toHaveValue('For Mom, wishing her health and happiness.');
+test('unfinished spoken corrections stay editable without replacing the approved words',()=>{
+ sessionStorage.clear();window.scrollTo=vi.fn();render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.click(screen.getByRole('button',{name:'Ready draft'}));fireEvent.click(screen.getByRole('button',{name:'Simulate voice expiry'}));expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Stay happy, Mom.');
+ const notes=screen.getByLabelText('Unfinished voice notes');
+ expect(notes).toHaveValue('For Mom, wishing her health and happiness.');
+ fireEvent.change(notes,{target:{value:'Use the short greeting.'}});
+ expect(notes).toHaveValue('Use the short greeting.');
+ fireEvent.click(screen.getByRole('button',{name:'Dismiss voice notes'}));
+ expect(screen.queryByLabelText('Unfinished voice notes')).toBeNull();
+});
+test('expiry never replaces manual text or adds speech to the preview',()=>{
+ window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();
+ render(<SimpleStudio assistantV1 apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+ fireEvent.click(screen.getByRole('button',{name:/01 \/ CLASSIC/}));
+ const entry=screen.getByRole('textbox',{name:'Your message'});
+ fireEvent.change(entry,{target:{value:'My exact text'}});
+ fireEvent.click(screen.getByRole('button',{name:'Speak your language'}));
+ fireEvent.click(screen.getByText('Simulate voice expiry'));
+ expect(entry).toHaveValue('My exact text');
+ expect(screen.getByLabelText('Unfinished voice notes')).toHaveValue('For Mom, wishing her health and happiness.');
+ expect(screen.getByRole('dialog')).toHaveTextContent('My exact text');
 });

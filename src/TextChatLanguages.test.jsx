@@ -61,8 +61,7 @@ integration('real text handler through Classic editor retains distinct body and 
  expect(log).toHaveTextContent(good.reply);expect(log).toHaveTextContent(good.question);
  expect(editor).toHaveValue('');
  fireEvent.click(screen.getByRole('button',{name:'Use this draft'}));
- expect(editor).toHaveValue(good.message);
- fireEvent.click(await screen.findByRole('button',{name:/Continue to message review/}));
+ expect(await screen.findByRole('region',{name:'Message inside your card'})).toHaveTextContent(good.message);
  fireEvent.click(await screen.findByRole('button',{name:'Edit',exact:true}));
  expect(screen.getByLabelText('Message inside your card')).toHaveValue(good.message);
  expect(screen.getByLabelText('Your message')).toHaveValue(good.script);
@@ -70,13 +69,13 @@ integration('real text handler through Classic editor retains distinct body and 
 
 for(const [field,value] of Object.entries({reply:'I prepared the draft for you.',question:'Would you like another version?',message:'Thank you for always being there.',script:'항상 함께해 주셔서 감사해요.'})){
  integration('reject '+field+' and retain input and applied draft',async()=>{
-  const {send,editor,input}=studio();
+  const {send,input}=studio();
   await send(initial,good);
   fireEvent.click(screen.getByRole('button',{name:'Use this draft'}));
-  await screen.findByRole('button',{name:/Continue to message review/});
+  const applied=await screen.findByRole('region',{name:'Message inside your card'});
   const result=await send('더 짧게',{...good,[field]:value});
   expect.soft(result.status).toBe(502);expect.soft(result.json.fields).toEqual([field]);
-  expect.soft(input).toHaveValue('더 짧게');expect.soft(editor).toHaveValue(good.message);
+  expect.soft(input).toHaveValue('더 짧게');expect.soft(applied).toBeInTheDocument();expect.soft(applied).toHaveTextContent(good.message);
   expect.soft(screen.getByRole('log')).not.toHaveTextContent(value);
   expect.soft(screen.queryByRole('button',{name:'Use this draft'})).toBeNull();
   expect(screen.getByRole('alert')).toHaveTextContent(/다시/);

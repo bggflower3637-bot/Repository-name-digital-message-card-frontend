@@ -3,8 +3,8 @@ import {render,screen,fireEvent,waitFor} from "@testing-library/react";
 import App from "./App";
 beforeEach(()=>{sessionStorage.clear();window.history.replaceState({},"","/card-studio?source=doordash");global.fetch=vi.fn();Object.defineProperty(global,"crypto",{configurable:true,value:{randomUUID:()=>"11111111-2222-4333-8444-555555555555",getRandomValues:a=>{a.fill(7);return a;}}});});
 function draft(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A customer's exact message."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"customer@example.test"}});}
-test("the default studio accepts DoorDash details without payment or generation",async()=>{
- window.history.replaceState({},"","/card-studio");
+test("the DoorDash entry accepts DoorDash details without payment or generation",async()=>{
+ window.history.replaceState({},"","/card-studio?source=doordash");
  fetch.mockImplementation(async url=>url.endsWith("/doordash-submissions")?{ok:true,json:async()=>({orderId:"dd_11111111-2222-4333-8444-555555555555",accessToken:"a".repeat(64)})}:{ok:true,json:async()=>({status:"awaiting_review",intakeStatus:"pending",orderReference:"DD-12345"})});
  render(<App/>);draft();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));expect(screen.getByRole("alert")).toHaveTextContent("Enter your order number");expect(fetch).not.toHaveBeenCalled();
  fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-12345"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Customer"}});fireEvent.change(screen.getByLabelText("Phone number (optional)"),{target:{value:"+1 555 123 4567"}});fireEvent.click(screen.getByRole("button",{name:/Review production details/}));

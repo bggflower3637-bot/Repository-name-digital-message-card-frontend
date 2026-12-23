@@ -1,21 +1,57 @@
-import React from 'react';import {render,screen,fireEvent,act,waitFor,cleanup} from '@testing-library/react';import {test,expect,vi,beforeEach,afterEach} from 'vitest';
+import React from 'react';import {render,screen,fireEvent,act,cleanup} from '@testing-library/react';import {test,expect,vi,beforeEach,afterEach} from 'vitest';
 const capture=vi.hoisted(()=>({props:null}));
 vi.mock('./LiveConsultation.jsx',async()=>{const R=await import('react');return {default:R.forwardRef((props,ref)=>{capture.props=props;R.useImperativeHandle(ref,()=>({start(){},stop(){}}));return null;})};});
 import App from './App.jsx';
 beforeEach(()=>{sessionStorage.clear();localStorage.clear();window.history.replaceState({},'','/card-studio?classic-steps=1');global.fetch=vi.fn(()=>{throw Error('All network disabled in structural audit');});window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockReturnValue({top:20,bottom:80,left:0,right:300,width:300,height:60});});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
-async function enterMusic(){render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'Synthetic birthday test.'}});for(const next of ['message','music']){let promise;act(()=>{promise=capture.props.onNavigate('advance_classic');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe(next));await promise;}expect(screen.getByLabelText('Choose background music')).toBeVisible();}
-test('RECOVERY: named message navigation opens the actual message stage',async()=>{await enterMusic();let promise;act(()=>{promise=capture.props.onNavigate('message');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('message'));expect(await promise).toBe(true);expect(capture.props.context.screen.classicStep).toBe('message');expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toBeVisible();expect(fetch).not.toHaveBeenCalled();},10000);
-test('RECOVERY: named review navigation mounts the details stage',async()=>{await enterMusic();let promise;act(()=>{promise=capture.props.onNavigate('review');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('details'));expect(await promise).toBe(true);expect(screen.getByLabelText('Your email')).toBeVisible();expect(fetch).not.toHaveBeenCalled();},10000);
-
- test('back to message, edit, forward and repeated clicks preserve content and unlock navigation',async()=>{await enterMusic();let p;act(()=>{p=capture.props.onNavigate('message');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('message'));expect(await p).toBe(true);expect(screen.getByText('Synthetic birthday test.')).toBeVisible();let a,b;act(()=>{a=capture.props.onNavigate('music');b=capture.props.onNavigate('review');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('music'));expect(await a).toBe(true);expect(await b).toBe(false);act(()=>{p=capture.props.onNavigate('message');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('message'));expect(await p).toBe(true);expect(screen.getByText('Synthetic birthday test.')).toBeVisible();expect(fetch).not.toHaveBeenCalled();},15000);
-
-test('voice draft acknowledgement waits for the actual React editor commit',async()=>{render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create with AI help',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Use screen guidance',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));const plan={stage:'draft',title:'For Mom',message:'A warm wish from your child.',script:'A warm wish from your child.',tone:'warm',musicEnabled:true,musicReason:'Gentle piano.',visualReason:'Soft blossoms.'};let promise;act(()=>{promise=capture.props.onPlan({mode:'quick',product:'classic',plan});});expect(promise).toBeInstanceOf(Promise);await waitFor(()=>expect(screen.getByPlaceholderText(/It’s my mom/)).toHaveValue(plan.message));expect(await promise).toEqual({applied:true,target:'message'});expect(fetch).not.toHaveBeenCalled();},10000);
-
-test('empty manual Classic editor accepts a voice-prepared draft and opens actual wording review',async()=>{
- render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveValue('');
- fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide',exact:true}));
- const plan={stage:'draft',title:'For Dad',message:'Dad, thank you for always being there.',script:'Dad, thank you for always being there.',tone:'warm',musicEnabled:true,musicReason:'Gentle piano.',visualReason:'Soft blossoms.'};let saved;
- act(()=>{saved=capture.props.onPlan({mode:'quick',product:'classic',plan});});await waitFor(()=>expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveValue(plan.message));expect(await saved).toEqual({applied:true,target:'message'});
- let moved;act(()=>{moved=capture.props.onNavigate('advance_classic');});await waitFor(()=>expect(capture.props.context.screen.classicStep).toBe('message'));expect(await moved).toBe(true);expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent(plan.message);expect(fetch).not.toHaveBeenCalled();
-},10000);
+const tap=name=>fireEvent.click(screen.getByRole('button',{name}));
+const message=()=>screen.getByRole('region',{name:'Message inside your card'});
+function start(manual=false){
+ render(<App/>);
+ fireEvent.click(screen.getByRole('link',{name:manual?'Create it myself':'Create with AI help'}));
+ tap(/01 \/ CLASSIC/);
+ if(manual)tap('Speak your language');
+}
+async function apply(text){
+ let saved;
+ act(()=>{saved=capture.props.onPlan({mode:'quick',product:'classic',plan:{
+  stage:'draft',message:text,script:text,tone:'warm',musicEnabled:true
+ }});});
+ expect(await saved).toEqual({applied:true,target:'message'});
+ expect(message()).toHaveTextContent(text);
+}
+test('voice draft acknowledgement waits for React commit and preserves music on revision',async()=>{
+ start();await apply('For my dad.');
+ fireEvent.change(screen.getByLabelText('Choose background music'),{target:{value:'calm'}});
+ await apply('Thank you Dad.');
+ expect(screen.getByLabelText('Choose background music')).toHaveValue('calm');
+ expect(fetch).not.toHaveBeenCalled();
+});
+test('empty manual Classic editor accepts a voice draft in place',async()=>{
+ start(true);
+ expect(screen.getByRole('textbox',{name:'Your message'})).toHaveValue('');
+ await apply('For Mom.');
+ expect(capture.props.onNavigate).toBeUndefined();
+ expect(screen.getByRole('button',{name:'Play preview'})).toBeVisible();
+});
+test('edits survive returning through card choices and do not place an order',async()=>{
+ start();await apply('First version.');
+ tap('Edit');
+ fireEvent.change(screen.getByRole('textbox',{name:'Message inside your card'}),{target:{value:'My edit'}});
+ tap('Done');tap('Back');tap(/01 \/ CLASSIC/);
+ expect(message()).toHaveTextContent('My edit');
+ expect(fetch).not.toHaveBeenCalled();
+});
+test('late voice draft cannot replace an edit in progress',async()=>{
+ start();await apply('First version.');tap('Edit');
+ const input=screen.getByRole('textbox',{name:'Message inside your card'});
+ fireEvent.change(input,{target:{value:'Newest edit'}});
+ expect(capture.props.onPlan({mode:'quick',plan:{stage:'draft',message:'Old',script:'Old'}})).toEqual({applied:false});
+ expect(input).toHaveValue('Newest edit');
+});
+test('return to choices rejects a stale draft and keeps checkout private',async()=>{
+ start();await apply('First version.');tap('Back');
+ expect(capture.props.onPlan({mode:'quick',plan:{stage:'draft',message:'Old',script:'Old'}})).toEqual({applied:false});
+ expect(screen.queryByRole('button',{name:/Buy Classic/})).toBeNull();
+ expect(fetch).not.toHaveBeenCalled();
+});

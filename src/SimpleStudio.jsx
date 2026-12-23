@@ -108,6 +108,18 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  useEffect(()=>{if(saved.resetOnReload){saveDraftPhoto(null,false).catch(()=>{});setPhotoRestoring(false);return;}let stopped=false;const version=photoVersion.current;loadDraftPhoto().then(value=>{if(!stopped&&photoVersion.current===version&&value?.file){setPhoto(value.file);setConsent(value.consent===true);}}).catch(()=>{}).finally(()=>{if(!stopped)setPhotoRestoring(false);});return()=>{stopped=true;};},[]);
  function storePhoto(file,permission){photoVersion.current++;saveDraftPhoto(file,permission).then(()=>setPhotoNotice("")).catch(()=>setPhotoNotice("Your browser could not save this photo. If you refresh before submitting, select it again."));}
  const [lastRequest,setLastRequest]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(activeKey+":previous")||"null");}catch{return null;}});
+ const [voiceNotes,setVoiceNotes]=useState(null);
+ const pendingSpeech=useRef("");
+ useEffect(()=>{
+  voiceStory.current="";
+  pendingSpeech.current="";
+  setVoiceNotes(null);
+ },[mode,choosing,singingSelected,order]);
+ function rememberVoice(text,delta){
+  if(choosing||order||singingSelected)return;
+  voiceStory.current=text;
+  pendingSpeech.current=(pendingSpeech.current+(delta??text)).slice(-2000);
+ }
  const showingRequest=!!order&&requestView==="status";
  const showingChoices=choosing&&(!order||requestView==="choices");
 
@@ -126,7 +138,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  useEffect(()=>{for(const item of pendingToolWrites.current){if(item.text===toolText){clearTimeout(item.timer);item.resolve(true);}else continue;}pendingToolWrites.current=pendingToolWrites.current.filter(item=>item.text!==toolText);},[toolText]);
  useEffect(()=>()=>{for(const item of pendingToolWrites.current){clearTimeout(item.timer);item.resolve(false);}pendingToolWrites.current=[];},[]);
  useImperativeHandle(assistantToolsRef,()=>({readState:toolRead,navigate:navigateWithAI,writeMessage(text,revision){const state=toolRead();if(!state.editable||revision!==state.revision||typeof text!=='string'||!text.trim()||text.length>500)return Promise.resolve(false);if(toolText===text)return Promise.resolve(true);return new Promise(resolve=>{const item={text,resolve};item.timer=setTimeout(()=>{pendingToolWrites.current=pendingToolWrites.current.filter(x=>x!==item);resolve(false);},1200);pendingToolWrites.current.push(item);if(storedDraft&&!editing){setDraft(previous=>({...previous,message:text,script:text}));setComplete(false);}else if(!messageEditor.current?.setMessage(text)){clearTimeout(item.timer);pendingToolWrites.current=pendingToolWrites.current.filter(x=>x!==item);resolve(false);}});}}));
- function enableOnlineGuide(voice=false){if(!inline)setCreationStyle('ai');setAssistantIntent(true);if(voice){setVoiceEntry(true);guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing});}else{guide.current?.stop();setVoiceEntry(false);}}
+ function enableOnlineGuide(voice=false){if(choosing&&!singingSelected)setCreationStyle('ai');setAssistantIntent(true);if(voice){setVoiceEntry(true);guide.current?.start({modeSelected:singingSelected||!!mode&&!choosing});}else{guide.current?.stop();setVoiceEntry(false);}}
 
  const arrivalRef=useRef(Promise.resolve(true));
 
@@ -153,12 +165,13 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
   if(result.product==='singing'||!plan.message||plan.message.length>(mode==='photo'?(photoSubject==="pet"?80:160):500))return {applied:false};
   if(classic){
    if(complete||submitting||reviewEditing||!plan.script?.trim()||plan.script.length>500)return {applied:false};
+   pendingSpeech.current='';
    apply(plan);
    return committed('message');
   }
-  if(draft&&!editing)return {applied:false};
   if(mode==='photo'){
    if(complete||submitting||reviewEditing)return {applied:false};
+   pendingSpeech.current="";
    apply({...plan,script:plan.script?.trim()?plan.script:plan.message});
    return committed('message');
   }
@@ -195,10 +208,20 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
   window.addEventListener("wheel",cancel,{passive:true});window.addEventListener("touchstart",cancel,{passive:true});window.addEventListener("keydown",cancel);
   return()=>{cancel();window.removeEventListener("wheel",cancel);window.removeEventListener("touchstart",cancel);window.removeEventListener("keydown",cancel);};
  },[destination]);
- function beginGuided(event){event.preventDefault();if(assistantV1){setAssistantIntent(true);if(!inline)setCreationStyle("ai");requestPanel(n=>n+1);if(choosing)setDestination({id:"create-with-ai",enterFromBelow:true});return;}setSingingSelected(false);setCreationStyle("ai");voiceStory.current="";setVoiceEntry(true);setChoosing(!mode||!!order);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});guide.current?.start({modeSelected:!!mode&&!order});}
+ function beginGuided(event){event.preventDefault();if(assistantV1){setAssistantIntent(true);if(choosing&&!singingSelected)setCreationStyle("ai");requestPanel(n=>n+1);if(choosing)setDestination({id:"create-with-ai",enterFromBelow:true});return;}setSingingSelected(false);setCreationStyle("ai");voiceStory.current="";setVoiceEntry(true);setChoosing(!mode||!!order);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});guide.current?.start({modeSelected:!!mode&&!order});}
 
- function voiceHandoff(){setVoiceEntry(false);}
- function voiceActivity(active){setVoiceActive(active);if(!active)setVoiceEntry(false);}
+ function voiceHandoff(){
+  setVoiceEntry(false);
+  const text=pendingSpeech.current.trim();
+  pendingSpeech.current="";
+  if(!text||choosing||singingSelected||order||!mode)return;
+  // Speech can contain directions. Never turn it into final copy or replace typed text.
+  if(creationStyle==="ai"&&!draft&&!consultations[mode]?.story&&!consultations[mode]?.plan){
+   setConsultations(previous=>({...previous,[mode]:{...previous[mode],story:text,aiHelp:true}}));
+   setVoiceHandoffVersion(v=>v+1);
+  }else setVoiceNotes(previous=>[previous,text].filter(Boolean).join("\n"));
+ }
+ function voiceActivity(active){if(active)pendingSpeech.current="";setVoiceActive(active);if(!active)setVoiceEntry(false);}
  function beginMyself(event){if(assistantV1){event.preventDefault();independentMode();return;}guide.current?.stop();setVoiceEntry(false);setConsultations(previous=>Object.fromEntries(Object.entries(previous).map(([key,value])=>[key,{...value,aiHelp:false}])));setVoiceHandoffVersion(v=>v+1);setCreationStyle("manual");showChoices(event);}
  function showChoices(event){event.preventDefault();setSingingSelected(false);setChoosing(true);if(order)setRequestView("choices");setDestination({id:"create-with-ai"});}
  function previous(){if(submitting||(singingSelected&&singing.attemptId&&!singing.job))return;if(singingSelected){if(singingView==="saved"){setSingingView("library");setViewingSinging(null);setDestination({id:"create-card",enterFromBelow:true});return;}if(singingView==="library"){setSingingSelected(false);setChoosing(true);setDestination({id:"create-with-ai"});return;}if(singing.job){setSingingView("library");setDestination({id:"create-card",enterFromBelow:true});return;}if(singing.step&&singing.step!=="choose"){setSinging(p=>({...p,step:singing.step==="song"?(singing.source==="photo"?"photo":"character"):"choose"}));setError("");setDestination({id:"create-card"});return;}setSingingSelected(false);setChoosing(true);setDestination({id:"create-with-ai"});return;}if(order){if(requestView==="status")setRequestView("summary");else if(requestView==="summary"){setRequestView("choices");setChoosing(true);}else{setDestination({id:"top"});return;}}else if(choosing){setDestination({id:"top"});return;}else if(complete){setComplete(false);}else if(classic){setReviewEditing(false);setChoosing(true);}else if(draft&&!editing){setReviewEditing(false);setEditing(true);}else{setChoosing(true);}setError("");setDestination({id:"create-with-ai"});}
@@ -211,7 +234,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
  function cardChoices(){return <CardPathChoices mode={singingSelected?"singing":mode} onChoose={next=>next==="singing"?chooseSinging():choose(next)}/>;}
  function apply(plan){
-  setDraft({...plan,photoVoice:storedDraft?.photoVoice,backgroundId:storedDraft?.backgroundId??(!classic&&mode!=='photo'&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...(classic?mediaChoice:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
+  setDraft({...plan,photoVoice:storedDraft?.photoVoice,backgroundId:storedDraft?.backgroundId??(!classic&&mode!=='photo'&&creationStyle!=="manual"&&plan.backgroundId?backgroundFor(plan):flights[0].id),...mediaChoice,...(classic?{}:{backgroundEnabled:!!storedDraft?.backgroundEnabled,captionsEnabled:!!storedDraft?.captionsEnabled})});
   setEditing(false);setReviewEditing(false);setComplete(false);setError("");
   if(!classic)setDestination({id:"create-card",forwardOnly:true});
  }
@@ -265,7 +288,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
     {assistantV1&&<OnlineAssistant compact textBusy={textBusy} intent={assistantIntent} mode={assistantIntent?'ai':'myself'} snapshot={assistantSnapshot} voiceActive={voiceActive} onEnable={enableOnlineGuide} onMyself={independentMode} onVoice={()=>enableOnlineGuide(true)} onStopVoice={()=>{guide.current?.stop();setVoiceEntry(false);}} onSuggestion={assistantSuggestion}/>}
-    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation compact={assistantV1} onTextBusy={setTextBusy} revision={toolRevision.current.value} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,story:singingSelected?assistantSinging?.lyrics||"":draft?.message||consultations[mode]?.story||"",music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={text=>{voiceStory.current=text;}} onPlan={receiveVoicePlan}/></div>
+    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation compact={assistantV1} onTextBusy={setTextBusy} revision={toolRevision.current.value} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,story:singingSelected?assistantSinging?.lyrics||"":draft?.message||consultations[mode]?.story||"",music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={rememberVoice} onPlan={receiveVoicePlan}/></div>
     </ConversationWindow>
     <div className="simple-step-back"><button type="button" className="text-button" onClick={previous} disabled={submitting||(singingSelected&&!!singing.attemptId&&!singing.job)} aria-label="Back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
     {(!classic||choosing||order)&&<nav className="simple-steps" aria-label="Card creation progress"><ol>{(["Choose your card","Tell your story","Review your message",order?"Preview & send":"Confirm production"]).map((label,index)=><li key={label} aria-current={index===(singingSelected?1:order?(requestView==="status"?3:requestView==="summary"?2:0):choosing?0:(!draft||editing)?1:2)?"step":undefined}><span>{index+1}</span>{label}</li>)}</ol></nav>}
@@ -281,6 +304,11 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
      {mode==="photo"&&(!draft||editing||!photo||directPhoto||!consent)&&<div className="simple-photo-upload">
       {photoRestoring&&<p role="status">Restoring your saved portrait…</p>}{photoNotice&&<p role="status">{photoNotice}</p>}{photoUrl&&<img src={photoUrl} alt="Your selected portrait"/>}
       <div><label htmlFor="simple-photo" className="simple-upload-label">{photoSubject==="pet"?(photo?"Change your pet photo":"Add your pet photo"):(photo?"Change your portrait":"Add your portrait")}</label><input id="simple-photo" ref={photoInput} className="simple-portrait-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>selectPhoto(e.target.files?.[0])}/><p>{photoSubject==="pet"?"One dog or cat with a clearly visible face. Short messages up to 80 characters · AI-generated voice. Review the voice in your finished card. Other animals are not verified.":"One person, facing the camera."} JPG, PNG or WebP · Up to 10 MB.</p>{!checkoutPermission&&permissionField}</div>
+     </div>}
+     {voiceNotes!==null&&<div className="simple-confirmation">
+      <label className="field">Unfinished voice notes<textarea dir="auto" rows={3} value={voiceNotes} onChange={e=>setVoiceNotes(e.target.value)}/></label>
+      <p>These notes are separate from your card. Copy any words you want to keep.</p>
+      <button type="button" className="text-button" onClick={()=>setVoiceNotes(null)}>Dismiss voice notes</button>
      </div>}
      {(!storedDraft||editing)&&<CardConcierge ref={messageEditor} key={mode+":"+voiceHandoffVersion} apiBase={apiBase} mode={mode} photoSubject={photoSubject} onApply={apply} simple scrollClassic={classic} incomingVoiceDraft={incomingVoiceDraft?.mode===mode?incomingVoiceDraft:null} initialPlan={editing?draft:null} initialState={consultations[mode]} selfDirected={creationStyle==="manual"} followParentMode={assistantV1} voiceManaged={true} onStateChange={state=>{
       if(classic&&state.story!==consultations.quick?.story)setComplete(false);
@@ -298,7 +326,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
       {mode==="photo"&&<PhotoTime apiBase={apiBase} value={draft.script||""} subject={photoSubject} onEdit={()=>{
        setReviewEditing(true);requestAnimationFrame(()=>{const el=scriptField.current;if(el){el.closest("details").open=true;el.focus();}});
       }} onApply={v=>update(draft.message===draft.script?"message":"script",v)}/>}
-      </div>{!classic&&<aside className="simple-atmosphere">{directPhoto&&photoSubject==="person"&&<VoiceChoice value={draft.photoVoice} onChange={v=>update("photoVoice",v)}/>}<span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={p=>{setDraft(p);setComplete(false);}}/>
+      </div>{!classic&&<aside className="simple-atmosphere">{directPhoto&&photoSubject==="person"&&<VoiceChoice value={draft.photoVoice} onChange={v=>update("photoVoice",v)}/>}<span className="simple-kicker">THE FEELING</span><h3>{musicFor(draft).name}</h3><p>{draft.musicReason}</p><MediaChoices talkingPhoto readOnly={!reviewEditing&&creationStyle!=="manual"} plan={draft} onChange={selectMedia}/>
        {directPhoto?<section className="photo-order" aria-label="Your Talking Photo">
         {photoUrl&&<img src={photoUrl} alt="Photo selected for your video"/>}
         {photoOver?<p role="alert">Shorten the spoken message above before checkout.</p>:<PhotoPurchase apiBase={apiBase} plan={draft} file={photo} consent={consent} subject={photoSubject} photoInput={photoInput} permissionInput={permissionInput}>{permissionField}</PhotoPurchase>}

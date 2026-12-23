@@ -6,9 +6,14 @@ afterEach(()=>sessionStorage.clear());
 function doorDashDetails(){if(screen.queryByLabelText("Order number")){fireEvent.change(screen.getByLabelText("Order number"),{target:{value:"DD-TEST-1234"}});fireEvent.change(screen.getByLabelText("Name on your order"),{target:{value:"Test customer"}});}}
 function words(){fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A message chosen by the customer."}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));}
 
-test('a stopped or unavailable AI offers resume or manual continuation without losing typed words',async()=>{
- render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'Keep my own words'}});fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide',exact:true}));
- const paused=await screen.findByRole('complementary',{name:'Continue your card'});expect(paused).toHaveTextContent('Your progress on this page is kept');expect(screen.getByRole('button',{name:'Resume AI help',exact:true})).toBeEnabled();fireEvent.click(screen.getByRole('button',{name:'Continue on my own',exact:true}));expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveValue('Keep my own words');expect(screen.queryByRole('complementary',{name:'Continue your card'})).not.toBeInTheDocument();
+test('closing and reopening AI help preserves the manual message',()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'Keep my own words'}});fireEvent.click(screen.getByRole('button',{name:'Speak your language',exact:true}));
+ expect(screen.getByRole('textbox',{name:'Message AI Help'})).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Close AI conversation'}));
+ expect(screen.getByRole('textbox',{name:'Your message'})).toHaveValue('Keep my own words');
+ fireEvent.click(screen.getByRole('button',{name:'Speak your language'}));
+ expect(screen.getByRole('button',{name:'Use voice guidance'})).toBeEnabled();
+ expect(fetch).not.toHaveBeenCalled();
 });
 
 test('saved processing singing cards reopen their status without creating another video',async()=>{
@@ -24,13 +29,25 @@ test.each([/Start with your words/,/Let your photo speak/])('manual back-edit-co
  render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:choice}));
  fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'First message'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));
  for(const text of ['Second message','Third message','Final message']){
+  if(choice.source.includes('Start')){
+   fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+   fireEvent.change(screen.getByRole('textbox',{name:'Message inside your card'}),{target:{value:text}});
+   fireEvent.click(screen.getByRole('button',{name:'Done'}));
+   expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent(text);
+   continue;
+  }
   fireEvent.click(screen.getByRole('button',{name:'Back',exact:true}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:text}});fireEvent.click(screen.getByRole('button',{name:/Review updated wording/}));expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent(text);
  }
  expect(fetch).not.toHaveBeenCalled();
 });
 
-test('Myself pet editor uses the server 80-character spoken limit',()=>{
- render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));expect(screen.getByRole('textbox',{name:'Your message',exact:true})).toHaveAttribute('maxlength','80');
+test('Myself pet editor retains long input but blocks review past 80 characters',()=>{
+ render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Let your photo speak/}));fireEvent.click(screen.getByRole('button',{name:'Pet',exact:true}));
+ const field=screen.getByRole('textbox',{name:'Your message'});
+ fireEvent.change(field,{target:{value:'A'.repeat(81)}});
+ expect(field).toHaveValue('A'.repeat(81));
+ expect(screen.getByRole('button',{name:'Review wording'})).toBeDisabled();
+ expect(fetch).not.toHaveBeenCalled();
 });
 
 test('switching from Pet into Singing does not reuse the animal photo or its permission',async()=>{
@@ -54,11 +71,11 @@ test('Talking Photo switches Person and Pet without erasing words and requires r
 
 test("creation navigation smoothly brings the newly available step into focus",()=>{
  render(<App/>);fireEvent.click(screen.getByRole("link",{name:/Create with AI help/}));
- expect(document.activeElement).toBe(document.getElementById("online-assistant-panel"));
+ expect(screen.getByRole('region',{name:'AI conversation'})).toBeVisible();
  expect(screen.getByRole("button",{name:"Use voice guidance"})).toBeVisible();
  expect(screen.getByRole("group",{name:"Choose how to create"})).toBeVisible();
  expect(screen.getByRole("button",{name:/Start with your words/}).querySelector("svg")).not.toBeNull();
- fireEvent.click(screen.getByRole("button",{name:"Continue myself"}));
+ fireEvent.click(screen.getByRole("button",{name:"Close AI conversation"}));
  fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  expect(document.getElementById("create-card")).toHaveFocus();
  expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
@@ -70,7 +87,7 @@ test("voice review access survives navigation from the hero into the editor",()=
  const token="a".repeat(64);window.history.replaceState({},"","/#voice_review="+token);render(<App/>);
  expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
  window.history.replaceState({},"","/#create-with-ai");fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- fireEvent.click(screen.getByRole("tab",{name:"Talk with AI"}));expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
+ fireEvent.click(screen.getByRole("button",{name:"Speak your language"}));expect(screen.getByRole("button",{name:"Use voice guidance"})).toBeEnabled();expect(JSON.parse(localStorage.getItem("dmc:voice-access")).code).toBe(token);
 });
 test("the public creation flow includes singing without the old character gallery UI",()=>{
  render(<App/>);expect(screen.getByRole("button",{name:/Start with your words/})).toBeVisible();expect(screen.getByRole("button",{name:/Let your photo speak/})).toBeVisible();
@@ -80,22 +97,24 @@ test("the public creation flow includes singing without the old character galler
 test("message review is read-only until Edit and Done keeps the edits",()=>{
  render(<App/>);words();
  expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("A message chosen by the customer.");
- expect(screen.queryByRole("button",{name:"Speak your card message"})).not.toBeInTheDocument();expect(screen.queryByLabelText("Choose background music")).not.toBeInTheDocument();
+ expect(screen.queryByRole("button",{name:"Speak your card message"})).not.toBeInTheDocument();expect(screen.getByLabelText("Choose background music")).toBeVisible();
  fireEvent.click(screen.getByRole("button",{name:"Edit"}));expect(screen.getByRole("button",{name:"Speak your card message"})).toBeVisible();
  fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My final message."}});fireEvent.change(screen.getByLabelText("Choose background music"),{target:{value:"calm"}});
  fireEvent.click(screen.getByRole("button",{name:"Done"}));expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My final message.");expect(screen.queryByRole("textbox",{name:"Message inside your card"})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Speak your card message"})).not.toBeInTheDocument();expect(screen.getByLabelText("Your background music")).toHaveAttribute("src","/collection/calm.mp3");expect(fetch).not.toHaveBeenCalled();
 });
 
 test("previous steps preserve consultation preferences, edited message and delivery details",()=>{
- render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"My original health wish"}});
- fireEvent.change(screen.getByLabelText(/Music you have in mind/),{target:{value:"Soft piano"}});
- fireEvent.change(screen.getByLabelText(/Background you have in mind/),{target:{value:"Pastel flowers"}});
- fireEvent.click(screen.getByRole("button",{name:"Back"}));fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
- expect(screen.getByRole("textbox",{name:/Who is it for/})).toHaveValue("My original health wish");expect(screen.getByLabelText(/Music you have in mind/)).toHaveValue("Soft piano");expect(screen.getByLabelText(/Background you have in mind/)).toHaveValue("Pastel flowers");
- fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));fireEvent.click(screen.getByRole("button",{name:"Edit"}));fireEvent.change(screen.getByLabelText("Message inside your card"),{target:{value:"My edited message"}});fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"review@example.test"}});
- fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toHaveValue("My original health wish");
- fireEvent.click(screen.getByRole("button",{name:/Review updated wording/}));expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(screen.getByLabelText("Your email")).toHaveValue("review@example.test");
+ window.history.replaceState({},'','/card-studio?source=doordash');
+ render(<App/>);words();
+ const tap=name=>fireEvent.click(screen.getByRole('button',{name}));
+ const change=(label,value)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+ tap('Edit');change('Message inside your card','My edited message');tap('Done');
+ change('Choose background music','calm');change('Choose background video','blossoms');
+ change('Your email','review@example.test');tap('Back');tap(/Start with your words/);
+ expect(screen.getByLabelText('Choose background music')).toHaveValue('calm');
+ expect(screen.getByLabelText('Choose background video')).toHaveValue('blossoms');
+ expect(screen.getByLabelText('Your email')).toHaveValue('review@example.test');
+
  doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(screen.getByRole("region",{name:"Message inside your card"})).toHaveTextContent("My edited message");expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -107,27 +126,27 @@ test("a selected photo and its consent remain when returning from card selection
  expect(screen.getByAltText("Your selected portrait")).toHaveAttribute("src","blob:portrait");expect(screen.getByRole("checkbox",{name:/I have permission/})).toBeChecked();expect(screen.getByLabelText("Change your portrait")).toBeVisible();expect(fetch).not.toHaveBeenCalled();
 });
 
-test("a finished consultation opens only message review and can return to refinement",async()=>{
+test("a finished consultation opens Classic review with editable words",async()=>{
  fetch.mockResolvedValue({ok:true,json:async()=>({ok:true,plan:{stage:"draft",title:"For you",message:"Wishing you good health.",script:"Wishing you good health.",tone:"warm",voiceStyle:"female_soft",musicEnabled:true,musicReason:"Gentle piano.",visualReason:"Soft flowers."}})});
  render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Start with your words/}));
  fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"A health wish"}});fireEvent.click(screen.getByRole("button",{name:"Help me create something personal"}));
  expect(await screen.findByRole("region",{name:"Message inside your card"})).toHaveTextContent("Wishing you good health.");
- expect(screen.queryByRole("textbox",{name:/Who is it for/})).not.toBeInTheDocument();expect(screen.queryByRole("group",{name:"Choose how to create"})).not.toBeInTheDocument();
- expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Review your message");
- fireEvent.click(screen.getByRole("button",{name:"Back"}));expect(screen.getByRole("textbox",{name:/Tell us what/})).toBeVisible();
- expect(screen.queryByLabelText("Message inside your card")).not.toBeInTheDocument();expect(document.querySelector('[aria-current="step"]')).toHaveTextContent("Tell your story");
+ expect(screen.getByLabelText('Choose background music')).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+ expect(screen.getByRole('textbox',{name:'Message inside your card'})).toHaveValue('Wishing you good health.');
+
 });
 test("a classic preview preserves exact text and never takes payment or fabricates generated media",()=>{
- const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));
+ window.history.replaceState({},"","/card-studio?source=doordash"); const {container}=render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"review@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));
  expect(screen.getByRole("status",{name:"Message preview"})).toHaveFocus();expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("A message chosen by the customer.");expect(screen.getByRole("status",{name:"Message preview"})).toHaveTextContent("The store also verifies your order before starting paid production.");expect(fetch).not.toHaveBeenCalled();expect(container.querySelector('video[aria-label="Your generated card video"]')).toBe(null);
 });
 
 test("review brings a validation error into focus rather than silently staying in place",()=>{
- render(<App/>);words();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));
+ window.history.replaceState({},"","/card-studio?source=doordash"); render(<App/>);words();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));
  expect(screen.getByRole("alert")).toHaveTextContent("Enter your email address for this request.");expect(screen.getByRole("alert")).toHaveFocus();expect(screen.queryByRole("status",{name:"Message preview"})).not.toBeInTheDocument();expect(fetch).not.toHaveBeenCalled();
 });
 test("talking-photo review blocks missing photo and permission without requesting payment",()=>{
- render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
+ window.history.replaceState({},"","/card-studio?source=doordash"); render(<App/>);fireEvent.click(screen.getByRole("button",{name:/Let your photo speak/}));fireEvent.change(screen.getByRole("textbox",{name:/Who is it for/}),{target:{value:"Happy birthday"}});fireEvent.click(screen.getByRole("button",{name:"Use my words as written"}));doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));expect(screen.getByRole("alert")).toHaveTextContent("Choose a portrait and confirm permission");expect(fetch).not.toHaveBeenCalled();
 });
 
 test("the final private-review button creates an order, polls it and shows actual emailed video",async()=>{
@@ -135,10 +154,9 @@ test("the final private-review button creates an order, polls it and shows actua
  fetch.mockImplementation(async url=>url.endsWith("/review-card")?{ok:true,json:async()=>({orderId:"review_example",accessToken:"order-capability"})}:{ok:true,json:async()=>({status:"completed",emailSent:true,videoUrl:"https://api.example.test/outputs/actual.mp4",cardUrl:"https://cards.example.test/card#private"})});
  render(<App/>);words();fireEvent.change(screen.getByLabelText("Your email"),{target:{value:"approved@example.test"}});doorDashDetails();fireEvent.click(screen.getByRole("button",{name:/Review production details/}));fireEvent.click(screen.getByRole("checkbox",{name:/I approve these final/}));fireEvent.click(screen.getByRole("button",{name:"Approve & create video"}));
  await screen.findByText("Your finished card has been emailed.");expect(screen.getByLabelText("Your generated card video")).toHaveAttribute("src","https://api.example.test/outputs/actual.mp4");
- expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.backgroundId).toBe("blossoms");expect(data.customText).toBe("A message chosen by the customer.");
+ expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer "+"a".repeat(64));const data=JSON.parse(fetch.mock.calls[0][1].body.get("messageData"));expect(data.mode).toBe("quick");expect(data.card.id).toBe("pink-poppy");expect(data.backgroundId).toBe("emerald-surf");expect(data.customText).toBe("A message chosen by the customer.");
  expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer order-capability");window.history.replaceState({},"","/");
 });
-
 
 test("restored requests can go back, resume and start a separate draft without losing their capability",async()=>{
  const active={orderId:'dd_11111111-2222-4333-8444-555555555555',accessToken:'a'.repeat(64)};
@@ -172,9 +190,15 @@ test('refresh restores the edit step and status failures remain visible',async()
  render(<App/>);expect(await screen.findByRole('alert')).toHaveTextContent('We could not check delivery');expect(screen.getByRole('button',{name:'Check again'})).toBeEnabled();
 });
 
-
-test('Classic music review continues to existing request details and preserves words before approval',()=>{
- render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'A warm birthday wish'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));
- fireEvent.click(screen.getByRole('button',{name:/Continue to details/}));expect(document.getElementById('card-request-details')).toHaveFocus();expect(screen.getByLabelText('Order number')).toBeVisible();expect(screen.getByRole('region',{name:'Message inside your card',exact:true})).toHaveTextContent('A warm birthday wish');
- doorDashDetails();fireEvent.change(screen.getByLabelText('Your email'),{target:{value:'test@example.test'}});fireEvent.click(screen.getByRole('button',{name:/Review production details/}));expect(screen.getByRole('status',{name:'Message preview'})).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+test('Classic shows music, scene and preview in order without requesting contact data',()=>{
+ render(<App/>);words();
+ const music=screen.getByLabelText('Choose background music');
+ const scene=screen.getByLabelText('Choose background video');
+ const preview=screen.getByRole('button',{name:'Play preview'});
+ expect(music.compareDocumentPosition(scene)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(scene.compareDocumentPosition(preview)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.queryByLabelText('Your email')).toBeNull();
+ expect(screen.queryByLabelText('Order number')).toBeNull();
+ expect(screen.getByRole('button',{name:/Buy Classic/})).toBeVisible();
+ expect(fetch).not.toHaveBeenCalled();
 });

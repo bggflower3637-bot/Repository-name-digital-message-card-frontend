@@ -80,9 +80,37 @@ test('voice preferences and legacy navigation events leave Classic and subsequen
  expect(log).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Close AI conversation'}));
  expect(panel).not.toBeInTheDocument();
- const next=screen.getByRole('button',{name:/Continue to message review/});noOrb();
- fireEvent.click(next);
- expect(await screen.findByRole('button',{name:/Continue to music/})).toBeVisible();
+ noOrb();
+ expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Thank you');
+ expect(screen.getByLabelText('Choose background music')).toBeVisible();
+ expect(screen.queryByRole('button',{name:/Continue to/})).toBeNull();
+});
+
+test('only new user speech after a draft is recovered on socket expiry',async()=>{
+ sessionStorage.clear();localStorage.clear();window.scrollTo=vi.fn();
+ const sockets=[];
+ vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.send=vi.fn();this.close=vi.fn();sockets.push(this);}});
+ vi.stubGlobal('AudioContext',class{sampleRate=24000;resume=async()=>{};close=async()=>{};audioWorklet={addModule:async()=>{}};createMediaStreamSource(){return {connect(){},disconnect(){}};}});
+ vi.stubGlobal('AudioWorkletNode',class{port={};connect(){}disconnect(){}});
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[]})}});
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'fixture'})}));
+ render(<SimpleStudio assistantV1 apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ fireEvent.click(screen.getByRole('button',{name:/01 \/ CLASSIC/}));
+ fireEvent.click(screen.getByRole('button',{name:'Use voice guidance'}));
+ await waitFor(()=>expect(sockets).toHaveLength(1));
+ const emit=data=>act(()=>{sockets[0].onmessage({data:JSON.stringify(data)});});
+ emit({type:'ready'});
+ emit({type:'transcript',role:'user',delta:'First idea'});
+ emit({type:'plan',mode:'quick',draftId:'abc',plan:{stage:'draft',message:'Thank you',script:'Thank you'}});
+ await waitFor(()=>expect(sockets[0].send).toHaveBeenCalledWith(expect.stringContaining('"applied":true')));
+ emit({type:'transcript',role:'assistant',delta:'Do you like it?'});
+ emit({type:'transcript',role:'user',delta:'Make it '});
+ emit({type:'transcript',role:'user',delta:'shorter'});
+ emit({type:'closed'});
+ expect(await screen.findByLabelText('Unfinished voice notes')).toHaveValue('Make it shorter');
+ expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Thank you');
+ expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test('denied admission allows explicit retry without opening the microphone',async()=>{
@@ -131,9 +159,9 @@ test('multilingual text uses no audio, keeps unsent text on failure and applies 
  const data=JSON.parse(fetch.mock.calls[2][1].body);
  expect(data.screen.product).toBe('classic');
  expect(data.history[1].content).toContain('반갑습니다');
- expect(screen.queryByRole('button',{name:/Continue to message review/})).toBeNull();
+ expect(screen.queryByRole('region',{name:'Message inside your card'})).toBeNull();
  fireEvent.click(use);
- expect(await screen.findByRole('button',{name:/Continue to message review/})).toBeVisible();
+ expect(await screen.findByRole('region',{name:'Message inside your card'})).toHaveTextContent('고마워요');
  expect(window.AudioContext).not.toHaveBeenCalled();
 });
 

@@ -16,21 +16,27 @@ beforeEach(()=>{
  vi.stubGlobal('WebSocket',class {constructor(){this.readyState=1;this.bufferedAmount=0;const ui=this;this.server=new Client(ui);session=bridge({client:this.server,context:ticketContext,apiKey:'offline-not-a-key',Socket:Provider,generate:async()=>{throw Error('QA must not generate');},onSettle:()=>{},semanticClassify:async({text})=>({status:'ok',decision:text==='네 부탁드려요'?'accept':'unclear'})});queueMicrotask(()=>{this.onopen?.();upstream.emit('open');upstream.emit('message',JSON.stringify({type:'session.started'}));});}send(raw){const msg=JSON.parse(raw);wire.push({direction:'from_ui',...msg});if(!msg.ticket)this.server.emit('message',raw);}close(){this.readyState=3;this.server.emit('close');}});
 });
 afterEach(async()=>{cleanup();session?.close();upstream?.emit('message',JSON.stringify({type:'session.closed'}));await new Promise(r=>setImmediate(r));vi.restoreAllMocks();vi.unstubAllGlobals();});
-async function start(){render(<App/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself',exact:true}));fireEvent.click(screen.getByRole('button',{name:/Start with your words/}));fireEvent.change(screen.getByRole('textbox',{name:'Your message',exact:true}),{target:{value:'Happy birthday, Mom. Wishing you joy.'}});fireEvent.click(screen.getByRole('button',{name:'Review wording',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Call AI voice guide',exact:true}));await screen.findByRole('dialog',{name:'AI navigation confirmation'});expect(wire.some(e=>e.type==='navigation_command')).toBe(false);}
-async function say(text){await act(async()=>{upstream.emit('message',JSON.stringify({type:'session.input_transcript.delta',delta:text}));await new Promise(r=>setTimeout(r,1050));});}
-test.each([1,2,3])('isolated full bridge journey %i: compound spoken consent -> real app movement -> details review',async()=>{
- await start();await say('예, 좋아요');await waitFor(()=>expect(document.getElementById('card-request-details')).toHaveFocus());await waitFor(()=>expect(wire.some(e=>e.type==='navigation_result'&&e.moved===true)).toBe(true),{timeout:4000});
- fireEvent.change(screen.getByLabelText('Your email'),{target:{value:'qa@example.test'}});fireEvent.change(screen.getByLabelText('Order number'),{target:{value:'TEST-QA-001'}});fireEvent.change(screen.getByLabelText('Name on your order'),{target:{value:'Synthetic QA'}});fireEvent.click(screen.getByRole('button',{name:/Review production details/}));expect(screen.getByRole('status',{name:'Message preview'})).toHaveTextContent('Happy birthday, Mom');expect(screen.getByRole('button',{name:'Approve & request production',exact:true})).toBeDisabled();
- fireEvent.click(screen.getByRole('button',{name:'Back',exact:true}));expect(screen.getByLabelText('Your email')).toHaveValue('qa@example.test');expect(fetch.mock.calls.every(([url])=>String(url).endsWith('/live-concierge/ticket'))).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide',exact:true}));
-},20000);
-test('refusal leaves the actual page unchanged; a fresh proposal can be accepted by button',async()=>{await start();await say('아니요');expect(wire.some(e=>e.type==='navigation_command')).toBe(false);expect(screen.queryByRole('dialog',{name:'AI navigation confirmation'})).not.toBeInTheDocument();expect(document.getElementById('card-request-details')).not.toHaveFocus();fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide',exact:true}));},15000);
-
-test('private review flag routes a formerly missed spoken consent through the full voice bridge to the app',async()=>{
- window.history.replaceState({},'','/card-studio?semantic-review=1');await start();expect(ticketContext.semanticReview).toBe(true);await say('네 부탁드려요');await waitFor(()=>expect(document.getElementById('card-request-details')).toHaveFocus());await waitFor(()=>expect(wire.some(e=>e.type==='navigation_result'&&e.moved===true)).toBe(true),{timeout:4000});expect(wire.some(e=>e.type==='ready'&&e.navigationMode==='semantic_review')).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide',exact:true}));
-},20000);
-
-test('voice consent opens every Classic review stage; later offers survive prior arrival acknowledgement',async()=>{
- window.history.replaceState({},'','/card-studio?classic-steps=1');await start();expect(ticketContext.semanticReview).toBe(false);expect(document.querySelector('[data-classic-stage="message"]')).not.toBeNull();
- async function next(step){await screen.findByRole('dialog',{name:'AI navigation confirmation'});await say('네 부탁드려요');await waitFor(()=>expect(document.querySelector('[data-classic-stage="'+step+'"]')).not.toBeNull());await waitFor(()=>expect(wire.filter(e=>e.type==='navigation_result'&&e.moved===true).length).toBeGreaterThan(0),{timeout:4000});}
- await next('music');expect(screen.queryByRole('region',{name:'Message inside your card',exact:true})).not.toBeInTheDocument();await next('details');expect(screen.getByLabelText('Your email')).toBeVisible();expect(screen.queryByLabelText('Choose background music')).not.toBeInTheDocument();fireEvent.change(screen.getByLabelText('Your email'),{target:{value:'qa@example.test'}});fireEvent.change(screen.getByLabelText('Order number'),{target:{value:'TEST-VOICE-STAGES'}});fireEvent.change(screen.getByLabelText('Name on your order'),{target:{value:'Synthetic QA'}});await next('confirm');expect(screen.getByRole('status',{name:'Message preview'})).toBeVisible();expect(screen.getByRole('button',{name:'Approve & request production',exact:true})).toBeDisabled();expect(wire.some(e=>e.type==='navigation_command'&&e.target==='advance_classic')).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Stop AI voice guide',exact:true}));expect(fetch.mock.calls.every(([url])=>String(url).endsWith('/live-concierge/ticket'))).toBe(true);
-},25000);
+test.each(['예, 좋아요','아니요','네 부탁드려요','Yes, please','Sí','はい'])(
+ 'real bridge keeps Classic in customer control on %s',async text=>{
+  render(<App/>);
+  const tap=name=>fireEvent.click(screen.getByRole('button',{name}));
+  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+  tap(/Start with your words/);
+  fireEvent.change(screen.getByRole('textbox',{name:'Your message'}),{target:{value:'Happy birthday, Mom.'}});
+  tap('Review wording');
+  tap('Speak your language');
+  tap(/(Use|Resume) voice guidance/);
+  await waitFor(()=>expect(upstream).toBeTruthy());
+  expect(ticketContext.manualNavigation).toBe(true);
+  await act(async()=>{
+   upstream.emit('message',JSON.stringify({type:'session.input_transcript.delta',delta:text}));
+   await new Promise(r=>setTimeout(r,1050));
+  });
+  expect(screen.getByRole('log',{name:'Conversation text'})).toHaveTextContent(text);
+  expect(wire.some(e=>['navigation_command','navigation_proposal','workflow_navigation'].includes(e.type))).toBe(false);
+  expect(screen.queryByRole('dialog',{name:'AI navigation confirmation'})).toBeNull();
+  expect(screen.getByRole('region',{name:'Message inside your card'})).toHaveTextContent('Happy birthday, Mom.');
+  expect(document.getElementById('card-request-details')).toBeNull();
+  tap('End voice conversation');
+  expect(fetch).toHaveBeenCalledTimes(1);
+ },15000);
