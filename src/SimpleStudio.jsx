@@ -1,3 +1,4 @@
+import LanguageCloud from './LanguageCloud';
 import {VoiceChoice} from './TalkingPhoto';
 import PhotoTime from './PhotoTime';
 import {photoTime} from './photo-time.mjs';
@@ -259,7 +260,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  }
  return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)","--golden-art":"url(/occasions-watercolor/golden-poppies.webp)"}}>
   <div className="simple-preview-note">{externalOrder?"CARD STUDIO · Create something personal":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Create something personal"}</div>
-  <header className="simple-header"><BrandLogo/><span>Something personal.</span><button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}>Speak your language <span aria-hidden="true">↗</span></button></header>
+  <header className="simple-header"><BrandLogo/><span>Something personal.</span><button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}><LanguageCloud/><span>Speak your<br/> language</span></button></header>
   <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={beginGuided} onCreateMyself={beginMyself}/>
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
