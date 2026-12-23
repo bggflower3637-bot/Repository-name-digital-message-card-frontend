@@ -117,13 +117,15 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   <header onPointerDown={startDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}
    onPointerUp={endDrag} onPointerCancel={endDrag}
    onClickCapture={e=>{if(moved.current&&e.detail){e.stopPropagation();moved.current=false;}}}>
-   <button type="button" aria-expanded={!small} aria-label={small?'Expand AI conversation':'Minimize AI conversation'} onClick={()=>setSmall(!small)}>
-    <LanguageCloud/>{active&&<span className="conversation-mark" aria-hidden="true">●</span>}
-    {small&&active?'Voice on':'AI Help'}
-    <span aria-hidden="true">{small?'+':'−'}</span>
+   <button type="button" aria-expanded={!small} aria-description={small&&active?"Voice on":undefined} data-voice-active={active||undefined} aria-label={small?'Expand AI conversation':'Minimize AI conversation'} onClick={()=>setSmall(!small)}>
+    <LanguageCloud/>
+    {!small&&<>
+     {active&&<span className="conversation-mark" aria-hidden="true">●</span>}
+     AI Help <span aria-hidden="true">−</span>
+    </>}
    </button>
    {!small&&<button type="button" aria-label={top?'Move conversation down':'Move conversation up'} onClick={()=>{delete panel.current.dataset.placed;setTop(!top);}}>{top?'↓':'↑'}</button>}
-   <button type="button" aria-label={active?'End voice and close AI conversation':'Close AI conversation'} onClick={onClose}>×</button>
+   {!small&&<button type="button" aria-label={active?'End voice and close AI conversation':'Close AI conversation'} onClick={onClose}>×</button>}
   </header>
   <div hidden={small}>{children}</div>
  </section></>,document.body);
