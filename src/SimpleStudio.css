@@ -37,9 +37,9 @@
 .language-cloud{width:92px;filter:drop-shadow(0 3px 3px #65558526);transition:transform .25s}
 .simple-language-invite:is(:hover,:focus-visible) .language-cloud{transform:translateY(-2px) rotate(-4deg)}
 .simple-language-invite:active .language-cloud{transform:scale(.94)}
-.cloud-look{animation:cloud-look 8s ease-in-out infinite}
-.cloud-blink{transform-origin:55px 49px;animation:cloud-blink 5.6s ease-in-out infinite}
+.cloud-look{animation:cloud-look 5.6s ease-in-out infinite}
+.cloud-blink{transform-origin:55px 43px;animation:cloud-blink 5.6s ease-in-out infinite}
 @keyframes cloud-blink{0%,24%,28%,73%,77%,80%,84%,100%{transform:scaleY(1)}26%,75%,82%{transform:scaleY(.09)}}
-@keyframes cloud-look{0%,12%,35%,53%,83%,100%{transform:translate(0,0)}16%,30%{transform:translate(-3px,1px)}57%,71%{transform:translate(3px,-2px)}}
+@keyframes cloud-look{0%,12%,35%,53%,83%,100%{transform:translate(0,0)}16%,30%{transform:translate(-4px,1px)}57%,71%{transform:translate(4px,-2px)}}
 @media(max-width:520px){.simple-header{gap:8px}.simple-header>.simple-language-invite{font-size:12px;gap:2px}.language-cloud{width:75px}}
 @media(prefers-reduced-motion:reduce){.cloud-look,.cloud-blink{animation:none}.simple-language-invite .language-cloud{transition:none;transform:none!important}}
