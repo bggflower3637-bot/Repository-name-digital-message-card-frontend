@@ -10,5 +10,35 @@ export function MusicCredit({track}){return track.artist?<small className="media
 export default function MusicLibrary({plan,onChange}){
  const group=useId(),selected=musicFor(plan),[mood,setMood]=useState(selected.category||({playful:'happy',calm:'gentle',sympathy:'comfort'}[plan.tone]||plan.tone||'warm')),root=useRef(null);
  const choose=id=>onChange({...plan,musicId:id,musicEnabled:true,musicReason:'You chose this instrumental for your card.'});
- return <section className="media-library" ref={root} aria-label="Music library"><h4>Find your music</h4><p>Choose a mood, listen, then select your favourite.</p><div className="media-category-buttons" role="group" aria-label="Music moods">{Object.entries(musicMoods).map(([id,label])=><button type="button" key={id} aria-pressed={mood===id} onClick={()=>setMood(id)}>{label}<small>{tracks.filter(t=>t.category===id).length} tracks</small></button>)}</div><ol className="music-track-list">{tracks.filter(t=>t.category===mood).map(t=><li key={t.id} className={selected.id===t.id?'selected':''}><label><input type="radio" name={group} checked={selected.id===t.id} onChange={()=>choose(t.id)}/><span>{t.name}<small>{t.artist}</small></span></label><audio controls preload="none" src={musicSource(t)} aria-label={'Preview '+t.name} onPlay={soloMusic}/></li>)}</ol><MusicCredit track={selected}/></section>;
+ const songs=tracks.filter(t=>t.category===mood);
+ const pages=Math.ceil(songs.length/2);
+ const [page,setPage]=useState(0);
+ function browse(next){
+  const list=root.current;
+  list.scrollTo({left:list.clientWidth*next,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ return <section className="media-library" aria-label="Music library">
+  <div className="music-pager">
+   <h4>Find your music</h4>
+   <button type="button" aria-label="Previous tracks" disabled={!page} onClick={()=>browse(page-1)}>‹</button>
+   <span aria-live="polite">{page+1} / {pages}</span>
+   <button type="button" aria-label="Next tracks" disabled={page===pages-1} onClick={()=>browse(page+1)}>›</button>
+  </div>
+  <div className="media-category-buttons" role="group" aria-label="Music moods">
+   {Object.entries(musicMoods).map(([id,label])=><button type="button" key={id} aria-pressed={mood===id}
+    onClick={()=>{if(id!==mood){setMood(id);setPage(0);}}}>{label}</button>)}
+  </div>
+  <ol key={mood} ref={root} className="music-track-list" onScroll={e=>{
+   const list=e.currentTarget;
+   if(list.clientWidth)setPage(Math.max(0,Math.min(pages-1,Math.round(list.scrollLeft/list.clientWidth))));
+  }}>
+   {songs.map(t=><li key={t.id} className={selected.id===t.id?'selected':''}>
+    <label><input type="radio" name={group} checked={selected.id===t.id} onChange={()=>choose(t.id)}/>
+     <span>{t.name}<small>{t.artist}</small></span>
+    </label>
+    <audio controls preload="none" src={musicSource(t)} aria-label={'Preview '+t.name} onPlay={soloMusic}/>
+   </li>)}
+  </ol>
+  <MusicCredit track={selected}/>
+ </section>;
 }

@@ -16,3 +16,19 @@ test('a selected track remains selected after browsing other moods',()=>{
 test('video themes offer real scene choices and keep preview tied to selection',()=>{
  render(<Editor/>);fireEvent.click(screen.getByRole('button',{name:'Water & rivers'}));const [id,scene]=Object.entries(backgrounds).find(([,s])=>s.category==='water');fireEvent.click(screen.getByRole('button',{name:scene.name}));expect(screen.getByLabelText('Selected background video')).toHaveAttribute('src',backgroundSource(id));
 });
+test('music paging follows horizontal swipes and resets on mood change',()=>{
+ render(<MusicLibrary plan={{tone:'warm'}} onChange={()=>{}}/>);
+ const list=screen.getByRole('list');
+ const previous=screen.getByRole('button',{name:'Previous tracks'});
+ const next=screen.getByRole('button',{name:'Next tracks'});
+ expect(previous).toBeDisabled();
+ Object.defineProperty(list,'clientWidth',{value:300});
+ fireEvent.scroll(list,{target:{scrollLeft:1200}});
+ expect(screen.getByText('5 / 5')).toBeVisible();
+ expect(next).toBeDisabled();
+ expect(previous).toBeEnabled();
+ fireEvent.click(screen.getByRole('button',{name:'Romantic'}));
+ expect(previous).toBeDisabled();
+ expect(next).toBeEnabled();
+ expect(screen.getByRole('list').scrollLeft).toBe(0);
+});

@@ -2,7 +2,7 @@
 .simple-app [data-classic-scroll] .simple-review-grid{gap:0}
 .simple-app [data-classic-scroll] .media-choices{display:block;min-width:0}
 .simple-app [data-classic-scroll] .media-choices select{width:100%;max-width:100%;min-width:0}
-.simple-app [data-classic-scroll] .music-track-list{max-height:min(320px,45dvh);overflow:auto}
+
 .simple-app [data-classic-scroll] .media-choices audio{max-width:100%}
 .simple-app [data-classic-scroll] .classic-section,.simple-app .classic-preview,.simple-app [data-classic-scroll] .classic-details-title{border-top:1px solid #ddc8b7;margin:32px 0 16px;padding-top:24px}
 .simple-app [data-classic-scroll] .classic-section h3,.simple-app .classic-preview h3,.simple-app [data-classic-scroll] .classic-details-title{font:italic 600 clamp(26px,4vw,36px)/1.15 Georgia,serif;color:#724557;margin-bottom:16px}
@@ -118,3 +118,15 @@ body:has(.classic-frame[data-expanded=true]){overflow:hidden}
 .simple-app .classic-buy label.checkout-error{cursor:pointer;text-decoration:underline;padding:10px}
 
 .simple-app .simple-atmosphere .photo-order>img{display:block;width:100%;max-width:390px;max-height:55svh;object-fit:contain;margin:18px auto 0;border-radius:16px}
+
+.simple-app .classic-preview .classic-frame[data-expanded=false] .classic-play{bottom:auto;top:14px;left:12px;transform:none;padding-inline:14px}
+.simple-app .classic-preview .classic-frame[data-expanded=false] .classic-expand{top:14px;right:12px}
+.simple-app .classic-preview .classic-frame[data-expanded=false] blockquote{top:max(72px,16%)}
+@media(max-width:360px){
+ .simple-app .classic-preview .classic-frame[data-expanded=false] .classic-expand{font-size:0}
+ .simple-app .classic-preview .classic-frame[data-expanded=false] .classic-expand span{font-size:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .classic-preview .classic-frame[data-expanded=true]{animation:preview-rise .32s cubic-bezier(.2,.75,.25,1)}
+ @keyframes preview-rise{from{transform:translateY(24vh);opacity:.45}to{transform:translateY(0);opacity:1}}
+}
