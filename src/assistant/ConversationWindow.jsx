@@ -14,7 +14,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   const button=e.target.closest('button');
   if(button&&!button.hasAttribute('aria-expanded'))return;
   const box=panel.current.getBoundingClientRect();
-  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,top:box.top,toggle:!!button};
+  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,top:box.top};
   (button||e.currentTarget).setPointerCapture(e.pointerId);
  }
  function moveDrag(e){
@@ -30,14 +30,9 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  }
  function endDrag(e){
   if(drag.current?.id!==e.pointerId)return;
-  const d=drag.current;
   drag.current=null;
-  // A fast swipe can swallow the following synthetic click on touch devices.
-  if(e.type==='pointerup'&&e.pointerType==='touch'&&d.toggle&&!moved.current){
-   moved.current=true;
-   setSmall(value=>!value);
-   return;
-  }
+  // Keep the cloud under the finger until the native click is dispatched.
+  // Moving it on pointerup retargets that click to the underlying page.
   if(moved.current){
    const box=panel.current.getBoundingClientRect(),view=window.visualViewport;
    setTop(box.top+box.height/2<(view?.offsetTop||0)+(view?.height||window.innerHeight)/2);

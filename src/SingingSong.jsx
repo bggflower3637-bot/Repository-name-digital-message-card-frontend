@@ -5,7 +5,7 @@ import ProductionApproval from './ProductionApproval';
 import ProductionProgress from './ProductionProgress';
 import songs from './singing-songs.json';
 const steps={waiting:'Your song is queued.',creating_song:'Composing your song…',animating_singer:'Bringing your singer to life…',finishing_card:'Adding the finishing touches…',ready:'Your singing card is ready.'};
-export default function SingingSong({value,allowKpopCheckout=false,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange,photoUrl}){
+export default function SingingSong({prior,value,allowKpopCheckout=false,onChange,photo,consent,apiBase,reviewToken,generationEnabled=false,onStageChange,photoUrl}){
  const [offer,setOffer]=useState(null);
  const artist=performer(value);
  const eligible=(allowKpopCheckout&&!!artist||!!photo&&!!consent&&value.source==='photo')&&!reviewToken&&!generationEnabled&&!value.job;
@@ -126,6 +126,8 @@ export default function SingingSong({value,allowKpopCheckout=false,onChange,phot
    <label htmlFor="lyric-story">Who is it for, and what would you like to say?</label>
    <textarea id="lyric-story" dir="auto" rows={3} maxLength={2000} value={lyricStory} disabled={locked||writing} onChange={e=>storyChanged(e.target.value)} placeholder="A birthday song for my wife. We’ve shared 30 years of morning walks…"/>
    {!locked&&!writing&&<VoiceInput apiBase={apiBase} value={lyricStory} maxLength={2000} label="Dictate your story" onBusyChange={setListening} onChange={storyChanged}/>}
+   {prior&&!lyricStory.trim()&&<button className="text-button" type="button" disabled={locked||writing}
+    onClick={()=>storyChanged(prior.text)}>Use my {prior.card} words as the story</button>}
    <p className="singing-preview-note">Type or speak in your language. When you ask for lyrics, AI uses your story or, if blank, your current lyrics.</p>
    {lyricNotice&&<p role="status">{lyricNotice}</p>}
    {suggestion&&<div className="lyric-proposal">

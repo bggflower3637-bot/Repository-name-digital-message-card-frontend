@@ -4,7 +4,7 @@ import SingingSong from './SingingSong';
 import songs from './singing-songs.json';
 function SingerIcon({photo}){return <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="29" strokeOpacity=".25"/>{photo?<><rect x="13" y="14" width="27" height="36" rx="3"/><circle cx="26.5" cy="26" r="5"/><path d="M18 42c1-10 16-10 17 0M44 26v15M44 28l9-3v13"/><ellipse cx="41" cy="43" rx="3" ry="2"/><ellipse cx="50" cy="40" rx="3" ry="2"/></>:<><rect x="24" y="13" width="12" height="24" rx="6"/><path d="M19 30v2a11 11 0 0 0 22 0v-2M30 43v8M23 51h14M44 17l2-5 2 5 5 2-5 2-2 5-2-5-5-2zM16 15v10"/><ellipse cx="13" cy="27" rx="3" ry="2"/></>}</svg>;}
 function ChoiceMark(){return <span className="singing-choice-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m5 10 3 3 7-7"/></svg></span>;}
-export default function SingingDesign({value,allowKpopCheckout=false,onChange,photo,photoUrl,consent,onPhoto,onConsent,restoring=false,notice='',error='',apiBase,reviewToken,savedCards=[],onNew,onView,onResume,onStageChange}){
+export default function SingingDesign({prior,value,allowKpopCheckout=false,onChange,photo,photoUrl,consent,onPhoto,onConsent,restoring=false,notice='',error='',apiBase,reviewToken,savedCards=[],onNew,onView,onResume,onStageChange}){
  const step=value.step||'choose';
  const artist=performer(value);
  const group=artist?.group||value.collection||'K-pop';
@@ -52,7 +52,7 @@ export default function SingingDesign({value,allowKpopCheckout=false,onChange,ph
     </div>
    </>}
    {['photo','character'].includes(step)&&<button type="button" className="simple-button singing-continue" aria-describedby={step==='photo'?'singing-photo-next':'singing-singer-next'} disabled={step==='photo'?(!photo||!consent||restoring):!artist} onClick={()=>onChange({...value,step:'song'})}>Choose my song</button>}
-   {step==='song'&&<SingingSong allowKpopCheckout={allowKpopCheckout} photoUrl={photoUrl} value={value} onChange={onChange} photo={photo} consent={consent} apiBase={apiBase} reviewToken={reviewToken} generationEnabled={!!reviewToken} onStageChange={onStageChange}/>}
+   {step==='song'&&<SingingSong prior={prior} allowKpopCheckout={allowKpopCheckout} photoUrl={photoUrl} value={value} onChange={onChange} photo={photo} consent={consent} apiBase={apiBase} reviewToken={reviewToken} generationEnabled={!!reviewToken} onStageChange={onStageChange}/>}
    {!['song','library'].includes(step)&&<p className="singing-preview-note">Singing card preview · Choose your singer, then personalize the lyrics.</p>}
   </div>
  </section>;

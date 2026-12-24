@@ -183,7 +183,7 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
    </p>)}
    {message&&<p role="status">{message}</p>}
   </div>}
-  <ConversationInput active={active} apiBase={apiBase} screen={context.screen} revision={revision} lines={lines} onBusy={onTextBusy} onReply={addReply} onType={()=>stop()} onClear={()=>setMessage("")}/>
+  <ConversationInput originalStory={context.originalStory} active={active} apiBase={apiBase} screen={context.screen} revision={revision} lines={lines} onBusy={onTextBusy} onReply={addReply} onType={()=>stop()} onClear={()=>setMessage("")}/>
  </>;
 
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>

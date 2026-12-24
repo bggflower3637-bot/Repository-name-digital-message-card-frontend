@@ -202,3 +202,34 @@ test('Classic shows music, scene and preview in order without requesting contact
  expect(screen.getByRole('button',{name:/Buy Classic/})).toBeVisible();
  expect(fetch).not.toHaveBeenCalled();
 });
+
+test('switching cards preserves separate work and sends the source to AI without applying it',async()=>{
+ window.history.replaceState({},'','/card-studio');
+ render(<App/>);
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+ const field=()=>screen.getByRole('textbox',{name:'Your message'});
+ const type=text=>fireEvent.change(field(),{target:{value:text}});
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+ click(/01 \/ CLASSIC/);
+ type('From the first card');
+ fireEvent.change(screen.getByRole('combobox',{name:/Choose background music/}),{target:{value:'romantic'}});
+ click('Back');click(/02 \/ TALKING PHOTO/);
+ expect(field()).toHaveValue('');
+ click('Speak your language');
+ fetch.mockResolvedValueOnce({ok:true,json:async()=>({ok:true,textChat:true,plan:{stage:'clarify',reply:'Ready to adapt.'}})});
+ fireEvent.change(screen.getByLabelText('Message AI Help'),{target:{value:'Can we reuse it?'}});
+ click('Send');
+ await screen.findByText(/Ready to adapt/);
+ expect(JSON.parse(fetch.mock.calls.find(([url])=>url.endsWith('/card-concierge'))[1].body)).toMatchObject({
+  originalStory:'Classic: From the first card',screen:{product:'photo'}
+ });
+ click('Close AI conversation');
+ expect(field()).toHaveValue('');
+ click('Use my Classic words');expect(field()).toHaveValue('From the first card');
+ type('Photo version');click('Review wording');click('Back');
+ type('Unfinished edit');click('Back');click(/01 \/ CLASSIC/);
+ expect(field()).toHaveValue('From the first card');
+ expect(screen.getByRole('combobox',{name:/Choose background music/})).toHaveValue('romantic');
+ click('Back');click(/02 \/ TALKING PHOTO/);
+ expect(field()).toHaveValue('Unfinished edit');
+});

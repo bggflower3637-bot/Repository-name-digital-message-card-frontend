@@ -22,3 +22,22 @@ test('minimizing keeps only the animated cloud and preserves the unsent draft an
  expect(close).toHaveBeenCalledOnce();
  view.unmount();
 });
+
+test('a touch keeps its target until click and dragging does not toggle the cloud',()=>{
+ const view=render(<ConversationWindow enabled open/>);
+ const cloud=screen.getByRole('button',{name:'Minimize AI conversation'});
+ cloud.setPointerCapture=vi.fn();
+ const touch={pointerType:'touch',isPrimary:true,pointerId:1,button:0,clientX:25,clientY:25};
+ fireEvent.pointerDown(cloud,touch);
+ expect(cloud.setPointerCapture).toHaveBeenCalledWith(1);
+ fireEvent.pointerUp(cloud,touch);
+ expect(cloud).toHaveAttribute('aria-expanded','true');
+ fireEvent.click(cloud,{detail:1});
+ expect(cloud).toHaveAttribute('aria-expanded','false');
+ fireEvent.pointerDown(cloud,touch);
+ fireEvent.pointerMove(cloud,{...touch,clientX:90});
+ fireEvent.pointerUp(cloud,{...touch,clientX:90});
+ fireEvent.click(cloud,{detail:1});
+ expect(cloud).toHaveAttribute('aria-expanded','false');
+ view.unmount();
+});
