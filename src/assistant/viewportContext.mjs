@@ -4,11 +4,13 @@ export function viewportContext(root=document){
  const win=root.defaultView||window,view=win.visualViewport;
  const y=view?.offsetTop||0,x=view?.offsetLeft||0;
  const right=x+(view?.width||win.innerWidth),end=y+(view?.height||win.innerHeight);
+ const modal=root.querySelector?.('.simple-app [data-card-preview][data-expanded=true]');
  const panel=root.querySelector?.('.conversation-window:not(.collapsed)');
  const box=panel?.getBoundingClientRect();
  const visible=[],above=[],below=[],selected=[],disabled=[];
  for(const [id,{selector}] of Object.entries(controls)){
   for(const el of root.querySelectorAll('.simple-app '+selector.split(',').join(', .simple-app '))){
+   if(modal&&!modal.contains(el))continue;
    let hidden=false;for(let n=el;n&&n!==root.documentElement;n=n.parentElement){const s=win.getComputedStyle(n);if(n.hidden||n.getAttribute('aria-hidden')==='true'||s.display==='none'||s.visibility==='hidden'||s.opacity==='0'){hidden=true;break;}}
    if(hidden)continue;
    const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;

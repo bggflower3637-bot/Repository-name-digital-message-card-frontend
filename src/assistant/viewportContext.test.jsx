@@ -64,3 +64,13 @@ test('a freely positioned conversation leaves both sides visible',()=>{
  expect(state.visible).toContain('singing_choice');
  expect(state.visible).not.toContain('photo_choice');
 });
+
+test('preview masks Back and reuse actions until closed',()=>{
+ document.body.innerHTML='<main class="simple-app"><div class="simple-step-back"><button>Back</button></div><dialog data-card-preview data-expanded="true" open><button class="classic-expand">Close</button></dialog><button data-reuse-words>Use words</button><button data-lyrics-help>Lyrics</button><button data-reuse-story>Story</button></main>';
+ document.querySelectorAll('dialog,button').forEach(el=>rect(el,50));
+ expect(viewportContext().visible).toContain('preview_close');
+ expect(viewportContext().visible).not.toContain('back');
+ document.querySelector('dialog').dataset.expanded='false';
+ expect(viewportContext().visible).toEqual(expect.arrayContaining(['back','reuse_words','lyrics_help','reuse_story']));
+ expect(viewportContext().visible).not.toContain('preview_close');
+});

@@ -120,14 +120,14 @@ export default function SingingSong({prior,value,allowKpopCheckout=false,onChang
   <div className="singing-song-options" role="group" aria-label="Choose your song">{songs.map(song=><button key={song.id} type="button" aria-pressed={value.songId===song.id} disabled={locked||writing} onClick={()=>update({songId:song.id,lyrics:!value.lyrics?.trim()||value.lyrics===songs.find(s=>s.id===value.songId)?.lyrics?song.lyrics:value.lyrics,lyricsConsent:false})}><strong>{song.name}</strong><small>{song.description}</small></button>)}</div>
   <div className="lyric-paths" role="group" aria-label="How would you like to write your lyrics?">
    <button type="button" disabled={locked} aria-pressed={!assisted} onClick={manual}>Write my own lyrics</button>
-   <button type="button" disabled={locked} aria-pressed={assisted} onClick={()=>setAssisted(true)}>Let AI help with my lyrics</button>
+   <button type="button" disabled={locked} aria-pressed={assisted} data-lyrics-help onClick={()=>setAssisted(true)}>Let AI help with my lyrics</button>
   </div>
   {assisted&&<section className="lyric-workshop" aria-label="AI lyric writer">
    <label htmlFor="lyric-story">Who is it for, and what would you like to say?</label>
    <textarea id="lyric-story" dir="auto" rows={3} maxLength={2000} value={lyricStory} disabled={locked||writing} onChange={e=>storyChanged(e.target.value)} placeholder="A birthday song for my wife. We’ve shared 30 years of morning walks…"/>
    {!locked&&!writing&&<VoiceInput apiBase={apiBase} value={lyricStory} maxLength={2000} label="Dictate your story" onBusyChange={setListening} onChange={storyChanged}/>}
    {prior&&!lyricStory.trim()&&<button className="text-button" type="button" disabled={locked||writing}
-    onClick={()=>storyChanged(prior.text)}>Use my {prior.card} words as the story</button>}
+    data-reuse-story onClick={()=>storyChanged(prior.text)}>Use my {prior.card} words as the story</button>}
    <p className="singing-preview-note">Type or speak in your language. When you ask for lyrics, AI uses your story or, if blank, your current lyrics.</p>
    {lyricNotice&&<p role="status">{lyricNotice}</p>}
    {suggestion&&<div className="lyric-proposal">

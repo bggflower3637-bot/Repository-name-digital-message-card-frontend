@@ -85,7 +85,7 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
  useEffect(()=>{
   if(phase==='idle'||!guided||context.assistantVersion!==1)return;
   let timer;const update=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;reportViewport(current.current);},120);};
-  const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action']});
+  const observer=new MutationObserver(update);const app=document.querySelector('.simple-app');if(app)observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-pressed','disabled','src','data-assistant-photo-action','data-expanded']});
   // Scrolling updates factual visibility only. Keep the sentence and microphone alive.
   // Only a changed workflow stage/product redirects output via reportScreen.
   const scroll=()=>update();
@@ -94,7 +94,10 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
  },[phase,guided,context.assistantVersion]);
  function reportScreen(s){const screen=contextRef.current.screen;if(!guided||!screen||!s?.ready||s.finishing||s.socket?.readyState!==1)return;const stage=screen.stage+':'+screen.product+':'+(screen.classicStep||'');if(!contextRef.current.manualNavigation&&s.lastStage&&s.lastStage!==stage)queueViewChange(s,true);const sameStage=s.lastStage===stage,photoAdded=s.lastPhoto===false&&screen.photo===true;s.lastPhoto=screen.photo===true;s.lastStage=stage;
  if(!contextRef.current.manualNavigation&&sameStage&&photoAdded){clearTimeout(s.photoGuideTimer);s.photoGuideTimer=setTimeout(()=>{if(current.current!==s||s.cancelled||!s.ready||s.viewMuted||s.drafting)return;const latest={...sanitizeDmc(contextRef.current.screen),schemaVersion:1},viewport=viewportContext(),guide=s.stepGuides?.get(latest,viewport,s.guideLanguage);if(guide?.id!=='photo_permission')return;try{s.playback?.fadeOutAndClear(.08);s.stepPlayback.clear();s.stepPlayback.appendBuffer(guide.buffer);s.awaitingCustomer=true;setLines(previous=>[...previous,{role:'assistant',text:guide.text}].slice(-6));s.socket.send(JSON.stringify({type:'local_guide_started',revision:s.viewRevision||0,id:guide.id,language:guide.language}));}catch{s.awaitingCustomer=false;}},450);}
- const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);
+ // Share the last card on a product transition, never editor keystrokes or DOM values.
+ const {previousCard,manualNavigation}=contextRef.current;
+ const source=manualNavigation&&previousCard?{previousCard:{card:previousCard.card,text:previousCard.text.slice(0,2000)}}:{};
+ const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...source,...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);
  if(contextRef.current.manualNavigation){
   reportViewport(s);
   // Recheck after the studio's entrance animation, even without a scroll event.
@@ -105,7 +108,8 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
  useEffect(()=>{reportScreen(current.current);},[screenKey,guided]);
  async function start(overrides){
   const prior=lines.filter(line=>line.text?.trim()).slice(-6).map(line=>({role:line.role,content:line.text.slice(-2000)}));
-  const startingContext={...contextRef.current,...(overrides||{}),...(conversationMemory.current?{resuming:true,history:prior,story:contextRef.current.story||conversationMemory.current}:{})};
+  const {previousCard:unusedPreviousCard,...voiceContext}=contextRef.current;
+  const startingContext={...voiceContext,...(overrides||{}),...(conversationMemory.current?{resuming:true,history:prior,story:contextRef.current.story||conversationMemory.current}:{})};
   if(current.current)return;
   const s={controller:new AbortController(),nextAudio:0,nodes:new Set(),userTranscript:conversationMemory.current?conversationMemory.current+"\n":""};current.current=s;setLaunchOrigin(overrides?.launchOrigin||null);setMessage("");setVerifiedViewport(null);setOutputRevision(0);setPhase("connecting");callbacks.current.onActiveChange?.(true);
   s.connectTimer=setTimeout(()=>{if(current.current===s&&!s.ready){setMessage("Voice could not connect in time. Your work is kept. Tap Voice guide to try again.");stop();}},25000);

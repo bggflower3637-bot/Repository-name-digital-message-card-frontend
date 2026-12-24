@@ -1,4 +1,8 @@
 {
+  "reuse_story": {"selector": "[data-reuse-story]", "label": "Use previous card words as the story"},
+  "lyrics_help": {"selector": "[data-lyrics-help]", "label": "Let AI help with my lyrics"},
+  "reuse_words": {"selector": "[data-reuse-words]", "label": "Use previous card words"},
+  "preview_close": {"selector": "[data-card-preview][data-expanded=true] .classic-expand", "label": "Close"},
   "classic_choice": {
     "selector": ".simple-paths > button:nth-child(1)",
     "label": "Start with your words / Classic"

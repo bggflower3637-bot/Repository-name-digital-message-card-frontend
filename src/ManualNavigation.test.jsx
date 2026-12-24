@@ -76,6 +76,14 @@ test('voice preferences and legacy navigation events leave Classic and subsequen
  expect(sockets[0].send).toHaveBeenCalledWith(JSON.stringify({type:'card_mode',mode:'quick'}));
  emit({type:'plan',mode:'quick',plan:{stage:'draft',message:'Thank you',script:'Thank you'}});
  emit({type:'navigation_command',target:'advance_classic',id:'two'});
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));
+ fireEvent.click(screen.getByRole('button',{name:/02 \/ TALKING PHOTO/}));
+ const frames=sockets[0].send.mock.calls.map(([payload])=>JSON.parse(payload));
+ expect(frames.filter(frame=>frame.type==='screen_context').at(-1)).toMatchObject({
+  product:'photo',previousCard:{card:'Classic',text:'Thank you'}
+ });
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));
+ fireEvent.click(screen.getByRole('button',{name:/01 \/ CLASSIC/}));
  fireEvent.click(screen.getByRole('button',{name:'End voice conversation'}));
  expect(log).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Close AI conversation'}));
