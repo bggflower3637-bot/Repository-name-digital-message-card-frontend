@@ -1,4 +1,5 @@
 import {leaveForCheckout} from './studioStartup';
+import {KeepOrder} from './MyCards';
 import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
@@ -145,6 +146,7 @@ export function ClassicReturn({apiBase}){
     {singing&&ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl}/>}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
+    {status?.paymentStatus==='paid'&&<KeepOrder orderId={orderId} accessToken={accessToken} product={singing?'singing':photo?'photo':'quick'}/>}
    </>}
  </div></main>;
 }

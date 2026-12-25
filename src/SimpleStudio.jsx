@@ -49,12 +49,25 @@ function readDraft(){try{
 }catch{return {};}}
 
 function reviewAccess(){voiceReviewCode();return readReviewAccess();}
-export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV1=false,assistantToolsRef=null}){
+import {MyCards,useCardShelf} from './MyCards';
+export default function SimpleStudio(props){
+ const [selection,setSelection]=useState(null);
+ function openCard(card,image){
+  window.history.replaceState(null,'',location.pathname+location.search+(card?'#create-card':'#top'));
+  setSelection({key:crypto.randomUUID(),card,image});
+ }
+ return <StudioEditor key={selection?.key} {...props} selection={selection} openCard={openCard}/>;
+}
+function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assistantToolsRef=null,selection,openCard}){
  const [reviewToken]=useState(reviewAccess);
  const [linkedRequest]=useState(()=>{const p=new URLSearchParams(window.location.hash.slice(1)),orderId=p.get("request"),accessToken=p.get("access");return /^dd_[a-f0-9-]{36}$/.test(orderId||"")&&/^[a-f0-9]{64}$/.test(accessToken||"")?{orderId,accessToken}:null;});
  const externalOrder=!!linkedRequest||!reviewToken||new URLSearchParams(window.location.search).get("source")==="doordash";
  const activeKey=externalOrder?"dmc:doordash-active":"dmc:active-card",attemptKey=externalOrder?"dmc:doordash-attempt":"dmc:generation-attempt";
- const [saved]=useState(readDraft);
+ const [saved]=useState(()=>selection?selection.card?.content||{}:readDraft());
+ const [shelfIds,setShelfIds]=useState(()=>({
+  quick:crypto.randomUUID(),photo:crypto.randomUUID(),singing:crypto.randomUUID(),
+  ...saved.shelfIds,...(selection?.card?{[selection.card.product]:selection.card.id}:{})
+ }));
  const [singingSelected,setSingingSelected]=useState(saved.singingSelected===true);
  const [singing,setSinging]=useState(saved.singing||{step:"choose"});
  const [singingCards,setSingingCards]=useState(Array.isArray(saved.singingCards)?saved.singingCards.filter(card=>card?.job?.jobId):[]);
@@ -97,7 +110,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  const photoSubject=singingSelected?"person":talkingSubject;
  const scriptField=useRef(null);
  const photoOver=mode==="photo"&&draft&&photoTime(draft.script||"",photoSubject).over;
- const talkingPhoto=useState(null),singingPhoto=useState(null);
+ const talkingPhoto=useState(saved.mode==='photo'?selection?.image||null:null),singingPhoto=useState(saved.singingSelected?selection?.image||null:null);
  const [photo,setPhoto]=singingSelected?singingPhoto:talkingPhoto;
  const [photoUrl,setPhotoUrl]=useState("");
  const talkingPermission=useState(false),singingPermission=useState(false);
@@ -115,8 +128,19 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  const attempt=useRef((()=>{try{return JSON.parse(sessionStorage.getItem(attemptKey)||"null");}catch{return null;}})());
  const [requestView,setRequestView]=useState("status");
  const photoVersion=useRef(0),messageEditor=useRef(null);
- const [photoRestoring,setPhotoRestoring]=useState(saved.hasPhoto===true),[photoNotice,setPhotoNotice]=useState("");
- useEffect(()=>{if(saved.resetOnReload){saveDraftPhoto(null,false).catch(()=>{});setPhotoRestoring(false);return;}let stopped=false;const version=photoVersion.current;loadDraftPhoto().then(value=>{if(!stopped&&photoVersion.current===version&&value?.file&&!!value.singing===!!saved.singingSelected){setPhoto(value.file);setConsent(value.consent===true);}}).catch(()=>{}).finally(()=>{if(!stopped)setPhotoRestoring(false);});return()=>{stopped=true;};},[]);
+ const [photoRestoring,setPhotoRestoring]=useState(!selection&&saved.hasPhoto===true),[photoNotice,setPhotoNotice]=useState("");
+ const shelfEnabled=!order&&!reviewToken&&!linkedRequest&&location.pathname!=='/doordash'&&new URLSearchParams(location.search).get('source')!=='doordash';
+ const shelfProduct=shelfEnabled&&!choosing&&!photoRestoring&&(!singingSelected||singingView==='create'&&!singing.job&&!singing.attemptId)
+  ?singingSelected?'singing':mode:'';
+ const shelf=useCardShelf(shelfProduct,shelfIds,{creationStyle,consultations,editing,reviewEditing,classicMedia:mediaChoice,draft:storedDraft,photoSubject,singing},
+  shelfProduct==='photo'||shelfProduct==='singing'&&singing.source==='photo'?photo:null);
+ useEffect(()=>{
+  if(!selection)return;
+  storePhoto(selection.image||null,false);
+  if(selection.card)document.getElementById('create-card')?.scrollIntoView?.({block:'start'});
+  else window.scrollTo({top:0,behavior:'instant'});
+ },[]);
+ useEffect(()=>{if(selection)return;if(saved.resetOnReload){saveDraftPhoto(null,false).catch(()=>{});setPhotoRestoring(false);return;}let stopped=false;const version=photoVersion.current;loadDraftPhoto().then(value=>{if(!stopped&&photoVersion.current===version&&value?.file&&!!value.singing===!!saved.singingSelected){setPhoto(value.file);setConsent(value.consent===true);}}).catch(()=>{}).finally(()=>{if(!stopped)setPhotoRestoring(false);});return()=>{stopped=true;};},[]);
  function storePhoto(file,permission){photoVersion.current++;saveDraftPhoto(file,permission,singingSelected).then(()=>setPhotoNotice("")).catch(()=>setPhotoNotice("Your browser could not save this photo. If you refresh before submitting, select it again."));}
  const [lastRequest,setLastRequest]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(activeKey+":previous")||"null");}catch{return null;}});
  const [voiceNotes,setVoiceNotes]=useState(null);
@@ -193,7 +217,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
 
  useEffect(()=>{if(!order)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+"/orders/"+encodeURIComponent(order.orderId),{headers:{Authorization:"Bearer "+order.accessToken},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||"Could not check your card. Do not submit another order.");if(stopped)return;setJob(data);setError("");if(data.intakeStatus!=="rejected"&&!["error","interrupted"].includes(data.status)&&!(data.status==="completed"&&data.emailSent))timer=setTimeout(poll,5000);}catch(e){if(!stopped)setError("We could not check delivery. Your order is saved; do not create another one. Use Check again below.");}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,order,pollRetry]);
  useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
- useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({singingSelected,singing,singingCards,singingView,creationStyle,mode,photoSubject:talkingSubject,parked,previousWords,draft:storedDraft,classicMedia:mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,hasPhoto:!!photo||photoRestoring}));}catch{}},[singingSelected,singing,singingCards,singingView,creationStyle,mode,talkingSubject,parked,previousWords,storedDraft,mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,photo,photoRestoring]);
+ useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,photoSubject:talkingSubject,parked,previousWords,draft:storedDraft,classicMedia:mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,hasPhoto:!!photo||photoRestoring}));}catch{}},[shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,talkingSubject,parked,previousWords,storedDraft,mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,photo,photoRestoring]);
  const [destination,setDestination]=useState(null);
  useEffect(()=>{
   function returnToCard(){
@@ -207,7 +231,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
   window.addEventListener('pageshow',back);
   return ()=>window.removeEventListener('pageshow',back);
  },[]);
- useLayoutEffect(()=>{if(saved.resetOnReload&&!linkedRequest){window.history.scrollRestoration='manual';window.history.replaceState(null,'',window.location.pathname+window.location.search+'#top');window.scrollTo({top:0,behavior:'instant'});}},[]);
+ useLayoutEffect(()=>{if(saved.resetOnReload&&!linkedRequest&&location.hash!=='#my-cards'){window.history.scrollRestoration='manual';window.history.replaceState(null,'',window.location.pathname+window.location.search+'#top');window.scrollTo({top:0,behavior:'instant'});}},[]);
  useLayoutEffect(()=>{
   if(!destination)return;arrivalRef.current=Promise.resolve(true);const target=document.getElementById(destination.id);if(!target)return;
   target.focus({preventScroll:true});
@@ -284,6 +308,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  function choose(next){switchEditor(next);if(order){setPreviousWords(null);sessionStorage.setItem(activeKey+":previous",JSON.stringify(order));setLastRequest(order);sessionStorage.removeItem(activeKey);sessionStorage.removeItem(attemptKey);attempt.current=null;setOrder(null);setJob(null);setDraft(null);setConsultations({});setPhoto(null);setConsent(false);storePhoto(null,false);setOrderReference("");setCustomerName("");setEditing(false);setReviewEditing(false);setRequestView("status");window.history.replaceState(null,"",window.location.pathname+window.location.search+"#create-with-ai");}setChoosing(false);setMode(next);setError("");setComplete(false);setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
  function chooseSinging(){setSingingView(savedSingingCards.length||savedPerformances().length?"library":"create");setViewingSinging(null);setSinging(p=>({...p,step:p.job||p.attemptId?"song":p.step||"choose"}));setSingingSelected(true);setChoosing(false);setComplete(false);setError("");setDestination({id:"create-card",forwardOnly:true,enterFromBelow:true});}
  function newSingingCard(){
+  setShelfIds(previous=>({...previous,singing:crypto.randomUUID()}));
   setSingingCards(previous=>[...(singing.job?[singing]:[]),...previous].filter((card,index,all)=>all.findIndex(other=>other.job.jobId===card.job.jobId)===index));setViewingSinging(null);setSinging({step:"choose"});setSingingView("create");setPhoto(null);setConsent(false);storePhoto(null,false);setError("");setDestination({id:"create-card",enterFromBelow:true});
  }
  function viewSingingCard(card){setViewingSinging({...card,step:"song"});setSingingView("saved");setError("");setDestination({id:"create-card",enterFromBelow:true});}
@@ -338,7 +363,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  }
  return <div className="simple-app" style={{"--poppy-art":"url(/occasions-watercolor/single-bloom.webp)","--violet-art":"url(/occasions-watercolor/violet-stems.webp)","--golden-art":"url(/occasions-watercolor/golden-poppies.webp)"}}>
   <div className="simple-preview-note">{externalOrder?"CARD STUDIO · Create something personal":reviewToken?"PRIVATE REVIEW · Limited test generation to the approved email · No payment":"CARD STUDIO · Create something personal"}</div>
-  <header className="simple-header"><BrandLogo/><span>Something personal.</span><button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}><LanguageCloud/><span>Speak your<br/> language</span></button></header>
+  <header className="simple-header"><BrandLogo/>{shelfEnabled?<MyCards activeIds={Object.values(shelfIds)} openCard={openCard} pending={shelf.pending} onOpen={()=>{guide.current?.stop();document.querySelectorAll('.media-choices audio,.classic-preview audio').forEach(a=>{if(!a.paused)a.pause();});}}/>:<span>Something personal.</span>}<button type="button" className="simple-language-invite" onClick={beginGuided} aria-pressed={voiceActive}><LanguageCloud/><span>Speak your<br/> language</span></button></header>
   <main id="top" className="simple-main" tabIndex={-1}><PhoneHero onCreate={beginGuided} onCreateMyself={beginMyself}/>
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
@@ -352,6 +377,7 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
     {order&&requestView==="summary"&&<section className="simple-review" aria-label="Submitted request"><h2>Your submitted request</h2><p>Request reference: {order.orderId.slice(-8)}{job?.orderReference&&" · Order: "+job.orderReference}</p>{(job?.senderReview?.card||job?.card)&&<><h3>{(job.senderReview?.card||job.card).title}</h3><p className="simple-written-message">{(job.senderReview?.card||job.card).message}</p></>}<p>This request is already submitted. Review or edit the finished card in Preview & send when production is complete.</p><button type="button" className="text-button" onClick={()=>{setRequestView("choices");setChoosing(true);setDestination({id:"create-with-ai"});}}>Start a new message</button></section>}
     {showingChoices&&<div className="simple-section-heading"><p>STEP 1 / CHOOSE YOUR CARD</p><h2 id="simple-create-title">One story. Three ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span></div>}
     {showingChoices&&cardChoices()}
+    {shelfProduct&&<p className="shelf-note" role={shelf.failed?'alert':undefined}>{shelf.notice||'Drafts and photos save to My Cards in this browser.'}</p>}
     {singingSelected&&!showingRequest&&<SingingDesign prior={prior} allowKpopCheckout={allowKpopCheckout} value={singingView==="library"?{step:"library"}:singingView==="saved"?viewingSinging:singing} savedCards={savedSingingCards} onNew={newSingingCard} onView={viewSingingCard} onResume={!singing.job&&singing.lyrics?()=>{setSingingView("create");setDestination({id:"create-card",enterFromBelow:true});}:undefined} onChange={next=>{if(singingView==="saved")setViewingSinging(next);else setSinging(next);if(next.step!==singing.step){setError("");setDestination({id:"create-card",enterFromBelow:true});}}} photo={photo} photoUrl={photoUrl} consent={consent} onPhoto={selectPhoto} onConsent={checked=>{setConsent(checked);storePhoto(photo,checked);}} restoring={photoRestoring} notice={photoNotice} error={error} apiBase={apiBase} reviewToken={reviewToken} onStageChange={singingView==="create"?()=>setDestination({id:"create-card",enterFromBelow:true}):undefined}/>}
     {!singingSelected&&mode&&!choosing&&!order&&<div className="simple-making" data-classic-scroll={classic||undefined} id="create-card" tabIndex={-1} role="region" aria-label={mode==="photo"?"Create your talking photo":"Create your message video"}>
      <div className="simple-mode-line"><span>{mode==="photo"?"TALKING PHOTO":"CLASSIC MESSAGE"}</span><p>{classic?"Message · Music · Background · Preview":(!draft||editing)?"Step 2 / Tell your story":"Step 3 / Review your message"}</p></div>
