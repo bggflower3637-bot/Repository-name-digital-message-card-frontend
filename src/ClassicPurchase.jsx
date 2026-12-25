@@ -1,3 +1,4 @@
+import {leaveForCheckout} from './studioStartup';
 import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
@@ -75,7 +76,7 @@ export function useClassicPurchase(apiBase,plan,portrait=null){
   setError('');setBusy(true);
   try{
    pause?.();
-   window.location.assign(await checkoutUrl(apiBase,plan,portrait));
+   leaveForCheckout(await checkoutUrl(apiBase,plan,portrait));
   }catch(e){
    setError(e.name==='Error'?e.message:'Checkout could not open. Your draft is saved. Please try again.');
    setBusy(false);

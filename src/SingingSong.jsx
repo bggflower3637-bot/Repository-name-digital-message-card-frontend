@@ -1,3 +1,4 @@
+import {leaveForCheckout} from './studioStartup';
 import {performer} from './SingingLibrary';
 import VoiceInput from './VoiceInput';
 import React,{useEffect,useRef,useState} from 'react';
@@ -37,10 +38,15 @@ export default function SingingSong({prior,value,allowKpopCheckout=false,onChang
     throw Error(result.error||'Checkout unavailable. Please try again.');
    }
    if(new URL(result.url).origin!=='https://checkout.stripe.com')throw Error('Could not verify checkout.');
-   window.location.assign(result.url);
+   leaveForCheckout(result.url);
   }catch(e){setError(e.message);submitting.current=false;setBusy(false);}
  }
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(null),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  const back=e=>{if(e.persisted){submitting.current=false;setBusy(false);}};
+  window.addEventListener('pageshow',back);
+  return ()=>window.removeEventListener('pageshow',back);
+ },[]);
  const [assisted,setAssisted]=useState(false),[listening,setListening]=useState(false);
  const [proposal,setProposal]=useState(null),[editingDraft,setEditingDraft]=useState(false);
  const words=useRef(null);

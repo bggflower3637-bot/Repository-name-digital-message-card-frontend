@@ -37,8 +37,10 @@ import "./PastelTheme.css";
 import "./WatercolorTheme.css";
 import "./StudioPalette.css";
 
+import {returningFromCheckout,clearCheckoutReturn} from './studioStartup';
 function readDraft(){try{
  const saved=JSON.parse(sessionStorage.getItem("dmc:simple-draft")||"null")||{};
+ if(returningFromCheckout())return saved;
  if(window.performance.getEntriesByType?.("navigation")?.[0]?.type!=="reload")return saved;
  // Preserve the id of a submission whose server response is still unknown.
  if(saved.singing?.attemptId&&!saved.singing.job)return saved;
@@ -193,6 +195,18 @@ export default function SimpleStudio({apiBase,allowKpopCheckout=false,assistantV
  useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
  useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({singingSelected,singing,singingCards,singingView,creationStyle,mode,photoSubject:talkingSubject,parked,previousWords,draft:storedDraft,classicMedia:mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,hasPhoto:!!photo||photoRestoring}));}catch{}},[singingSelected,singing,singingCards,singingView,creationStyle,mode,talkingSubject,parked,previousWords,storedDraft,mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,photo,photoRestoring]);
  const [destination,setDestination]=useState(null);
+ useEffect(()=>{
+  function returnToCard(){
+   if(!returningFromCheckout())return;
+   clearCheckoutReturn();
+   const target=document.querySelector('.classic-preview')||document.getElementById('create-card');
+   if(target)target.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  returnToCard();
+  const back=e=>{if(e.persisted)returnToCard();};
+  window.addEventListener('pageshow',back);
+  return ()=>window.removeEventListener('pageshow',back);
+ },[]);
  useLayoutEffect(()=>{if(saved.resetOnReload&&!linkedRequest){window.history.scrollRestoration='manual';window.history.replaceState(null,'',window.location.pathname+window.location.search+'#top');window.scrollTo({top:0,behavior:'instant'});}},[]);
  useLayoutEffect(()=>{
   if(!destination)return;arrivalRef.current=Promise.resolve(true);const target=document.getElementById(destination.id);if(!target)return;
