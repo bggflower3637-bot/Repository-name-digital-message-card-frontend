@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {sanitizeDmc} from './dmcAdapter.mjs';
 import {viewportContext} from './viewportContext.mjs';
 
-export default function ConversationInput({originalStory,active,apiBase,screen,lines,revision,onBusy,onReply,onType,onClear}){
+export default function ConversationInput({cardResume,originalStory,active,apiBase,screen,lines,revision,onBusy,onReply,onType,onClear}){
  const [input,setInput]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const pending=useRef(null);
  // Independent of the six displayed turns. Keep intent even on a rejected translation.
@@ -35,7 +35,7 @@ export default function ConversationInput({originalStory,active,apiBase,screen,l
    const history=lines.filter(line=>line.text.trim()).slice(-6).map(line=>({role:line.role,content:line.text.slice(-2000)}));
    const response=await fetch(apiBase+'/card-concierge',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-    body:JSON.stringify({textChat:true,story,history,originalStory:originalStory||undefined,languageIntent:languageIntent.current,screen:{...sanitizeDmc(screen),schemaVersion:1},viewport:viewportContext()})
+    body:JSON.stringify({textChat:true,cardResume,story,history,originalStory:originalStory||undefined,languageIntent:languageIntent.current,screen:{...sanitizeDmc(screen),schemaVersion:1},viewport:viewportContext()})
    });
    const data=await response.json();
    if(pending.current!==controller)return;

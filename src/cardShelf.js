@@ -52,7 +52,7 @@ export function cardRecord(id,product,state,photo){
  }else{
   const {story,music,visual,plan,aiHelp}=editor||{};
   Object.assign(content,{mode:product,consultations:{[product]:{story,music,visual,plan,aiHelp}},
-   editing,reviewEditing,draft,photoSubject,classicMedia:product==='quick'?classicMedia:undefined});
+   editing,reviewEditing,draft,photoSubject,previewed:product==='quick'&&state.previewed===true,classicMedia:product==='quick'?classicMedia:undefined});
  }
  return {id,product,updated:Date.now(),title:words?.slice(0,90)||names[product],content};
 }

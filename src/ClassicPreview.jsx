@@ -64,7 +64,7 @@ export function PhotoPreview({plan,photoUrl}){
  </section>;
 }
 
-function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl,background=true,captions=false}){
+function PreviewPlayer({onPlayed,scene,videoSrc,song,message,buy,photoUrl,background=true,captions=false}){
  const frame=useRef(null),video=useRef(null),audio=useRef(null),attempt=useRef(0);
  const speech=usePhotoSpeech(!!photoUrl,message);
  const [expanded,setExpanded]=useState(false);
@@ -126,6 +126,7 @@ function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl,background=true
     if(track)track.currentTime=0;
    });
    await Promise.all([mixing,clip?.play(),track?.play()]);
+   if(token===attempt.current)onPlayed?.();
   }catch{
    if(token!==attempt.current)return;
    speech.stop();pause();
@@ -158,14 +159,14 @@ function PreviewPlayer({scene,videoSrc,song,message,buy,photoUrl,background=true
  </dialog></div>;
 }
 
-export default function ClassicPreview({plan,checkoutApi}){
+export default function ClassicPreview({plan,checkoutApi,onPlayed}){
  const buy=useClassicPurchase(checkoutApi,plan);
  const id=backgroundFor(plan),scene=backgrounds[id],music=musicFor(plan);
  const song=plan.musicEnabled?musicSource(music):null;
  return <section className="classic-preview" aria-labelledby="classic-preview-title">
   <span className="simple-kicker">YOUR CARD</span>
   <h3 id="classic-preview-title">Preview</h3>
-  <PreviewPlayer buy={buy} key={id+':'+song} scene={scene} videoSrc={backgroundSource(id)} song={song} message={plan.message}/>
+  <PreviewPlayer onPlayed={onPlayed} buy={buy} key={id+':'+song} scene={scene} videoSrc={backgroundSource(id)} song={song} message={plan.message}/>
   <div className="classic-summary">
    <div><small>Music</small><strong>{song?music.name:'No background music'}</strong></div>
    <div><small>Background</small><strong>{scene.name}</strong></div>

@@ -19,7 +19,7 @@ import {StepGuideAudio,guideLanguage} from './assistant/stepGuide.mjs';
 import {VoicePlayback} from "./voicePlayback";
 import HologramVoiceGuide from "./assistant/HologramVoiceGuide";
 import {voiceReviewCode,rememberVoiceAccess,clearVoiceAccess,voiceDeviceLink} from "./voiceAccess";
-export default forwardRef(function LiveConsultation({compact=false,onTextBusy,revision,apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
+export default forwardRef(function LiveConsultation({resumeGreeting,compact=false,onTextBusy,revision,apiBase,context,onPlan,onActiveChange,onTranscript,onHandoff,onNotice,onNavigate,disabled=false,guided=false},ref){
  const [phase,setPhase]=useState("idle"),[message,setMessage]=useState(""),[lines,setLines]=useState([]),[remaining,setRemaining]=useState(null);
  useEffect(()=>{onNotice?.(message);},[message,onNotice]);
  const dock=useRef(null);const [launchOrigin,setLaunchOrigin]=useState(null);
@@ -234,6 +234,7 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
    {phase!=='connecting'&&<button type="button" onClick={togglePause} aria-label={paused?'Resume voice':'Pause voice'}>{paused?'Resume':'Pause'}</button>}
    <button type="button" onClick={()=>stop()} aria-label="End voice conversation">End voice</button>
   </div>}
+  {!active&&!lines.length&&!message&&resumeGreeting&&<div className="conversation-log" role="status"><p dir="auto">{resumeGreeting}</p></div>}
   {(lines.length>0||message)&&<div ref={transcript} className="conversation-log" role="log" aria-label="Conversation text" aria-live="polite" tabIndex={0}>
    {lines.map((line,i)=><p key={i} className={line.role==='user'?'from-customer':'from-assistant'} dir="auto"><b>{line.role==='user'?'You':'AI'}</b> {line.text}
     {line===lastLine&&!active&&line.plan?.stage==='draft'&&line.product===context.product&&line.photoSubject===context.photoSubject&&line.revision===revision&&
@@ -241,7 +242,7 @@ export default forwardRef(function LiveConsultation({compact=false,onTextBusy,re
    </p>)}
    {message&&<p role="status">{message}</p>}
   </div>}
-  <ConversationInput originalStory={context.originalStory} active={active} apiBase={apiBase} screen={context.screen} revision={revision} lines={lines} onBusy={onTextBusy} onReply={addReply} onType={()=>stop()} onClear={()=>setMessage("")}/>
+  <ConversationInput cardResume={context.cardResume} originalStory={context.originalStory} active={active} apiBase={apiBase} screen={context.screen} revision={revision} lines={lines} onBusy={onTextBusy} onReply={addReply} onType={()=>stop()} onClear={()=>setMessage("")}/>
  </>;
 
  return <div className="live-consultation" data-guide-output-revision={outputRevision} data-guide-visible={verifiedViewport?.visible?.join(",")} data-guide-above={verifiedViewport?.above?.join(",")} data-guide-below={verifiedViewport?.below?.join(",")}>

@@ -49,6 +49,7 @@ function readDraft(){try{
 }catch{return {};}}
 
 function reviewAccess(){voiceReviewCode();return readReviewAccess();}
+import {resumeState,welcome} from './cardResume';
 import {MyCards,useCardShelf} from './MyCards';
 export default function SimpleStudio(props){
  const [selection,setSelection]=useState(null);
@@ -132,7 +133,10 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const shelfEnabled=!order&&!reviewToken&&!linkedRequest&&location.pathname!=='/doordash'&&new URLSearchParams(location.search).get('source')!=='doordash';
  const shelfProduct=shelfEnabled&&!choosing&&!photoRestoring&&(!singingSelected||singingView==='create'&&!singing.job&&!singing.attemptId)
   ?singingSelected?'singing':mode:'';
- const shelf=useCardShelf(shelfProduct,shelfIds,{creationStyle,consultations,editing,reviewEditing,classicMedia:mediaChoice,draft:storedDraft,photoSubject,singing},
+ const previewKey=classic&&draft?JSON.stringify([draft.message,draft.script,draft.musicId,draft.tone,draft.musicEnabled,draft.backgroundId]):'';
+ const [played,setPlayed]=useState(saved.previewed?previewKey:'');
+ const previewed=!!previewKey&&previewKey===played;
+ const shelf=useCardShelf(shelfProduct,shelfIds,{previewed,creationStyle,consultations,editing,reviewEditing,classicMedia:mediaChoice,draft:storedDraft,photoSubject,singing},
   shelfProduct==='photo'||shelfProduct==='singing'&&singing.source==='photo'?photo:null);
  useEffect(()=>{
   if(!selection)return;
@@ -217,7 +221,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
 
  useEffect(()=>{if(!order)return;let stopped=false,timer,controller;async function poll(){controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(apiBase+"/orders/"+encodeURIComponent(order.orderId),{headers:{Authorization:"Bearer "+order.accessToken},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error||"Could not check your card. Do not submit another order.");if(stopped)return;setJob(data);setError("");if(data.intakeStatus!=="rejected"&&!["error","interrupted"].includes(data.status)&&!(data.status==="completed"&&data.emailSent))timer=setTimeout(poll,5000);}catch(e){if(!stopped)setError("We could not check delivery. Your order is saved; do not create another one. Use Check again below.");}finally{clearTimeout(timeout);}}poll();return()=>{stopped=true;clearTimeout(timer);controller?.abort();};},[apiBase,order,pollRetry]);
  useEffect(()=>{if(!photo){setPhotoUrl("");return;}const url=URL.createObjectURL(photo);setPhotoUrl(url);return()=>URL.revokeObjectURL(url);},[photo]);
- useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,photoSubject:talkingSubject,parked,previousWords,draft:storedDraft,classicMedia:mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,hasPhoto:!!photo||photoRestoring}));}catch{}},[shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,talkingSubject,parked,previousWords,storedDraft,mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,photo,photoRestoring]);
+ useEffect(()=>{try{sessionStorage.setItem("dmc:simple-draft",JSON.stringify({previewed,shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,photoSubject:talkingSubject,parked,previousWords,draft:storedDraft,classicMedia:mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,hasPhoto:!!photo||photoRestoring}));}catch{}},[previewed,shelfIds,singingSelected,singing,singingCards,singingView,creationStyle,mode,talkingSubject,parked,previousWords,storedDraft,mediaChoice,sender,recipient,email,phone,orderReference,customerName,consultations,choosing,editing,reviewEditing,complete,photo,photoRestoring]);
  const [destination,setDestination]=useState(null);
  useEffect(()=>{
   function returnToCard(){
@@ -287,6 +291,8 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const prior=!order&&previousWords?.text&&(choosing||previousWords.card!==currentCard)?previousWords:null;
  const reference=prior?(prior.card+": "+prior.text).slice(0,2000):"";
  const assistantWords=order||choosing?"":currentWords?.trim()||"";
+ const cardResume=selection?.card&&selection.card.id===shelfIds[shelfProduct]&&selection.card.product===shelfProduct
+  ?resumeState(shelfProduct,{draft,words:assistantWords,editing,media:mediaChoice,photo,subject:photoSubject,consent,singing,previewed}):null;
  const assistantBrief=[reference,assistantWords?currentCard+": "+assistantWords:""].filter(Boolean).join("\n").slice(0,2000);
  function switchEditor(next){
   if(mode===next&&!order)return;
@@ -368,7 +374,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
    <section id="create-with-ai" className="simple-create" data-card-mode={singingSelected?"singing":mode||"quick"} aria-labelledby={showingChoices?"simple-create-title":undefined} aria-label={!showingChoices?"Create your card":undefined} tabIndex={-1}>
     <ConversationWindow enabled={assistantV1} open={assistantIntent} request={panelRequest} active={voiceActive} onClose={()=>{guide.current?.stop();setAssistantIntent(false);setVoiceEntry(false);}}>
     {assistantV1&&<OnlineAssistant compact textBusy={textBusy} intent={assistantIntent} mode={assistantIntent?'ai':'myself'} snapshot={assistantSnapshot} voiceActive={voiceActive} onEnable={enableOnlineGuide} onMyself={independentMode} onVoice={()=>enableOnlineGuide(true)} onStopVoice={()=>{guide.current?.stop();setVoiceEntry(false);}} onSuggestion={assistantSuggestion}/>}
-    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation compact={assistantV1} onTextBusy={setTextBusy} revision={toolRevision.current.value} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,previousCard:prior,story:reference?assistantBrief:assistantWords.slice(0,2000),originalStory:assistantBrief,music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={rememberVoice} onPlan={receiveVoicePlan}/></div>
+    <div hidden={!assistantV1&&!voiceEntry} className={assistantV1?"conversation-content":"simple-confirmation"} aria-label="Your AI card guide">{!assistantV1&&<><h2>Let’s make something personal.</h2><p>Your AI guide will welcome you and help with each step. Allow your microphone to talk, or continue without voice.</p></>}<LiveConsultation resumeGreeting={assistantIntent&&cardResume?welcome(cardResume,assistantWords,navigator.language):''} compact={assistantV1} onTextBusy={setTextBusy} revision={toolRevision.current.value} ref={guide} guided  apiBase={apiBase} context={{manualNavigation:true,...(cardResume?{cardResume}:{}),previousCard:prior,story:reference?assistantBrief:assistantWords.slice(0,2000),originalStory:assistantBrief,music:consultations[mode]?.music||"",visual:consultations[mode]?.visual||"",entryGuide:true,photoSubject,mode:mode||"quick",modeSelected:singingSelected||!!mode&&!choosing,...(assistantV1?{product:assistantSnapshot.product,assistantVersion:1}:{}),greetingLanguage:"en",screen:assistantV1?{...assistantSnapshot,schemaVersion:1}:{stage:showingRequest?"order_status":choosing?"choose":complete?"preview_send":draft&&!editing?"message_review":"story",photo:!!photo,consent}}} onActiveChange={voiceActivity} onHandoff={voiceHandoff} onTranscript={rememberVoice} onPlan={receiveVoicePlan}/></div>
     </ConversationWindow>
     <div className="simple-step-back"><button type="button" className="text-button" onClick={previous} disabled={submitting||(singingSelected&&!!singing.attemptId&&!singing.job)} aria-label="Back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
     {(!classic||choosing||order)&&<nav className="simple-steps" aria-label="Card creation progress"><ol>{(["Choose your card","Tell your story","Review your message",order?"Preview & send":"Confirm production"]).map((label,index)=><li key={label} aria-current={index===(singingSelected?1:order?(requestView==="status"?3:requestView==="summary"?2:0):choosing?0:(!draft||editing)?1:2)?"step":undefined}><span>{index+1}</span>{label}</li>)}</ol></nav>}
@@ -414,7 +420,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
        </section>:<><PhotoPreview photoUrl={photoUrl} plan={draft}/><button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button></>}</aside>}</div></>}
       {classic&&<>
        <MediaChoices classic plan={draft} onChange={selectMedia}/>
-       <ClassicPreview plan={draft} checkoutApi={directClassic?apiBase:null}/>
+       <ClassicPreview onPlayed={()=>setPlayed(previewKey)} plan={draft} checkoutApi={directClassic?apiBase:null}/>
        {!directClassic&&<h3 className="classic-details-title">Request details</h3>}
       </>}
 
