@@ -3,9 +3,14 @@
   "name": "Digital Message Card",
   "icons": [
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/logo192.png?v=heart1",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo512.png?v=heart1",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ],
   "start_url": "/",
