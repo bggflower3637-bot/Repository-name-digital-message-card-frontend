@@ -3,6 +3,32 @@ import {test,expect,vi} from 'vitest';
 import {render,screen,fireEvent,within} from '@testing-library/react';
 import ConversationWindow from './ConversationWindow';
 
+test('dragging from a field, transcript or button moves the panel without activating a control',()=>{
+ const close=vi.fn();
+ render(<ConversationWindow enabled open onClose={close}>
+  <textarea aria-label="Draft" defaultValue="Keep this"/>
+  <div className="conversation-log"><p>Earlier reply</p></div>
+ </ConversationWindow>);
+ const panel=screen.getByRole('region',{name:'AI conversation'});
+ const button=screen.getByRole('button',{name:'Close AI conversation'});
+ const touch={pointerType:'touch',isPrimary:true,pointerId:3,button:0,clientX:20,clientY:110};
+ for(const target of [screen.getByLabelText('Draft'),screen.getByText('Earlier reply'),button]){
+  panel.style.removeProperty('--drag-y');
+  fireEvent.pointerDown(target,touch);
+  fireEvent.pointerMove(target,{...touch,clientY:50});
+  fireEvent.pointerUp(target,{...touch,clientY:50});
+  fireEvent.click(target,{detail:1});
+  expect(panel.style.getPropertyValue('--drag-y')).toBe('-60px');
+  expect(close).not.toHaveBeenCalled();
+ }
+ expect(screen.getByLabelText('Draft')).toHaveValue('Keep this');
+ fireEvent.pointerDown(button,touch);
+ fireEvent.pointerMove(button,{...touch,clientY:108});
+ fireEvent.pointerUp(button,touch);
+ fireEvent.click(button,{detail:1});
+ expect(close).toHaveBeenCalledOnce();
+});
+
 test('minimizing keeps only the animated cloud and preserves the unsent draft and voice state',()=>{
  const close=vi.fn();
  const view=render(<ConversationWindow enabled open active onClose={close}><textarea aria-label="Draft"/></ConversationWindow>);

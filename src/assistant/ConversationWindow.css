@@ -87,7 +87,9 @@
  left:clamp(calc(var(--edge-left) + 6px),var(--drag-x),calc(var(--edge-left) + var(--view-width) - var(--panel-width) - 6px));
  top:clamp(calc(var(--edge-top) + max(6px,env(safe-area-inset-top))),var(--drag-y),calc(var(--edge-top) + var(--available) - var(--panel-height) - max(6px,env(safe-area-inset-bottom))));
 }
-.conversation-window header{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.conversation-window,.conversation-window *{touch-action:none}
+.conversation-window button:disabled{pointer-events:none}
+.conversation-window header{position:relative;user-select:none;-webkit-user-select:none;cursor:grab}
 .conversation-window header button:first-child{cursor:grab}
 .conversation-window header:active,.conversation-window header button:first-child:active{cursor:grabbing}
 .conversation-grip{position:absolute;top:0;left:12%;width:76%;height:32px;display:flex;align-items:center;justify-content:center;gap:6px;color:#675888;font:600 11px/1 system-ui,sans-serif}

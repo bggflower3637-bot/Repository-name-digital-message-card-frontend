@@ -9,18 +9,33 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  const panel=useRef(null),space=useRef(null);
  const drag=useRef(null),moved=useRef(false);
  function startDrag(e){
+  if(e.pointerType==='touch'&&!e.isPrimary&&drag.current){
+   // Two fingers scroll the transcript (or the panel on short screens).
+   const d=drag.current;
+   const content=e.target.closest('.conversation-log,textarea');
+   d.scroll=content&&content.scrollHeight>content.clientHeight?content:panel.current.querySelector(':scope > div');
+   d.scrollY=d.scroll.scrollTop;
+   d.anchor=d.lastY;
+   moved.current=true;
+   return;
+  }
   if(!e.isPrimary||e.button!==0||drag.current)return;
   moved.current=false;
-  if(e.target.closest('textarea,input,a,select,.conversation-log,[contenteditable=true]'))return;
-  const button=e.target.closest('button');
-  if(button&&!button.hasAttribute('aria-expanded'))return;
+  const field=e.target.closest('textarea,input,a,select,[contenteditable=true]');
+  if(e.pointerType!=='touch'&&(field||e.target.closest('.conversation-log')))return;
+  const control=field||e.target.closest('button');
   const box=panel.current.getBoundingClientRect();
-  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,top:box.top};
-  (button||e.currentTarget).setPointerCapture(e.pointerId);
+  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,left:box.left,top:box.top};
+  (control||e.currentTarget).setPointerCapture?.(e.pointerId);
  }
  function moveDrag(e){
   const d=drag.current;
   if(!d||e.pointerId!==d.id)return;
+  d.lastY=e.clientY;
+  if(d.scroll){
+   d.scroll.scrollTop=d.scrollY+d.anchor-e.clientY;
+   return;
+  }
   const dx=e.clientX-d.x,dy=e.clientY-d.y;
   if(!moved.current&&Math.hypot(dx,dy)<6)return;
   moved.current=true;
@@ -44,6 +59,12 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  useLayoutEffect(()=>{
   if(!open||!enabled)return;
   const node=panel.current,view=window.visualViewport;
+  // Cancel the native swipe only once a drag has started. A short tap
+  // must still focus the input or activate its original button.
+  function preventSwipe(event){
+   if(drag.current&&moved.current&&event.cancelable)event.preventDefault();
+  }
+  node.addEventListener('touchmove',preventSwipe,{passive:false});
   function fit(){
    const height=view?.height||window.innerHeight;
    node.style.setProperty('--available',height+'px');
@@ -75,6 +96,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   window.addEventListener('resize',fit);
   return ()=>{
    drag.current=null;
+   node.removeEventListener('touchmove',preventSwipe);
    resize?.disconnect();cancelAnimationFrame(frame);
    document.removeEventListener('focusin',update);
    view?.removeEventListener('resize',fit);
@@ -87,7 +109,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   const log=panel.current?.querySelector('[role=log]');
   if(log&&!small)log.scrollTop=log.scrollHeight;
   window.dispatchEvent(new Event('conversation-layout'));
- },[small,top,open,active]);
+ },[small,open,active]);
  if(!enabled)return children;
  if(!open)return null;
  return createPortal(<><div aria-hidden="true" ref={space} className="conversation-space"/>
@@ -97,7 +119,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
   onPointerUp={endDrag} onPointerCancel={endDrag}
   onClickCapture={e=>{if(moved.current&&e.detail){e.preventDefault();e.stopPropagation();moved.current=false;}}}
   onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setSmall(true);}}}>
-  {!small&&<span className="conversation-grip" aria-hidden="true">Drag</span>}
+  {!small&&<span className="conversation-grip" aria-hidden="true">Drag anywhere</span>}
   {!small&&<svg className="conversation-sky" viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
    <defs>
     <linearGradient id="conversation-light" x2="0" y2="1">
