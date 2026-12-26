@@ -90,22 +90,27 @@
 .conversation-window header{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .conversation-window header button:first-child{cursor:grab}
 .conversation-window header:active,.conversation-window header button:first-child:active{cursor:grabbing}
-.conversation-window:not(.collapsed) header::before{
- content:"";position:absolute;bottom:100%;left:25%;width:50%;height:23px;
- background:linear-gradient(#958bb7,#958bb7) center 65% / 34px 4px no-repeat;
-}
+.conversation-grip{position:absolute;top:0;left:12%;width:76%;height:32px;display:flex;align-items:center;justify-content:center;gap:6px;color:#675888;font:600 11px/1 system-ui,sans-serif}
+.conversation-grip::before,.conversation-grip::after{content:"";width:22px;height:3px;border-radius:4px;background:#a99dc8}
+.conversation-window :is(.conversation-grip,.language-intro,.conversation-note,.conversation-session span){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.conversation-window:active .conversation-grip{cursor:grabbing}
 @media(max-width:600px),(max-height:460px){
- .conversation-window:not(.collapsed){width:min(294px,calc(100% - 20px));padding:26px 18px 25px;right:max(10px,env(safe-area-inset-right))}
+ .conversation-window:not(.collapsed){width:min(270px,calc(100% - 20px));padding:23px 14px 19px;right:max(10px,env(safe-area-inset-right))}
  .conversation-window[data-placed]:not(.collapsed){right:auto}
- .conversation-window:not(.collapsed) header{padding:0 13px}
+ .conversation-window:not(.collapsed) header{padding:0 12px}
  .conversation-window:not(.collapsed) header button:first-child{padding:0;gap:4px;font-size:15px}
  .conversation-window:not(.collapsed) .language-cloud{width:42px}
- .conversation-window .language-intro{font-size:12px;line-height:1.24}
+ .conversation-window aside{padding:0 10px 3px}
+ .conversation-window .language-intro{font-size:12px;line-height:1.24;text-align:center}
+ .conversation-window button{min-height:40px}
+ .conversation-window .conversation-session{padding:0 6px}
+ .conversation-window .conversation-session button{padding:0 5px}
+ .conversation-window .conversation-input textarea{padding:8px}
  .conversation-window .conversation-actions{padding-top:4px;gap:5px}
  .conversation-window .conversation-actions button{padding-inline:7px;gap:4px}
  .conversation-window .conversation-input{padding:2px 8px 5px}
  .conversation-window .conversation-input textarea::placeholder{font-size:13px}
  .conversation-window .conversation-input button{padding-inline:10px}
  .conversation-window .conversation-note{padding:0 18px 4px;font-size:11px;line-height:1.25;text-align:center}
- .conversation-window .conversation-log{max-height:min(100px,18dvh)}
+ .conversation-window .conversation-log{max-height:min(86px,18dvh);padding-bottom:2px}
 }

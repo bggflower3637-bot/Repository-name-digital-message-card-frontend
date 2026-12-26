@@ -43,3 +43,9 @@
 @keyframes cloud-look{0%,12%,35%,53%,83%,100%{transform:translate(0,0)}16%,30%{transform:translate(-4px,1px)}57%,71%{transform:translate(4px,-2px)}}
 @media(max-width:520px){.simple-header{gap:8px}.simple-header>.simple-language-invite{font-size:12px;gap:2px}.language-cloud{width:75px}}
 @media(prefers-reduced-motion:reduce){.cloud-look,.cloud-blink{animation:none}.simple-language-invite .language-cloud{transition:none;transform:none!important}}
+@media(max-width:380px){
+ .simple-app .simple-header{padding-inline:10px;gap:5px}
+ .simple-app .simple-header>.simple-language-invite{margin-right:0;font-size:11px}
+ .simple-app .simple-header>.simple-language-invite .language-cloud{width:43px}
+ .simple-app .simple-header>.simple-wordmark{font-size:34px}
+}

@@ -41,3 +41,18 @@ test('a touch keeps its target until click and dragging does not toggle the clou
  expect(cloud).toHaveAttribute('aria-expanded','false');
  view.unmount();
 });
+test('expanded panel follows a drag on the help text and leaves text entry alone',()=>{
+ const view=render(<ConversationWindow enabled open><p className="language-intro">Hello</p><textarea aria-label="Message"/></ConversationWindow>);
+ const panel=screen.getByRole('region',{name:'AI conversation'});
+ panel.setPointerCapture=vi.fn();
+ const touch={pointerType:'touch',isPrimary:true,pointerId:5,button:0,clientX:30,clientY:150};
+ fireEvent.pointerDown(screen.getByLabelText('Message'),touch);
+ expect(panel.setPointerCapture).not.toHaveBeenCalled();
+ fireEvent.pointerDown(screen.getByText('Hello'),touch);
+ fireEvent.pointerMove(panel,{...touch,clientY:55});
+ fireEvent.pointerUp(panel,touch);
+ expect(panel).toHaveAttribute('data-placed','true');
+ expect(panel.style.getPropertyValue('--drag-y')).toBe('-95px');
+ expect(screen.getByRole('button',{name:'Minimize AI conversation'})).toBeVisible();
+ view.unmount();
+});

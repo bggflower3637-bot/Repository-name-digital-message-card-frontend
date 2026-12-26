@@ -65,6 +65,6 @@ export default function ConversationInput({cardResume,originalStory,active,apiBa
     onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){send(event);}}}/>
    <button type="submit" disabled={!input.trim()||active||busy}>Send</button>
   </form>
-  {!active&&<small className="conversation-note">AI receives your messages and screen context. Your mic stays off until you start voice.</small>}
+  {!active&&<small className="conversation-note">AI gets messages and screen context. Mic off until you start voice.</small>}
  </>;
 }

@@ -9,8 +9,9 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  const panel=useRef(null),space=useRef(null);
  const drag=useRef(null),moved=useRef(false);
  function startDrag(e){
-  if(!e.isPrimary||e.button!==0)return;
+  if(!e.isPrimary||e.button!==0||drag.current)return;
   moved.current=false;
+  if(e.target.closest('textarea,input,a,select,.conversation-log,[contenteditable=true]'))return;
   const button=e.target.closest('button');
   if(button&&!button.hasAttribute('aria-expanded'))return;
   const box=panel.current.getBoundingClientRect();
@@ -51,10 +52,9 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
    node.style.setProperty('--edge-left',(view?.offsetLeft||0)+'px');
    node.style.setProperty('--view-width',(view?.width||window.innerWidth)+'px');
    const input=document.activeElement;
-   if(input?.matches('input,textarea,[contenteditable=true]')&&!node.contains(input)){
+   if(!node.dataset.placed&&input?.matches('input,textarea,[contenteditable=true]')&&!node.contains(input)){
     const field=input.getBoundingClientRect(),box=node.getBoundingClientRect();
     if(field.bottom>box.top-8&&field.top<box.bottom+8){
-     delete node.dataset.placed;
      setTop(field.top+field.height/2>(view?.offsetTop||0)+height/2);
     }
    }
@@ -93,7 +93,11 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
  return createPortal(<><div aria-hidden="true" ref={space} className="conversation-space"/>
  <section ref={panel} role="region" aria-label="AI conversation" id="online-assistant-panel"
   className={'conversation-window'+(small?' collapsed':'')+(top?' at-top':'')}
+  onPointerDown={startDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}
+  onPointerUp={endDrag} onPointerCancel={endDrag}
+  onClickCapture={e=>{if(moved.current&&e.detail){e.preventDefault();e.stopPropagation();moved.current=false;}}}
   onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setSmall(true);}}}>
+  {!small&&<span className="conversation-grip" aria-hidden="true">Drag</span>}
   {!small&&<svg className="conversation-sky" viewBox="0 0 360 360" preserveAspectRatio="none" aria-hidden="true" focusable="false">
    <defs>
     <linearGradient id="conversation-light" x2="0" y2="1">
@@ -109,9 +113,7 @@ export default function ConversationWindow({enabled,open,request,active,onClose,
        C203 365 155 365 130 341 C96 359 60 343 50 315
        C8 310 -9 255 17 221 C-3 198 -3 159 20 135Z"/>
   </svg>}
-  <header onPointerDown={startDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}
-   onPointerUp={endDrag} onPointerCancel={endDrag}
-   onClickCapture={e=>{if(moved.current&&e.detail){e.stopPropagation();moved.current=false;}}}>
+  <header>
    <button type="button" aria-expanded={!small} aria-description={small&&active?"Voice on":undefined} data-voice-active={active||undefined} aria-label={small?'Expand AI conversation':'Minimize AI conversation'} onClick={()=>setSmall(!small)}>
     <LanguageCloud/>
     {!small&&<>
