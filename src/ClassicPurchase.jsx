@@ -1,5 +1,6 @@
 import {leaveForCheckout} from './studioStartup';
 import {KeepOrder} from './MyCards';
+import {currentCustomer} from './customerShelf';
 import {PhotoProgress,portraitDigest,voices} from './TalkingPhoto';
 import {photoTime} from './photo-time.mjs';
 import React,{useEffect,useRef,useState} from 'react';
@@ -104,7 +105,8 @@ export function PhotoPurchase({apiBase,plan,file,consent,subject,photoInput,perm
 export function ClassicReturn({apiBase}){
  const canceled=window.location.pathname==='/cancel';
  const orderId=new URLSearchParams(window.location.search).get('order_id');
- const accessToken=new URLSearchParams(window.location.hash.slice(1)).get('session_id');
+ const library=new URLSearchParams(window.location.search).get('library')==='1';
+ const accessToken=library?currentCustomer()?.token:new URLSearchParams(window.location.hash.slice(1)).get('session_id');
  const [status,setStatus]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  function refresh(){setRetry(n=>n+1);}
  useEffect(()=>{
@@ -118,7 +120,8 @@ export function ClassicReturn({apiBase}){
     if(!response.ok)throw Error();
     const data=await response.json();
     if(stopped)return;
-    rememberPerformance(orderId,accessToken,data);setStatus(data);setError(false);
+    if(!library)rememberPerformance(orderId,accessToken,data);
+    setStatus(data);setError(false);
     if(data.paymentStatus==='pending'&&first){
      await fetch(url+'/confirm-payment',{method:'POST',headers,signal:AbortSignal.timeout(30000)});
     }
@@ -139,14 +142,14 @@ export function ClassicReturn({apiBase}){
   {canceled||closed?<><h1>{canceled?'Checkout canceled':status.paymentStatus==='expired'?'Checkout expired':'Payment refunded'}</h1>
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>
-    {(!photo||ready)&&<p>Keep this private page to return to your card. Share only the finished card link.</p>}
+    {library?<a href="/card-studio#my-cards">Back to My Cards</a>:(!photo||ready)&&<p>Keep this private page to return to your card. Share only the finished card link.</p>}
     {photo&&ready&&<h2 className="tp-ready" role="status">✦ Your card is ready!</h2>}
     {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
      !error&&!status?.needsHelp&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
-    {singing&&ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl}/>}
+    {ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl} filename={singing?undefined:'DMC-card.mp4'}/>}
     {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
-    {status?.paymentStatus==='paid'&&<KeepOrder orderId={orderId} accessToken={accessToken} product={singing?'singing':photo?'photo':'quick'}/>}
+    {!library&&status?.paymentStatus==='paid'&&<><p>Find this purchase in My Cards with your checkout email.</p><KeepOrder orderId={orderId} accessToken={accessToken} product={singing?'singing':photo?'photo':'quick'}/></>}
    </>}
  </div></main>;
 }

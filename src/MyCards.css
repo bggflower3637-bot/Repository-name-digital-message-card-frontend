@@ -17,4 +17,23 @@
 .shelf-note[role=alert]{color:#922540}
 .keep-order{margin:20px auto}
 .keep-order a{margin-left:14px}
+.card-shelf{width:min(560px,95vw);max-height:90dvh;overflow-y:auto}
+.card-shelf>header{position:sticky;top:-1px;z-index:2;background:#fcfaf8;padding-block:5px}
+.card-shelf h3{font:500 21px/1.18 Georgia,serif;margin:20px 0 8px}
+.shelf-account{border-bottom:1px solid #ded3e2;padding:0 0 18px;margin-top:10px}
+.shelf-account form{border:1px solid #e7dfec;border-radius:18px;background:linear-gradient(135deg,#f2ebff,#fff5ee);padding:16px}
+.shelf-account form h3{margin-top:0}
+.shelf-account p,.shelf-account label,.shelf-account small{font:14px/1.45 system-ui;color:#584660}
+.shelf-account label{display:block;font-weight:600;margin:12px 0}
+.shelf-account input{display:block;box-sizing:border-box;background:white;color:#312338;width:100%;padding:12px;border:1px solid #c6b6d3;border-radius:12px;font-size:16px;margin-top:5px}
+.card-shelf .shelf-primary,.card-shelf article .shelf-primary{background:#583668;color:white}
+.shelf-account [role=alert]{color:#942545}
+.shelf-account [role=status]{color:#24604b}
+.shelf-who,.shelf-import,.shelf-options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere;margin:10px 0}
+.shelf-import{border-top:1px solid #e7dfe6;padding-top:10px}
+.shelf-import span{flex:1 1 145px;min-width:0}
+.card-shelf article>div:last-child{margin-top:10px;justify-content:flex-start}
+.card-shelf button:disabled{opacity:.55;cursor:wait}
+.shelf-options{justify-content:center}
+.shelf-options button{min-height:44px;border:1px solid #dacfe0;color:#563867;background:#fcf9ff;padding:10px 15px;border-radius:24px;cursor:pointer;font:600 14px system-ui}
 @media(max-width:520px){.simple-header .shelf-open{padding:6px 10px;font-size:12px;min-height:40px}.simple-header .shelf-open svg{display:none}.card-shelf{padding:16px}}

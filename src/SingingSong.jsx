@@ -161,6 +161,7 @@ export default function SingingSong({prior,value,allowKpopCheckout=false,onChang
   {error&&<p role="alert">{error}</p>}
   <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={checkout?buy:generate}>{checkout?(busy?'Opening checkout…':(artist?'Buy '+artist.group+' Singer':'Buy Singing Photo')+' · US$'+(offer.amount/100).toFixed(2)):busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
   <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||(value.attemptId?'Retry checks the same saved request. Your lyrics are kept until its status is known.':'Ready to create your singing video.')}</p>
+  {checkout&&<div className="shelf-options"><button type="button" onClick={()=>document.querySelector('.simple-header .shelf-open')?.click()}>Save to My Cards</button></div>}
   <p className="singing-preview-note">{checkout?'Secure checkout with Stripe.':generationEnabled?'Your finished video will appear here.':'Preview only · No payment required.'}</p>
  </div>;
 }

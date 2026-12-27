@@ -19,7 +19,7 @@ export function rememberPerformance(orderId,token,status){
  const card={orderId,token,source:status.singer,singerId:status.singerId,gender:status.gender,songId:status.songId,ready:!!status.senderReview?.ready};
  try{sessionStorage.setItem(key,JSON.stringify([card,...savedPerformances().filter(c=>c.orderId!==orderId)].slice(0,30)));}catch{}
 }
-export function SavePerformance({apiBase,url}){
+export function SavePerformance({apiBase,url,filename='DMC-singing-card.mp4'}){
  const [state,setState]=useState('idle');
  async function save(){
   setState('saving');
@@ -30,7 +30,7 @@ export function SavePerformance({apiBase,url}){
    const blob=await response.blob();
    if(!blob.size||!blob.type.startsWith('video/'))throw Error();
    const link=document.createElement('a');
-   link.href=URL.createObjectURL(blob);link.download='DMC-singing-card.mp4';
+   link.href=URL.createObjectURL(blob);link.download=filename;
    document.body.appendChild(link);link.click();link.remove();
    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
    setState('idle');
