@@ -23,7 +23,7 @@ test("preview admission happens before microphone permission and denial leaves t
  fireEvent.click(screen.getByRole("button",{name:"Talk to the card assistant"}));await screen.findByText("Voice preview requires a review link.");expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();expect(close).toHaveBeenCalled();expect(screen.getByRole("button",{name:"Talk to the card assistant"})).toBeEnabled();
 });
 
-test.each([90,300])("the %s-second consultation warns and retains the conversation after releasing media",async seconds=>{
+test.each([90,300,600])("the %s-second consultation warns and retains the conversation after releasing media",async seconds=>{
  const {stop,close}=setupAudio(),onHandoff=vi.fn();let socket;
  vi.stubGlobal("WebSocket",class {constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();socket=this;}});
  global.fetch=vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:"test"})});
