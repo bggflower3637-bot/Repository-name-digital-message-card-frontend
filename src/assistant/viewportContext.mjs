@@ -6,7 +6,7 @@ export function viewportContext(root=document){
  const right=x+(view?.width||win.innerWidth),end=y+(view?.height||win.innerHeight);
  const modal=root.querySelector?.('.simple-app [data-card-preview][data-expanded=true]');
  const panel=root.querySelector?.('.conversation-window:not(.collapsed)');
- const box=panel?.getBoundingClientRect();
+ const box=modal?null:panel?.getBoundingClientRect();
  const visible=[],above=[],below=[],selected=[],disabled=[];
  for(const [id,{selector}] of Object.entries(controls)){
   for(const el of root.querySelectorAll('.simple-app '+selector.split(',').join(', .simple-app '))){

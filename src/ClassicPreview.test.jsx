@@ -118,3 +118,12 @@ test('loop blend softens only the video boundary without seeking or restarting m
  expect(drawImage).toHaveBeenCalledTimes(1);
  expect(screen.getByText(card.message)).toBeVisible();
 });
+test('purchase guidance waits for successful playback then a pause or close',async()=>{
+ const played=vi.fn(),stopped=vi.fn();
+ render(<ClassicPreview plan={card} onPlayed={played} onStopped={stopped}/>);
+ play.mockRejectedValueOnce(Error('media blocked'));
+ await click();expect(played).not.toHaveBeenCalled();
+ await click();expect(played).toHaveBeenCalledTimes(1);
+ stopped.mockClear();await click('Pause preview');expect(stopped).toHaveBeenCalledTimes(1);
+ await click();await click('Close');expect(stopped).toHaveBeenCalledTimes(2);
+});

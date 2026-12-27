@@ -16,10 +16,20 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
  useEffect(()=>{engine.current.setMode(mode);if(consent&&mode==='ai')engine.current.update(snapshot);if(mode!=='ai'){setMessage(null);setAnchor(null);}},[snapshot,mode,consent]);
  useEffect(()=>{
   setMessage(null);
-  if(!consent||mode!=='ai'||voiceActive)return;
+  const reviewed=snapshot.classicPlayback==='review';
+  if((!consent&&!reviewed)||mode!=='ai'||voiceActive)return;
   if(snapshot.product==='classic'&&snapshot.stage==='message_review'){
    const update=()=>{
     const view=viewportContext();
+    if(reviewed){
+     const id='classic_buy',ko=navigator.language.startsWith('ko');
+     const direction=view.disabled.includes(id)?'':view.visible.includes(id)?(ko?'마음에 드시면 Buy Classic을 눌러주세요.':'If you like it, tap Buy Classic.'):
+      view.below.includes(id)?(ko?'아래로 스크롤하면 Buy Classic이 있습니다.':'Scroll down for Buy Classic.'):
+      view.above.includes(id)?(ko?'위로 스크롤하면 Buy Classic이 있습니다.':'Scroll up for Buy Classic.'):'';
+     setMessage({text:ko?'구매 전 마지막 미리보기를 보셨습니다. '+direction+' 결제 후 완성본을 확인하고 보내실 수 있어요.':
+      'That was your last preview before purchase. '+direction+' After payment, review the finished video before sending.'});
+     return;
+    }
     const hints={
      contacts:'Check your request details. You can still change your card above.',
      classic_preview:'Play the preview. If you like it, choose Buy Classic when shown. Review the finished card before sending it.',
@@ -49,14 +59,14 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
    if(metricsEnabled.current&&Date.now()-lastPersist>=10000){lastPersist=Date.now();try{sessionStorage.setItem(METRICS,JSON.stringify({expiresAt:Date.now()+86400000,report:engine.current.report()}));}catch{}}
   },1000);
   return()=>{clearInterval(timer);observer?.disconnect();document.removeEventListener('click',click,true);document.removeEventListener('input',input,true);window.removeEventListener('scroll',scroll);};
- },[consent,mode,voiceActive,snapshot.stage,snapshot.product]);
+ },[consent,mode,voiceActive,snapshot.stage,snapshot.product,snapshot.classicPlayback]);
  function allow(voice){engine.current.allow();engine.current.setMode('ai');engine.current.update(state.current);setConsent(true);setMessage(null);onEnable(voice);}
  function revoke(){engine.current.revoke();setConsent(false);setMessage(null);setAnchor(null);sessionStorage.removeItem(METRICS);onMyself();}
  if(!intent)return null;
  if(compact){
   if(voiceActive)return null;
   return <aside aria-label="AI guidance consent">
-   <p className="language-intro">Type or speak in your language.</p>
+   <p className="language-intro">{snapshot.classicPlayback==='review'&&message?message.text:'Type or speak in your language.'}</p>
    {message&&<p role="status">{message.text}</p>}
    <div className="conversation-actions">
     <button type="button" className="conversation-primary" disabled={textBusy} aria-label={consent||voiceTried?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>

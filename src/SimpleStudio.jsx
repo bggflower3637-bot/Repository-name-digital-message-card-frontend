@@ -134,6 +134,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const shelfProduct=shelfEnabled&&!choosing&&!photoRestoring&&(!singingSelected||singingView==='create'&&!singing.job&&!singing.attemptId)
   ?singingSelected?'singing':mode:'';
  const previewKey=classic&&draft?JSON.stringify([draft.message,draft.script,draft.musicId,draft.tone,draft.musicEnabled,draft.backgroundId]):'';
+ const [playingKey,setPlayingKey]=useState("");
  const [played,setPlayed]=useState(saved.previewed?previewKey:'');
  const previewed=!!previewKey&&previewKey===played;
  const shelf=useCardShelf(shelfProduct,shelfIds,{previewed,creationStyle,consultations,editing,reviewEditing,classicMedia:mediaChoice,draft:storedDraft,photoSubject,singing},
@@ -168,7 +169,8 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const classicProgress=classicFlow({choosing,editing,draft:!!draft,complete,detailsReady:!detailsError,submitted:showingRequest});
  const classicProgressRef=useRef(classicProgress);classicProgressRef.current=classicProgress;
 
- const assistantSnapshot={classicStep:'',classicReady:false,photoSubject,performerSource:singingSelected?assistantSinging?.source||'unselected':'unselected',nextTarget:'',nextControl:'',stage:!singingSelected&&mode==='quick'?classicProgress.stage:showingRequest?'order_status':choosing?'choose':singingSelected?(singingView==='library'?'singing_library':assistantSinging?.job?(assistantSinging.job.status==='completed'?'finished':'generating'):{choose:'singing_source',character:'singing_singer',photo:'singing_photo',song:'singing_lyrics'}[assistantSinging?.step||'choose']):complete?'production_review':draft&&!editing?'message_review':'story',product:choosing?'unselected':singingSelected?'singing':mode==='photo'?'photo':mode==='quick'?'classic':'unselected',photo:!!photo,consent,storyReady:!!(consultations[mode]?.story?.trim()||voiceStory.current),messageReady:!!(singingSelected?assistantSinging?.lyrics?.trim():draft?.message?.trim()),musicSelected:singingSelected?!!assistantSinging?.songId:!!draft?.tone,singerSelected:!!assistantSinging?.gender,lyricsPermission:!!assistantSinging?.lyricsConsent,contactReady:!detailsError,orderNumberReady:!!orderReference.trim(),error:error?'input':''};
+ const classicPlayback=directClassic&&previewed&&classicProgress.stage==='message_review'?(playingKey===previewKey?'playing':'review'):'';
+ const assistantSnapshot={classicPlayback,classicStep:'',classicReady:false,photoSubject,performerSource:singingSelected?assistantSinging?.source||'unselected':'unselected',nextTarget:'',nextControl:'',stage:!singingSelected&&mode==='quick'?classicProgress.stage:showingRequest?'order_status':choosing?'choose':singingSelected?(singingView==='library'?'singing_library':assistantSinging?.job?(assistantSinging.job.status==='completed'?'finished':'generating'):{choose:'singing_source',character:'singing_singer',photo:'singing_photo',song:'singing_lyrics'}[assistantSinging?.step||'choose']):complete?'production_review':draft&&!editing?'message_review':'story',product:choosing?'unselected':singingSelected?'singing':mode==='photo'?'photo':mode==='quick'?'classic':'unselected',photo:!!photo,consent,storyReady:!!(consultations[mode]?.story?.trim()||voiceStory.current),messageReady:!!(singingSelected?assistantSinging?.lyrics?.trim():draft?.message?.trim()),musicSelected:singingSelected?!!assistantSinging?.songId:!!draft?.tone,singerSelected:!!assistantSinging?.gender,lyricsPermission:!!assistantSinging?.lyricsConsent,contactReady:!detailsError,orderNumberReady:!!orderReference.trim(),error:error?'input':''};
 
  const toolText=draft&&!editing?draft.message:consultations[mode]?.story||'';
  const toolRevision=useRef({signature:'',value:0});const signature=JSON.stringify([assistantSnapshot.stage,assistantSnapshot.classicStep,assistantSnapshot.product,toolText,detailsError,!!order]);if(signature!==toolRevision.current.signature)toolRevision.current={signature,value:toolRevision.current.value+1};
@@ -420,7 +422,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
        </section>:<><PhotoPreview photoUrl={photoUrl} plan={draft}/><button type="button" data-assistant-continue-details="true" className="text-button" onClick={()=>setDestination({id:"card-request-details",enterFromBelow:true})}>Continue to details ↗</button></>}</aside>}</div></>}
       {classic&&<>
        <MediaChoices classic plan={draft} onChange={selectMedia}/>
-       <ClassicPreview onPlayed={()=>setPlayed(previewKey)} plan={draft} checkoutApi={directClassic?apiBase:null}/>
+       <ClassicPreview onPlayed={()=>{setPlayed(previewKey);setPlayingKey(previewKey);}} onStopped={()=>setPlayingKey("")} plan={draft} checkoutApi={directClassic?apiBase:null}/>
        {!directClassic&&<h3 className="classic-details-title">Request details</h3>}
       </>}
 

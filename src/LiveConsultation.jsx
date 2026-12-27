@@ -139,7 +139,9 @@ export default forwardRef(function LiveConsultation({resumeGreeting,compact=fals
  // Share the last card on a product transition, never editor keystrokes or DOM values.
  const {previousCard,manualNavigation}=contextRef.current;
  const source=manualNavigation&&previousCard?{previousCard:{card:previousCard.card,text:previousCard.text.slice(0,2000)}}:{};
- const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...source,...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;s.lastScreen=value;s.socket.send(value);
+ const value=JSON.stringify(screen.schemaVersion===1?{type:"screen_context",...source,...sanitizeDmc(screen),schemaVersion:1}:{type:"screen_context",stage:screen.stage,photo:screen.photo===true,consent:screen.consent===true});if(s.lastScreen===value)return;
+ if(screen.classicPlayback==='review')reportViewport(s);
+ s.lastScreen=value;s.socket.send(value);
  if(contextRef.current.manualNavigation){
   reportViewport(s);
   // Recheck after the studio's entrance animation, even without a scroll event.

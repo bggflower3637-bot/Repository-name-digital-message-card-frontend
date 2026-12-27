@@ -75,6 +75,7 @@
     "selector": ".media-choices video",
     "label": "Selected background sample (not finished card)"
   },
+  "classic_buy": {"selector": ".classic-buy button.primary-button, .classic-modal-buy button.primary-button", "label": "Buy Classic · US$4.99"},
   "classic_preview": {
     "selector": "[data-card-preview]",
     "label": "Classic preview with message and selected background (no final narration)"
