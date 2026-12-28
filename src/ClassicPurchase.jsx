@@ -1,3 +1,4 @@
+import {messages,updating} from './recoveryMessages';
 import {leaveForCheckout} from './studioStartup';
 import {KeepOrder} from './MyCards';
 import {currentCustomer} from './customerShelf';
@@ -143,39 +144,47 @@ export function ClassicReturn({apiBase}){
   if(canceled)return;
   if(!/^order_[a-f0-9-]{36}$/.test(orderId)||!accessToken){setError(true);return;}
   let stopped=false,timer;
+  const controller=new AbortController();
+  const signal=ms=>AbortSignal.any([controller.signal,AbortSignal.timeout(ms)]);
   const url=apiBase+'/orders/'+orderId,headers={Authorization:'Bearer '+accessToken};
   async function poll(first){
    try{
-    const response=await fetch(url,{headers,cache:'no-store',signal:AbortSignal.timeout(20000)});
+    const response=await fetch(url,{headers,cache:'no-store',signal:signal(20000)});
     if(!response.ok)throw Error();
     const data=await response.json();
     if(stopped)return;
     if(!library)rememberPerformance(orderId,accessToken,data);
     setStatus(data);setError(false);
     if(data.paymentStatus==='pending'&&first){
-     await fetch(url+'/confirm-payment',{method:'POST',headers,signal:AbortSignal.timeout(30000)});
+     await fetch(url+'/confirm-payment',{method:'POST',headers,signal:signal(30000)});
     }
-    if(stopped||data.needsHelp||['expired','refunded'].includes(data.paymentStatus)||data.emailSent||
-      (data.senderReview?.ready&&!data.senderReview.approved))return;
+    if(stopped||['expired','refunded'].includes(data.paymentStatus))return;
+    if(!updating(data.recoveryState)&&(data.emailSent||data.senderReview?.ready&&!data.senderReview.approved)){
+     if(data.videoUrl?.startsWith('/paid-media/'))timer=setTimeout(()=>poll(false),12*60000);
+     return;
+    }
     timer=setTimeout(()=>poll(false),4000);
-   }catch{if(!stopped)setError(true);}
+   }catch{if(!stopped){setError(true);timer=setTimeout(()=>poll(false),10000);}}
   }
   poll(true);
-  return ()=>{stopped=true;clearTimeout(timer);};
+  return ()=>{stopped=true;controller.abort();clearTimeout(timer);};
  },[apiBase,orderId,accessToken,canceled,retry]);
  const singing=new URLSearchParams(window.location.search).get('flow')==='singing';
  const photo=new URLSearchParams(window.location.search).get('flow')==='photo';
- const ready=status?.senderReview?.ready&&status.videoUrl;
+ const state=status?.recoveryState||(status?.paymentStatus==='pending'?'pending':status?.paymentStatus==='refunded'?'refunded':null);
+ const ready=!updating(state)&&status?.senderReview?.ready&&status.videoUrl;
  const closed=['expired','refunded'].includes(status?.paymentStatus);
  return <main className="simple-app"><div className="classic-return">
   <span className="simple-kicker">DMC · {singing?'SINGING PHOTO':photo?'TALKING PHOTO':'CLASSIC'}</span>
+  {!canceled&&messages[state]&&<p role="status">{messages[state]}</p>}
   {canceled||closed?<><h1>{canceled?'Checkout canceled':status.paymentStatus==='expired'?'Checkout expired':'Payment refunded'}</h1>
    <a className="primary-button" href="/card-studio#create-card">Back to the studio</a></>:
    <>
     {library?<a href="/card-studio#my-cards">Back to My Cards</a>:(!photo||ready)&&<p>Keep this private page to return to your card. Share only the finished card link.</p>}
     {photo&&ready&&<h2 className="tp-ready" role="status">✦ Your card is ready!</h2>}
-    {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
-     !error&&!status?.needsHelp&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
+     {!error&&(updating(state)||ready)&&!status?.needsHelp&&<button type="button" onClick={refresh}>Check again</button>}
+     {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
+     !error&&!status?.needsHelp&&!updating(state)&&state!=='pending'&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
     {ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl} filename={singing?undefined:'DMC-card.mp4'}/>}
     {(error||status?.needsHelp)&&<div role="alert">
      <p>{status?.needsHelp&&status.paymentStatus==='paid'?'Your payment was received, but production stopped.':'We couldn’t confirm your card’s status.'} Please don’t pay again.</p>

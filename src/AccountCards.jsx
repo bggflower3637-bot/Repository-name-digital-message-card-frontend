@@ -1,3 +1,4 @@
+import {messages,updating} from './recoveryMessages';
 import React,{useEffect,useRef,useState} from 'react';
 import {names,readImage} from './cardShelf';
 import {currentCustomer,rememberCustomer,shelfRequest,uploadDraft} from './customerShelf';
@@ -17,17 +18,27 @@ export function AccountCards({base,cards,dialog,openCard,remote,pending}){
    setError(e.status?e.message:'Could not connect. Your local cards are still on this browser.');
   }finally{setBusy(false);}
  }
+ const loading=useRef();
  async function refresh(s=session){
+  loading.current?.abort();
+  const controller=new AbortController();
+  loading.current=controller;
   await pending.current.catch(()=>{});
-  const result=await shelfRequest(base,'',{session:s});
-  if(active.current)setRows(result);
+  if(controller.signal.aborted)return;
+  const result=await shelfRequest(base,'',{session:s,signal:controller.signal});
+  if(active.current&&!controller.signal.aborted)setRows(result);
  }
  useEffect(()=>{
   if(!session)return;
   run(()=>refresh());
   const timer=setTimeout(()=>{setRows(null);setSession(null);setError('Sign in again to see your saved cards.');},Math.max(0,session.until-Date.now()));
-  return()=>clearTimeout(timer);
+  return()=>{clearTimeout(timer);loading.current?.abort()};
  },[session]);
+ useEffect(()=>{
+  if(!session||busy||!rows?.orders.some(row=>updating(row.recoveryState)))return;
+  const timer=setTimeout(()=>run(()=>refresh()),6000);
+  return()=>clearTimeout(timer);
+ },[session,busy,rows]);
  function signIn(e){
   e.preventDefault();
   run(async()=>{
@@ -92,6 +103,7 @@ export function AccountCards({base,cards,dialog,openCard,remote,pending}){
    {rows&&!orders.length&&<p>No purchases yet.</p>}
    {orders.map(row=><article key={row.id}>
     <div className="shelf-meta"><strong>{names[row.product]}</strong><span>{row.status}</span></div>
+    {messages[row.recoveryState]&&<p role="status">{messages[row.recoveryState]}</p>}
     <p dir="auto">{row.title||names[row.product]}</p>
     <small>{new Date(row.updated).toLocaleDateString()} · US${(row.amount/100).toFixed(2)} · {row.id.slice(-8)}</small>
     <div><a href={'/success?library=1&flow='+(row.product==='quick'?'classic':row.product)+'&order_id='+encodeURIComponent(row.id)}>{['Completed','Sent'].includes(row.status)?'View card':'View order'}</a></div>

@@ -10,7 +10,7 @@ export function rememberCustomer(session){
  if(session)sessionStorage.setItem(key,JSON.stringify(session));
  else sessionStorage.removeItem(key);
 }
-export async function shelfRequest(base,path='',{method='GET',data,session=currentCustomer(),version,keepPhoto}={}){
+export async function shelfRequest(base,path='',{method='GET',data,session=currentCustomer(),version,keepPhoto,signal}={}){
  const headers={};
  if(keepPhoto)headers['X-Keep-Portrait']='1';
  if(session)headers.Authorization='Bearer '+session.token;
@@ -18,7 +18,7 @@ export async function shelfRequest(base,path='',{method='GET',data,session=curre
  const json=data&&!(data instanceof FormData);
  if(json)headers['Content-Type']='application/json';
  const r=await fetch(base+'/my-cards'+path,{method,headers,body:json?JSON.stringify(data):data,
-  signal:AbortSignal.timeout(35000),cache:'no-store',redirect:'error'});
+  signal:signal?AbortSignal.any([signal,AbortSignal.timeout(35000)]):AbortSignal.timeout(35000),cache:'no-store',redirect:'error'});
  if(!r.ok){
   const message={400:'Check the email address or the card details.',401:path==='/login'?'Check the code or request a new one.':'Your session ended. Sign in again.',
    409:'This card changed elsewhere. Reopen it before saving.',413:'Storage limit reached. Try a smaller photo or remove an old draft.',

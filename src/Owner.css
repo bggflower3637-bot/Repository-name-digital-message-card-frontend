@@ -36,3 +36,5 @@
  .own input[type=date]{padding-inline:6px}
  .own-heading>div,.own-heading button{flex:1 1 auto}
 }
+
+.own-review{padding:12px;border:1px solid #b4c9cd;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.own-review summary{cursor:pointer;font-weight:600}.own-review button{margin:6px 6px 0 0}.own-review input{width:100%;box-sizing:border-box}
