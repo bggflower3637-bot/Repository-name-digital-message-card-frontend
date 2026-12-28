@@ -102,6 +102,36 @@ export function PhotoPurchase({apiBase,plan,file,consent,subject,photoInput,perm
  </div>;
 }
 
+function OrderReviewRequest({apiBase,orderId,accessToken,requested,onRefresh}){
+ const [state,setState]=useState('idle');
+ const sending=useRef(false);
+ const pending=useRef(null);
+ useEffect(()=>()=>pending.current?.abort(),[]);
+ async function request(){
+  if(sending.current||requested)return;
+  sending.current=true;
+  setState('sending');
+  const controller=new AbortController();
+  pending.current=controller;
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await fetch(apiBase+'/orders/'+orderId+'/support',{
+    method:'POST',headers:{Authorization:'Bearer '+accessToken},signal:controller.signal
+   });
+   if(response.status===409){setState('idle');onRefresh();return;}
+   if(!response.ok||!(await response.json()).supportRequested)throw Error();
+   setState('saved');
+  }catch{setState('failed');}
+  finally{clearTimeout(timer);sending.current=false;}
+ }
+ if(requested||state==='saved')return <p>Review requested. You can check this order in My Cards. No further payment is needed.</p>;
+ return <>
+  <p>Ask DMC to review this order for completion or a refund. This won’t charge you or issue an automatic refund.</p>
+  <button type="button" disabled={state==='sending'} onClick={request}>{state==='sending'?'Requesting review…':'Request order review'}</button>
+  {state==='failed'&&<p>We couldn’t save your request. Check your connection and try again.</p>}
+ </>;
+}
+
 export function ClassicReturn({apiBase}){
  const canceled=window.location.pathname==='/cancel';
  const orderId=new URLSearchParams(window.location.search).get('order_id');
@@ -147,7 +177,12 @@ export function ClassicReturn({apiBase}){
     {ready?<SenderCardReview apiBase={apiBase} order={{orderId,accessToken}} status={status} onRefresh={refresh} allowRemake={false} classicDelivery/>:
      !error&&!status?.needsHelp&&(singing&&status?.paymentStatus==='paid'?<ProductionProgress hasStatusLink status={status.status} step={status.step}/>:photo?<PhotoProgress key={orderId} orderId={orderId} status={status}/>:<h2 role="status">{status?.paymentStatus==='paid'?'Payment received. Making your card…':'Checking payment…'}</h2>)}
     {ready&&!closed&&<SavePerformance apiBase={apiBase} url={status.videoUrl} filename={singing?undefined:'DMC-card.mp4'}/>}
-    {(error||status?.needsHelp)&&<div role="alert"><p>We couldn’t confirm your card’s status. Please don’t pay again.</p><button type="button" onClick={refresh}>Check again</button></div>}
+    {(error||status?.needsHelp)&&<div role="alert">
+     <p>{status?.needsHelp&&status.paymentStatus==='paid'?'Your payment was received, but production stopped.':'We couldn’t confirm your card’s status.'} Please don’t pay again.</p>
+     {status?.needsHelp&&status.paymentStatus==='paid'&&<OrderReviewRequest key={orderId} {...{apiBase,orderId,accessToken}} requested={status.supportRequested} onRefresh={refresh}/>}
+     <button type="button" onClick={refresh}>Check again</button>
+     {error&&<p>Open <a href="/card-studio#my-cards">My Cards</a> with your checkout email to check your purchase.</p>}
+    </div>}
     {status?.reference&&<small>Order reference · {status.reference}</small>}
     {!library&&status?.paymentStatus==='paid'&&<><p>Find this purchase in My Cards with your checkout email.</p><KeepOrder orderId={orderId} accessToken={accessToken} product={singing?'singing':photo?'photo':'quick'}/></>}
    </>}

@@ -7,6 +7,18 @@ import {filterOrders,workbook} from './ownerOrders';
 const a={createdAt:'2026-01-08T12:00:00',reference:'A1',channel:'DMC',product:'Classic',payment:'paid',production:'completed',delivery:'link_ready',email:'one@example.test',buyer:{phone:'+12025550101',consent:'buyer_opt_in',savedAt:'2026-01-08'},recipient:{phone:'+12025550102',consent:'buyer_attests_recipient_permission',savedAt:'2026-01-08'},amount:499,currency:'usd'};
 const b={...a,reference:'B2',buyer:null,recipient:null,createdAt:'2026-01-09T12:00:00',email:'two@example.test'};
 const json=data=>({ok:true,json:async()=>data});
+it('highlights open review requests and distinguishes recovered orders',async()=>{
+ const flagged={...b,production:'interrupted',supportRequestedAt:b.createdAt};
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(json({challenge:'test'})).mockResolvedValueOnce(json({token:'fixture-token',expiresIn:900000})).mockResolvedValueOnce(json({orders:[{...a,supportRequestedAt:a.createdAt},flagged]})));
+ render(<Owner apiBase="/api"/>);
+ fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'owner@example.test'}});
+ fireEvent.click(screen.getByText('인증번호 받기'));
+ fireEvent.change(await screen.findByLabelText('인증번호'),{target:{value:'12345678'}});
+ fireEvent.click(screen.getByText('로그인'));
+ expect(await screen.findByText(/고객 검토 요청 1건/)).toBeVisible();
+ expect(screen.getAllByRole('article')[0]).toHaveTextContent(b.email);
+ expect(screen.getAllByRole('article')[0]).toHaveTextContent('제작 중단 확인 필요');
+});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 it('owner signs in, filters both numbers and history, then removes data on logout',async()=>{
  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(json({challenge:'test'})).mockResolvedValueOnce(json({token:'fixture-token',expiresIn:900000})).mockResolvedValueOnce(json({orders:[a,b]})).mockResolvedValueOnce({ok:true,status:204}));

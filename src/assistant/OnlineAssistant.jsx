@@ -66,7 +66,7 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
  if(compact){
   if(voiceActive)return null;
   return <aside aria-label="AI guidance consent">
-   <p className="language-intro">{snapshot.classicPlayback==='review'&&message?message.text:'Type or speak in your language.'}</p>
+   <p className="language-intro">{snapshot.classicPlayback==='review'&&message?message.text:'We support multiple languages. Type or speak.'}</p>
    {message&&<p role="status">{message.text}</p>}
    <div className="conversation-actions">
     <button type="button" className="conversation-primary" disabled={textBusy} aria-label={consent||voiceTried?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>

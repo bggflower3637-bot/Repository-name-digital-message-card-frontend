@@ -7,9 +7,12 @@ function Contact({record,label}){
   {record&&<small>{record.consent==='buyer_opt_in'?'본인 동의 · 주문 문의':'구매자가 허락 확인 · 전달 지원'} · {dateKey(record.savedAt)}</small>}
  </div>;
 }
+const reviewNeeded=r=>r.supportRequestedAt&&r.payment==='paid'&&['error','interrupted'].includes(r.production);
 function Orders({rows,reload,busy}){
  const [query,setQuery]=useState(''),[buyer,setBuyer]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[page,setPage]=useState(0);
- const matches=filterOrders(rows,{query,buyer,from,to});
+ const filtered=filterOrders(rows,{query,buyer,from,to});
+ const requests=filtered.filter(reviewNeeded);
+ const matches=[...requests,...filtered.filter(r=>!reviewNeeded(r))];
  const last=Math.max(0,Math.ceil(matches.length/20)-1),current=Math.min(last,page);
  function select(email=''){setBuyer(email);setQuery('');setFrom('');setTo('');setPage(0);}
  return <>
@@ -24,9 +27,11 @@ function Orders({rows,reload,busy}){
    <button onClick={()=>select()}>전체 보기</button>
   </div>
   {buyer&&<p className="own-history">구매 이력 · {buyer}</p>}
+ {requests.length>0&&<p className="own-history">고객 검토 요청 {requests.length}건 · 제작 및 결제 내역을 확인한 뒤 구매자에게 안내해 주세요.</p>}
   <p>기기 현지 시간 기준입니다. 전화번호는 각 저장 목적에 한해 사용하세요. 링크 준비는 문자 전송 완료를 의미하지 않습니다.</p>
   {!matches.length&&<div className="own-empty">{from&&to&&from>to?'종료일을 시작일 이후로 설정해 주세요.':'표시할 주문이 없습니다.'}</div>}
   {matches.slice(current*20,current*20+20).map((r,i)=><article key={r.reference+i}>
+   {reviewNeeded(r)&&<strong>제작 중단 확인 필요 · {new Date(r.supportRequestedAt).toLocaleString('ko-KR')}</strong>}
    <header><strong>{r.product} · {money(r)}</strong><span>{statuses[r.payment]||r.payment}</span>
     <small>{new Date(r.createdAt).toLocaleString('ko-KR')} · {r.channel} · {r.reference}</small></header>
    <div className="own-grid">

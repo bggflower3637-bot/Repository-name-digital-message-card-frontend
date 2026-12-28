@@ -72,6 +72,28 @@ test.each([true,false])('photo status after payment, needsHelp=%s',async needsHe
  if(needsHelp){expect(await screen.findByRole('alert')).toBeVisible();expect(screen.queryByRole('status')).toBeNull();}
  else expect(await screen.findByText(/coming to life/)).toBeVisible();
 });
+test.each(['classic','photo','singing'])('%s failed production lets the buyer request review once without paying again',async flow=>{
+ window.history.replaceState(null,'',path.replace('classic',flow));
+ const failed={paymentStatus:'paid',status:'interrupted',needsHelp:true,reference:'abc12345'};
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(result(failed))
+  .mockResolvedValueOnce({ok:false,status:503}).mockResolvedValueOnce(result({supportRequested:true}))
+  .mockResolvedValueOnce(result({...failed,supportRequested:true})));
+ const {unmount}=render(<ClassicReturn apiBase="/api"/>);
+ const request=await screen.findByRole('button',{name:'Request order review'});
+ fireEvent.click(request);
+ expect(await screen.findByText(/couldn’t save your request/i)).toBeVisible();
+ fireEvent.click(request);fireEvent.click(request);
+ expect(await screen.findByText(/review requested/i)).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(3);
+ for(const [url,init] of fetch.mock.calls.slice(1)){
+  expect(url).toBe('/api/orders/order_'+'a'.repeat(36)+'/support');
+  expect(init.method).toBe('POST');expect(init.headers.Authorization).toBe('Bearer fixture');
+ }
+ unmount();render(<ClassicReturn apiBase="/api"/>);
+ expect(await screen.findByText(/review requested/i)).toBeVisible();
+ expect(screen.queryByRole('button',{name:'Request order review'})).toBeNull();
+});
+
 test('finished photo replaces the waiting screen with the private card',async()=>{
  window.history.replaceState(null,'',path.replace('classic','photo'));
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(result({paymentStatus:'paid',videoUrl:'/outputs/test.mp4',senderReview:{ready:true,revision:1,jobId:'j',card:{id:'pink-poppy',title:'Hi',message:'Hello'}}})));
