@@ -202,3 +202,30 @@ test('typed and spoken turns share only sent history and focusing the composer e
  await waitFor(()=>expect(input).toHaveValue(''));
  expect(JSON.parse(fetch.mock.calls[2][1].body).history.at(-1).content).toBe('Voice reply');
 });
+
+test('voice follows exact singer and song style changes in the same editor',async()=>{
+ sessionStorage.clear();localStorage.clear();
+ window.history.replaceState(null,'','/card-studio?classic-steps=1');
+ window.scrollTo=vi.fn();HTMLElement.prototype.scrollIntoView=vi.fn();
+ const sockets=[];
+ vi.stubGlobal('WebSocket',class{constructor(){this.readyState=1;this.bufferedAmount=0;this.send=vi.fn();this.close=vi.fn();sockets.push(this);}});
+ const resume=vi.fn().mockResolvedValue(undefined);
+ vi.stubGlobal('AudioContext',class{constructor(){Object.assign(this,{sampleRate:24000,resume,close:async()=>{},audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}})});}});
+ vi.stubGlobal('AudioWorkletNode',class{port={};connect(){}disconnect(){}});
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[]})}});
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({ticket:'fixture'})}));
+ render(<SimpleStudio assistantV1 apiBase="/api"/>);
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+ fireEvent.click(screen.getByRole('link',{name:'Create with AI help'}));
+ click('Use voice guidance');
+ await waitFor(()=>expect(sockets).toHaveLength(1));
+ act(()=>sockets[0].onmessage({data:JSON.stringify({type:'ready'})}));
+ const latest=()=>sockets[0].send.mock.calls.map(([raw])=>JSON.parse(raw)).filter(x=>x.type==='screen_context').at(-1);
+ click(/03 \/ SINGING/);click(/K-pop singer/);
+ expect(latest()).toMatchObject({collection:'K-pop',singerSelected:false});
+ click(/Mina · Female/);expect(latest().singerId).toBe('mina');
+ click(/Jun · Male/);expect(latest().singerId).toBe('jun');
+ click('Choose my song');click(/Birthday sunshine/);expect(latest().songId).toBe('birthday-pop');
+ click(/Always with you/);expect(latest()).toMatchObject({songId:'love-ballad',singerId:'jun',collection:'K-pop'});
+ expect(latest()).not.toHaveProperty('lyrics');
+});

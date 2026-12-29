@@ -12,7 +12,7 @@ import {voiceReviewCode} from "./voiceAccess";
 import {readReviewAccess} from "./reviewAccess";
 import CardPathChoices from "./CardPathChoices";
 
-import {savedPerformances} from "./SingingLibrary";
+import {savedPerformances,performer} from "./SingingLibrary";
 import SingingDesign from "./SingingDesign";
 import "./SingingDesign.css";
 import PhoneHero from "./PhoneHero";
@@ -178,7 +178,11 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const classicProgressRef=useRef(classicProgress);classicProgressRef.current=classicProgress;
 
  const classicPlayback=directClassic&&previewed&&classicProgress.stage==='message_review'?(playingKey===previewKey?'playing':'review'):'';
- const assistantSnapshot={classicPlayback,classicStep:'',classicReady:false,photoSubject,performerSource:singingSelected?assistantSinging?.source||'unselected':'unselected',nextTarget:'',nextControl:'',stage:!singingSelected&&mode==='quick'?classicProgress.stage:showingRequest?'order_status':choosing?'choose':singingSelected?(singingView==='library'?'singing_library':assistantSinging?.job?(assistantSinging.job.status==='completed'?'finished':'generating'):{choose:'singing_source',character:'singing_singer',photo:'singing_photo',song:'singing_lyrics'}[assistantSinging?.step||'choose']):complete?'production_review':draft&&!editing?'message_review':'story',product:choosing?'unselected':singingSelected?'singing':mode==='photo'?'photo':mode==='quick'?'classic':'unselected',photo:!!photo,consent,storyReady:!!(consultations[mode]?.story?.trim()||voiceStory.current),messageReady:!!(singingSelected?assistantSinging?.lyrics?.trim():draft?.message?.trim()),musicSelected:singingSelected?!!assistantSinging?.songId:!!draft?.tone,singerSelected:!!assistantSinging?.gender,lyricsPermission:!!assistantSinging?.lyricsConsent,contactReady:!detailsError,orderNumberReady:!!orderReference.trim(),error:error?'input':''};
+ const selectedSinger=singingSelected?performer(assistantSinging):null;
+ const assistantSnapshot={
+  collection:selectedSinger?.group||assistantSinging?.collection,singerId:selectedSinger?.id,
+  songId:singingSelected?songs.find(song=>song.id===assistantSinging?.songId)?.id:undefined,
+  classicPlayback,classicStep:'',classicReady:false,photoSubject,performerSource:singingSelected?assistantSinging?.source||'unselected':'unselected',nextTarget:'',nextControl:'',stage:!singingSelected&&mode==='quick'?classicProgress.stage:showingRequest?'order_status':choosing?'choose':singingSelected?(singingView==='library'?'singing_library':assistantSinging?.job?(assistantSinging.job.status==='completed'?'finished':'generating'):{choose:'singing_source',character:'singing_singer',photo:'singing_photo',song:'singing_lyrics'}[assistantSinging?.step||'choose']):complete?'production_review':draft&&!editing?'message_review':'story',product:choosing?'unselected':singingSelected?'singing':mode==='photo'?'photo':mode==='quick'?'classic':'unselected',photo:!!photo,consent,storyReady:!!(consultations[mode]?.story?.trim()||voiceStory.current),messageReady:!!(singingSelected?assistantSinging?.lyrics?.trim():draft?.message?.trim()),musicSelected:singingSelected?!!assistantSinging?.songId:!!draft?.tone,singerSelected:!!selectedSinger,lyricsPermission:!!assistantSinging?.lyricsConsent,contactReady:!detailsError,orderNumberReady:!!orderReference.trim(),error:error?'input':''};
 
  const toolText=draft&&!editing?draft.message:consultations[mode]?.story||'';
  const toolRevision=useRef({signature:'',value:0});const signature=JSON.stringify([assistantSnapshot.stage,assistantSnapshot.classicStep,assistantSnapshot.product,toolText,detailsError,!!order]);if(signature!==toolRevision.current.signature)toolRevision.current={signature,value:toolRevision.current.value+1};

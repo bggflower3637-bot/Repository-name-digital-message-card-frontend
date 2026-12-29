@@ -11,6 +11,13 @@ export const interactionSelectors={classic_choice:'.simple-paths > button:nth-ch
 const flags = ['photo','consent','storyReady','messageReady','musicSelected','singerSelected','lyricsPermission','contactReady','orderNumberReady'];
 export function sanitizeDmc(raw = {}) {
   const state = {performerSource:['photo','character'].includes(raw.performerSource)?raw.performerSource:'unselected',stage: stages.has(raw.stage) ? raw.stage : 'choose', product: ['classic','photo','singing'].includes(raw.product) ? raw.product : 'unselected', error: ['input','upload','network','generation','delivery'].includes(raw.error) ? raw.error : ''};
+  if(state.product==='singing'){
+    if(state.performerSource==='character'){
+      if(['K-pop','Global Pop'].includes(raw.collection))state.collection=raw.collection;
+      if(typeof raw.singerId==='string'&&/^[a-z]{1,24}$/.test(raw.singerId))state.singerId=raw.singerId;
+    }
+    if(typeof raw.songId==='string'&&/^[a-z-]{1,40}$/.test(raw.songId))state.songId=raw.songId;
+  }
   if(["person","pet"].includes(raw.photoSubject))state.photoSubject=raw.photoSubject;
   for (const key of flags) state[key] = raw[key] === true;
   if(state.product==='classic'&&state.stage==='message_review'&&['playing','review'].includes(raw.classicPlayback))state.classicPlayback=raw.classicPlayback;
