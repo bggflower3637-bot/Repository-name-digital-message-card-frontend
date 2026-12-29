@@ -16,6 +16,7 @@ export function sanitizeDmc(raw = {}) {
       if(['K-pop','Global Pop'].includes(raw.collection))state.collection=raw.collection;
       if(typeof raw.singerId==='string'&&/^[a-z]{1,24}$/.test(raw.singerId))state.singerId=raw.singerId;
     }
+    if(state.stage==='singing_lyrics'&&['choose','manual','story','generate','writing','review'].includes(raw.lyricsStep))state.lyricsStep=raw.lyricsStep;
     if(typeof raw.songId==='string'&&/^[a-z-]{1,40}$/.test(raw.songId))state.songId=raw.songId;
   }
   if(["person","pet"].includes(raw.photoSubject))state.photoSubject=raw.photoSubject;
@@ -38,6 +39,7 @@ export function nextDmc(state) {
       return hint('photo_ready', 'permission', 'Your portrait and permission are ready. Choose my song to continue.');
     case 'singing_lyrics':
       if (!state.musicSelected) return hint('music', 'music', 'Choose a song style first. You can write your own lyrics for it.');
+      if(lyricsHint(state)) return hint('lyrics','lyrics',lyricsHint(state));
       if (!state.messageReady) return hint('lyrics', 'lyrics', 'Write the lyrics you want your singer to sing.');
       if (!state.lyricsPermission) return hint('lyrics_permission', 'lyrics_permission', 'Your lyrics are entered. Confirm that you wrote them or have permission to use them.');
       return hint('creation_ready', 'lyrics', 'Confirm your singer, exact lyrics and song style, then approve production. Generating uses paid services; later content changes need a new production with an additional cost. Only you can press Create my singing video.');
@@ -57,3 +59,15 @@ export function nextDmc(state) {
   }
 }
 export function dmcAdapter(applySuggestion) { return {sanitize: sanitizeDmc, next: nextDmc, targets: Object.keys(selectors), editable: ['message','lyrics'], applySuggestion}; }
+
+export function lyricsHint(state){
+ if(state.product!=='singing'||state.stage!=='singing_lyrics'||!state.musicSelected)return '';
+ return ({
+  choose:'Style selected. Choose Write my own lyrics or Create lyrics with AI.',
+  manual:state.messageReady?'':'Write your lyrics in up to 6 lines and 180 characters.',
+  story:'Who is it for? Type your story or tap Dictate your story.',
+  generate:'Tap Generate lyrics to turn your story into a draft.',
+  writing:'Writing your lyrics…',
+  review:'Review the draft. Tap Use these lyrics to apply it or Edit myself to make changes.'
+ })[state.lyricsStep]||'';
+}

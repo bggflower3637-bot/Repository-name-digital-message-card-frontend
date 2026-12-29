@@ -1,6 +1,10 @@
 {
   "reuse_story": {"selector": "[data-reuse-story]", "label": "Use previous card words as the story"},
-  "lyrics_help": {"selector": "[data-lyrics-help]", "label": "Let AI help with my lyrics"},
+  "lyrics_manual": {"selector":"[data-lyrics-manual]","label":"Write my own lyrics"},
+  "lyrics_story": {"selector":"#lyric-story","label":"Story for lyrics"},
+  "lyrics_generate": {"selector":"[data-generate-lyrics]","label":"Generate lyrics or Try again"},
+  "lyrics_apply": {"selector":"[data-use-lyrics]","label":"Use these lyrics"},
+  "lyrics_help": {"selector": "[data-lyrics-help]", "label": "Create lyrics with AI"},
   "reuse_words": {"selector": "[data-reuse-words]", "label": "Use previous card words"},
   "preview_close": {"selector": "[data-card-preview][data-expanded=true] .classic-expand", "label": "Close"},
   "classic_choice": {

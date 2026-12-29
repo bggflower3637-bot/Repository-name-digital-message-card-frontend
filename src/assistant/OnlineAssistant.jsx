@@ -1,3 +1,4 @@
+import {lyricsHint} from './dmcAdapter.mjs';
 import {viewportContext} from './viewportContext.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {createAssistantEngine} from './core.mjs';
@@ -66,8 +67,9 @@ export default function OnlineAssistant({compact=false,textBusy=false,intent,mod
  if(compact){
   if(voiceActive)return null;
   return <aside aria-label="AI guidance consent">
+   {lyricsHint(snapshot)?<p className="language-intro" role="status">{lyricsHint(snapshot)}</p>:<>
    <p className="language-intro">{snapshot.classicPlayback==='review'&&message?message.text:'We support multiple languages. Type or speak.'}</p>
-   {message&&<p role="status">{message.text}</p>}
+   {message&&<p role="status">{message.text}</p>}</>}
    <div className="conversation-actions">
     <button type="button" className="conversation-primary" disabled={textBusy} aria-label={consent||voiceTried?"Resume voice guidance":"Use voice guidance"} onClick={()=>consent?onVoice():allow(true)}>
      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>

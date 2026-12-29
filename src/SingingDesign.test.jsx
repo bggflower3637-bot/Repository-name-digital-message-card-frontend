@@ -46,19 +46,19 @@ test('song choices retain lyrics on back and public visitors cannot start a bill
  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));
  fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));
  fireEvent.click(screen.getByRole('button',{name:/Birthday sunshine/}));
- expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
- expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();
+ expect(screen.getByLabelText('Your lyrics')).not.toBeVisible();fireEvent.click(screen.getByText('Write my own lyrics'));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'Test chorus'}});
+ expect(screen.getByText('Create my singing video')).toBeDisabled();
  fireEvent.click(screen.getByRole('checkbox',{name:/These are my own lyrics/}));
- fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));
- expect(screen.getByRole('button',{name:'Create my singing video'})).toBeDisabled();expect(screen.getByText('Choose your singer and personalize your lyrics. Video creation is not open yet.')).toBeVisible();expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByText('Create my singing video'));
+ expect(screen.getByText('Create my singing video')).toBeDisabled();expect(screen.getByText('Choose your singer and personalize your lyrics. Video creation is not open yet.')).toBeVisible();expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('button',{name:'Male',exact:true})).toHaveAttribute('aria-pressed','true');
- fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics').value).toContain('Today is yours');
+ fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('Test chorus');
 });
 
  test('private app connects singer and custom lyrics to the real generation controller',async()=>{
  sessionStorage.setItem('dmc:review-token','a'.repeat(64));
  global.fetch=vi.fn(async(_url,options)=>({ok:true,json:async()=>options?.method==='POST'?{jobId:'existing',accessToken:'job-token',status:'completed',step:'ready',videoUrl:'https://example.test/existing.mp4'}:{status:'completed',step:'ready',videoUrl:'https://example.test/existing.mp4'}}));
- render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByRole('button',{name:/Always with you/}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My own lyrics'}});fireEvent.click(screen.getByRole('checkbox',{name:/These are my own lyrics/}));fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));fireEvent.click(screen.getByRole('button',{name:'Create my singing video'}));
+ render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByRole('button',{name:/Always with you/}));fireEvent.click(screen.getByText('Write my own lyrics'));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My own lyrics'}});fireEvent.click(screen.getByRole('checkbox',{name:/These are my own lyrics/}));fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));fireEvent.click(screen.getByText('Create my singing video'));
  await screen.findByRole('link',{name:'Open my finished video'});const [,options]=fetch.mock.calls.find(([,o])=>o?.method==='POST');expect(options.body.get('gender')).toBe('Male');expect(options.body.get('lyrics')).toBe('My own lyrics');expect(options.body.get('songId')).toBe('love-ballad');expect(document.querySelector('video.singing-finished-video')).toHaveAttribute('src','https://example.test/existing.mp4');
  });
 
@@ -68,7 +68,7 @@ test('saved card and fresh singing draft stay separate through back, view and re
  global.fetch=vi.fn(async()=>({ok:true,json:async()=>({status:'completed',step:'ready',videoUrl:'https://example.test/old.mp4'})}));
  const view=render(<SimpleStudio apiBase="/api"/>);expect(screen.getByRole('heading',{name:'Your singing cards.'})).toBeVisible();expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Create a new singing card'}));expect(screen.getByRole('heading',{name:'Who will sing?'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));expect(screen.getByRole('button',{name:'Female',exact:true})).toHaveAttribute('aria-pressed','false');expect(screen.getByRole('button',{name:'Choose my song'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Female',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('');expect(screen.queryByText('Your little performance.')).not.toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:/A little thank you/}));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'New draft lyrics'}});
+ fireEvent.click(screen.getByRole('button',{name:/A little thank you/}));fireEvent.click(screen.getByText('Write my own lyrics'));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'New draft lyrics'}});
  fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:'View my singing card'}));await screen.findByRole('link',{name:'Open my finished video'});expect(screen.getByRole('heading',{name:'Your singing card.'})).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('heading',{name:'Your singing cards.'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Continue my draft'}));expect(screen.getByLabelText('Your lyrics')).toHaveValue('New draft lyrics');
  view.unmount();render(<SimpleStudio apiBase="/api"/>);expect(screen.getByLabelText('Your lyrics')).toHaveValue('New draft lyrics');fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));expect(screen.getByRole('button',{name:'View my singing card'})).toBeVisible();expect(fetch.mock.calls.every(([,options])=>options?.method!=='POST')).toBe(true);
@@ -86,8 +86,8 @@ test('real refresh clears the creation flow but keeps completed cards only in sa
 
 test('AI lyric story and edited lyrics survive repeated back and return without requests',()=>{
  render(<SimpleStudio apiBase="/api"/>);fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));fireEvent.click(screen.getByRole('button',{name:/03 \/ SINGING/}));fireEvent.click(screen.getByRole('button',{name:/K-pop singer/}));fireEvent.click(screen.getByRole('button',{name:'Male',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));
- fireEvent.click(screen.getByText('Let AI help with my lyrics'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'A birthday for Mom'}});fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My edited chorus'}});
- for(let i=0;i<5;i++){fireEvent.click(screen.getByRole('button',{name:'Back'}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByText('Let AI help with my lyrics'));expect(screen.getByLabelText('Who is it for, and what would you like to say?')).toHaveValue('A birthday for Mom');expect(screen.getByLabelText('Your lyrics')).toHaveValue('My edited chorus');}expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:/Birthday sunshine/}));fireEvent.click(screen.getByText('Create lyrics with AI'));fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'A birthday for Mom'}});fireEvent.click(screen.getByText('Write my own lyrics'));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'My edited chorus'}});
+ for(let i=0;i<5;i++){fireEvent.click(screen.getByRole('button',{name:'Back'}));fireEvent.click(screen.getByRole('button',{name:'Choose my song'}));fireEvent.click(screen.getByText('Create lyrics with AI'));expect(screen.getByLabelText('Who is it for, and what would you like to say?')).toHaveValue('A birthday for Mom');expect(screen.getByLabelText('Your lyrics')).toHaveValue('My edited chorus');}expect(fetch).not.toHaveBeenCalled();
 });
 
 test.each([['Male','Jae'],['Female','Aria']])('K-pop %s portrait persists to checkout without uploading another photo',async(gender,name)=>{
@@ -98,8 +98,7 @@ test.each([['Male','Jae'],['Female','Aria']])('K-pop %s portrait persists to che
  click(/03 \/ SINGING/);click(/K-pop singer/);
  expect(screen.getByAltText(name)).toBeVisible();
  click(gender);click('Choose my song');
- expect(screen.getByAltText(name+' for this production')).toBeVisible();
- click(/Birthday sunshine/);
+ click(/Birthday sunshine/);fireEvent.click(screen.getByText('Write my own lyrics'));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'Test chorus'}});expect(screen.getByAltText(name+' for this production')).toBeVisible();
  fireEvent.click(screen.getByRole('checkbox',{name:/These are my own/}));
  const buy=await screen.findByRole('button',{name:/Buy K-pop Singer.*14.99/});
  fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));
@@ -134,9 +133,10 @@ test.each(['K-pop','Global Pop'])('%s has five singers per voice and keeps the s
  }
  click('Choose my song');
  const artist=group==='K-pop'?'Nari':'Rose';
- expect(screen.getByAltText(artist+' for this production')).toBeVisible();
+ expect(screen.getByAltText(artist)).toBeVisible();
  click('Back');expect(screen.getByAltText(artist).closest('button')).toHaveAttribute('aria-pressed','true');
- click('Choose my song');click(/Birthday sunshine/);
+ click('Choose my song');click(/Birthday sunshine/);fireEvent.click(screen.getByText('Write my own lyrics'));fireEvent.change(screen.getByLabelText('Your lyrics'),{target:{value:'Test chorus'}});
+ expect(screen.getByAltText(artist+' for this production')).toBeVisible();
  const buy=await screen.findByRole('button',{name:new RegExp('Buy '+group+' Singer')});
  fireEvent.click(screen.getByRole('checkbox',{name:/These are my own/}));
  fireEvent.click(screen.getByRole('checkbox',{name:/I approve these final/}));

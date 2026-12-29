@@ -227,5 +227,11 @@ test('voice follows exact singer and song style changes in the same editor',asyn
  click(/Jun · Male/);expect(latest().singerId).toBe('jun');
  click('Choose my song');click(/Birthday sunshine/);expect(latest().songId).toBe('birthday-pop');
  click(/Always with you/);expect(latest()).toMatchObject({songId:'love-ballad',singerId:'jun',collection:'K-pop'});
+ expect(latest().lyricsStep).toBe('choose');
+ click('Create lyrics with AI');expect(latest().lyricsStep).toBe('story');
+ fireEvent.change(screen.getByLabelText('Who is it for, and what would you like to say?'),{target:{value:'Private test brief'}});
+ expect(latest().lyricsStep).toBe('generate');
+ expect(JSON.stringify(latest())).not.toContain('Private test brief');
+ click('Write my own lyrics');expect(latest().lyricsStep).toBe('manual');
  expect(latest()).not.toHaveProperty('lyrics');
 });
