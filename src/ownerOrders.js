@@ -4,7 +4,7 @@ import {zipSync,strToU8} from 'fflate';
 const bytes=text=>new Uint8Array(strToU8(text));
 export const statuses={paid:'결제 완료',refunded:'환불',external_verified:'매장 확인',external_pending:'매장 확인 대기',
  pending:'대기',completed:'제작 완료',queued:'제작 대기',processing:'제작 중',error:'오류',interrupted:'중단',rejected:'반려',approved:'승인',
- emailed:'이메일 발송',email_pending:'이메일 대기',link_ready:'공유 링크 준비',none:'전달 기록 없음'};
+ confirmation_needed:'이메일 발송 확인 필요',emailed:'이메일 발송',email_pending:'이메일 대기',link_ready:'공유 링크 준비',none:'전달 기록 없음'};
 export function dateKey(value){
  const d=new Date(value);
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');

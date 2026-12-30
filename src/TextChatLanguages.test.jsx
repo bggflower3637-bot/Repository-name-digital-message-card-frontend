@@ -78,7 +78,7 @@ for(const [field,value] of Object.entries({reply:'I prepared the draft for you.'
   expect.soft(input).toHaveValue('더 짧게');expect.soft(applied).toBeInTheDocument();expect.soft(applied).toHaveTextContent(good.message);
   expect.soft(screen.getByRole('log')).not.toHaveTextContent(value);
   expect.soft(screen.queryByRole('button',{name:'Use this draft'})).toBeNull();
-  expect(screen.getByRole('alert')).toHaveTextContent(/다시/);
+  expect(screen.getAllByRole('alert').filter(node=>node.closest('.conversation-window')&&/다시/.test(node.textContent))).toHaveLength(1);
  });
 }
 integration('language choices survive truncation through the actual chat window',async()=>{

@@ -16,6 +16,7 @@ export default function SenderCardReview({apiBase,order,status,onRefresh,allowRe
  useEffect(()=>{try{if(data.approved||status.emailSent)sessionStorage.removeItem(cacheKey);else sessionStorage.setItem(cacheKey,JSON.stringify({edit,draft,email}));}catch{}},[cacheKey,edit,draft,email,data.approved,status.emailSent]);
  const [approvedRemake,setApprovedRemake]=useState("");const remakeSnapshot=JSON.stringify(draft);const remakeApproved=approvedRemake===remakeSnapshot;
  useEffect(()=>setApprovedRemake(""),[remakeSnapshot]);
+ const uncertain=status.deliveryStatus==='confirmation_needed';
  const locked=busy||status.emailSent||data.approved||notice==="revision"||notice==="sending";
  async function request(action,body){
   if(busy||action==="revision"&&!remakeApproved)return;setBusy(true);setError("");
@@ -36,7 +37,7 @@ export default function SenderCardReview({apiBase,order,status,onRefresh,allowRe
  if(notice==="revision")return <div role="status"><h3>Your remake request is saved.</h3><p>This is a new production with an additional cost. The store must confirm that cost before starting. The earlier version will not be emailed.</p><button type="button" onClick={onRefresh}>Check again</button></div>;
  return <section className="sender-card-review" aria-label="Review your finished card">
   <h3>Your finished card · Version {data.revision}</h3>
-  <p>{status.emailSent?"Your approved card has been emailed.":data.approved?"Your send approval is saved. Delivery is being processed.":classicDelivery?"Open your card and review the finished video before sharing.":"Open the cover and play the actual finished video, including voice, music and subtitles. Nothing has been emailed yet."}</p>
+  <p>{status.emailSent?"Your approved card has been emailed.":uncertain?"We could not confirm email delivery. Please don’t pay or send again. You can share the card link directly.":data.approved?"Your send approval is saved. Delivery is being processed.":classicDelivery?"Open your card and review the finished video before sharing.":"Open the cover and play the actual finished video, including voice, music and subtitles. Nothing has been emailed yet."}</p>
   <GiftCard onOpen={()=>setOpenedJob(data.jobId)} key={data.jobId} card={data.card} senderName={data.senderName} recipientName={data.recipientName} videoUrl={new URL(status.videoUrl,apiBase.startsWith("http")?apiBase:"https://digital-message-card-server.onrender.com").href}/>
   {!data.approved&&!status.emailSent&&<>
    {allowRemake&&   <button type="button" className="text-button" disabled={locked} onClick={()=>{if(edit)setDraft({...data});setEdit(value=>!value);setConfirmed(false);}}>{edit?"Cancel editing":"Request a remake"}</button>}
@@ -50,7 +51,8 @@ export default function SenderCardReview({apiBase,order,status,onRefresh,allowRe
    </div>:classicDelivery?opened&&<ClassicDelivery key={data.jobId} apiBase={apiBase} order={order} data={data} cardUrl={status.cardUrl} onChoose={()=>setConfirmed(false)}>{emailForm}</ClassicDelivery>:emailForm}
   </>}
   {error&&<p role="alert">{error}</p>}
-  {notice==="sending"&&!status.emailSent&&<p role="status">Your send approval is saved. Checking email delivery…</p>}
+  {uncertain&&status.cardUrl&&<label className="field">Card link · tap to select<input readOnly value={status.cardUrl} onFocus={e=>e.target.select()}/></label>}
+  {!uncertain&&notice==="sending"&&!status.emailSent&&<p role="status">Your send approval is saved. Checking email delivery…</p>}
   {status.emailSent&&status.cardUrl&&<a className="primary-button" href={status.cardUrl} target="_blank" rel="noreferrer">Open the sent card ↗</a>}
  </section>;
 }

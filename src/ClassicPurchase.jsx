@@ -159,7 +159,7 @@ export function ClassicReturn({apiBase}){
      await fetch(url+'/confirm-payment',{method:'POST',headers,signal:signal(30000)});
     }
     if(stopped||['expired','refunded'].includes(data.paymentStatus))return;
-    if(!updating(data.recoveryState)&&(data.emailSent||data.senderReview?.ready&&!data.senderReview.approved)){
+    if(!updating(data.recoveryState)&&(data.deliveryStatus==='confirmation_needed'||data.emailSent||data.senderReview?.ready&&!data.senderReview.approved)){
      if(data.videoUrl?.startsWith('/paid-media/'))timer=setTimeout(()=>poll(false),12*60000);
      return;
     }

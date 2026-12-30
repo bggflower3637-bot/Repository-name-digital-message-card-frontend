@@ -6,6 +6,12 @@ import {currentCustomer,uploadDraft,readyToReview} from './customerShelf';
 
 export function useCardShelf(product,ids,state,photo,base,remote){
  const synced=useRef(new Map());
+ const [retry,retrySave]=useState(0);
+ useEffect(()=>{
+  const resume=()=>{if(remote?.account&&currentCustomer()?.email===remote.account)retrySave(v=>v+1)};
+  window.addEventListener('dmc-account-restored',resume);
+  return()=>window.removeEventListener('dmc-account-restored',resume);
+ },[remote?.account]);
  const save=useRef(null);
  const [notice,setNotice]=useState('');
  const [failed,setFailed]=useState(false);
@@ -23,7 +29,7 @@ export function useCardShelf(product,ids,state,photo,base,remote){
    }
    const existing=synced.current.get(id);
    if(existing.signature===signature&&existing.photo===photo&&!existing.saving){
-    setNotice('Saved to your account');return;
+    setFailed(false);setNotice('Saved to your account');return;
    }
    let timer;
    const flush=()=>{
@@ -38,7 +44,7 @@ export function useCardShelf(product,ids,state,photo,base,remote){
     }).finally(()=>{existing.saving=false;});
     pending.current=work;
     work.then(()=>{if(current){setFailed(false);setNotice('Saved to your account');}},e=>{
-     if(current){setFailed(true);setNotice(e.status===409?'This draft changed on another device. Reopen it to avoid overwriting changes.':'Not saved. Check your connection and sign in again.');}
+     if(current){setFailed(true);setNotice(e.status===409?'This draft changed on another device. Reopen it to avoid overwriting changes.':'Changes are still here. Keep this tab open and sign in again in My Cards with the same account to retry.');}
     });
     return work;
    };
@@ -54,7 +60,7 @@ export function useCardShelf(product,ids,state,photo,base,remote){
    if(current){setFailed(false);setNotice('Saved to My Cards on this browser');}
   },()=>{if(current){setFailed(true);setNotice('Could not save this card. Check your browser storage before leaving.');}});
   return ()=>{current=false;};
- },[id,signature,photo,product]);
+ },[id,signature,photo,product,retry,remote?.account]);
  useEffect(()=>()=>{save.current?.();},[id]);
  return {notice:data?notice:'',failed:!!data&&failed,pending,flush:()=>save.current?.()};
 }

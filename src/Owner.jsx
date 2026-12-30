@@ -32,11 +32,42 @@ export function Decision({row,busy,decide}){
   </>}
  </details>;
 }
-const reviewNeeded=r=>(r.review||r.supportRequestedAt)&&r.payment==='paid'&&['error','interrupted'].includes(r.production);
+const attentionLabels={email:'이메일 발송 결과 확인 필요',production:'제작 중단 확인 필요',late:'결제 후 15분 경과 · 제작 상태 확인',refund:'환불 상태 확인 필요'};
+function Costs({row:r,busy,decide}){
+ const c=r.costs;
+ const total=c?c.provider+c.fees+c.other:null;
+ const revenue=r.payment==='refunded'?0:r.amount;
+ return <details>
+  <summary>{c?'비용 $'+(total/100).toFixed(2)+' · 차액 $'+((revenue-total)/100).toFixed(2)+(total>revenue/2?' · 비용 50% 초과':''):'비용 미입력'}</summary>
+  <form key={c?.version||0} onSubmit={e=>{
+   e.preventDefault();
+   const data=new FormData(e.currentTarget);
+   const cents=name=>Math.round(Number(data.get(name))*100);
+   decide(r.recordId,{action:'record_costs',version:c?.version||0,provider:cents('provider'),fees:cents('fees'),other:cents('other')});
+  }}>
+  <p>청구 내역 기준으로 직접 입력하세요. 재시도 비용도 포함합니다.</p>
+  {Object.entries({provider:'제작·AI',fees:'결제 수수료',other:'보관·전송·기타'}).map(([name,label])=><label key={name}>{label} USD <input type="number" name={name} min="0" max="10000" step="0.01" required defaultValue={c?(c[name]/100).toFixed(2):''}/></label>)}
+  <button disabled={busy}>비용 저장</button></form>
+ </details>;
+}
+const reviewNeeded=r=>!!r.attention||(r.review||r.supportRequestedAt)&&r.payment==='paid'&&['error','interrupted'].includes(r.production);
 function Orders({rows,reload,busy,decide}){
  const [query,setQuery]=useState(''),[buyer,setBuyer]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[page,setPage]=useState(0);
  const filtered=filterOrders(rows,{query,buyer,from,to});
  const requests=filtered.filter(reviewNeeded);
+ const support=filtered.filter(r=>r.supportRequestedAt&&reviewNeeded(r));
+ const totals=new Map();
+ for(const row of filtered){
+  if(!row.recordId||row.currency!=='usd'||!Number.isSafeInteger(row.amount))continue;
+  const item=totals.get(row.product)||{entered:0,count:0,cost:0,net:0};
+  item.count++;
+  if(row.costs){
+   item.entered++;
+   item.cost+=row.costs.provider+row.costs.fees+row.costs.other;
+   item.net+=row.payment==='refunded'?0:row.amount;
+  }
+  totals.set(row.product,item);
+ }
  const matches=[...requests,...filtered.filter(r=>!reviewNeeded(r))];
  const last=Math.max(0,Math.ceil(matches.length/20)-1),current=Math.min(last,page);
  function select(email=''){setBuyer(email);setQuery('');setFrom('');setTo('');setPage(0);}
@@ -45,6 +76,7 @@ function Orders({rows,reload,busy,decide}){
    <div><button disabled={busy} onClick={reload}>{busy?'조회 중…':'새로고침'}</button>
    <button className="own-primary" disabled={!matches.length} onClick={()=>{if(window.confirm('현재 조회한 '+matches.length+'건의 개인정보가 엑셀에 포함됩니다. 개인 기기에 저장하시겠습니까?'))downloadOrders(matches);}}>엑셀 다운로드</button></div>
   </div>
+  {rows.some(r=>r.attention)&&<p role="alert">확인할 주문 {rows.filter(r=>r.attention).length}건 · 전체 목록 기준 <button onClick={()=>select()}>필터 해제</button></p>}
   <div className="own-filters">
    <label>주문 검색<input type="search" placeholder="이메일, 전화번호, 주문번호" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
    <label>시작일<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0);}}/></label>
@@ -52,10 +84,16 @@ function Orders({rows,reload,busy,decide}){
    <button onClick={()=>select()}>전체 보기</button>
   </div>
   {buyer&&<p className="own-history">구매 이력 · {buyer}</p>}
- {requests.length>0&&<p className="own-history">고객 검토 요청 {requests.length}건 · 제작 및 결제 내역을 확인한 뒤 구매자에게 안내해 주세요.</p>}
+ {totals.size>0&&<details><summary>상품별 비용 및 차액 · 조회 기준</summary>
+  <p>비용을 입력한 주문만 합산합니다. 미입력 주문은 비용 0으로 계산하지 않습니다.</p>
+  {[...totals].map(([product,v])=><p key={product}>{product} · 입력 {v.entered}/{v.count}건 {v.entered>0&&<>· 매출 ${(v.net/100).toFixed(2)} · 비용 ${(v.cost/100).toFixed(2)} · 차액 ${((v.net-v.cost)/100).toFixed(2)}</>}</p>)}
+ </details>}
+ {support.length>0&&<p className="own-history">고객 검토 요청 {support.length}건 · 제작 및 결제 내역을 확인한 뒤 구매자에게 안내해 주세요.</p>}
   <p>기기 현지 시간 기준입니다. 전화번호는 각 저장 목적에 한해 사용하세요. 링크 준비는 문자 전송 완료를 의미하지 않습니다.</p>
   {!matches.length&&<div className="own-empty">{from&&to&&from>to?'종료일을 시작일 이후로 설정해 주세요.':'표시할 주문이 없습니다.'}</div>}
-  {matches.slice(current*20,current*20+20).map((r,i)=><article key={r.reference+i}>
+  {matches.slice(current*20,current*20+20).map(r=><article key={r.recordId||r.reference}>
+   {r.attention&&<strong>{attentionLabels[r.attention]}</strong>}
+   {r.deliveryJob&&<button disabled={busy} onClick={()=>{if(window.confirm('메일 공급자 발송 기록에서 이 주문의 정상 발송을 확인했습니까? 확인한 경우에만 발송 완료로 기록합니다. 새 이메일은 보내지 않습니다.'))decide(r.recordId,{action:'confirm_receipt',jobId:r.deliveryJob,verified:true})}}>발송 증빙 확인 후 완료 처리</button>}
    {r.review&&<Decision key={r.reference+'-'+r.review.version} row={r} busy={busy} decide={decide}/>}
    {reviewNeeded(r)&&r.supportRequestedAt&&<strong>제작 중단 확인 필요 · {new Date(r.supportRequestedAt).toLocaleString('ko-KR')}</strong>}
    <header><strong>{r.product} · {money(r)}</strong><span>{statuses[r.payment]||r.payment}</span>
@@ -66,6 +104,7 @@ function Orders({rows,reload,busy,decide}){
     <Contact label="구매자 전화번호" record={r.buyer}/>
     <Contact label="받는 분 전화번호" record={r.recipient}/>
    </div>
+   {r.recordId&&<Costs row={r} busy={busy} decide={decide}/>}
    <footer>{statuses[r.production]||r.production} · {statuses[r.delivery]||r.delivery}</footer>
   </article>)}
   {last>0&&<nav><button disabled={!current} onClick={()=>setPage(current-1)}>이전</button> {current+1} / {last+1} <button disabled={current===last} onClick={()=>setPage(current+1)}>다음</button></nav>}
@@ -118,12 +157,27 @@ export default function Owner({apiBase}){
    else setError(e.message==='401'?'인증번호가 잘못되었거나 만료됐습니다.':'지금 로그인할 수 없습니다. 잠시 후 다시 시도하세요.');
   }finally{if(id===version.current)setBusy(false);}
  }
+ useEffect(()=>{
+  if(!rows||busy)return;
+  const id=version.current;
+  const timer=setInterval(async()=>{
+   try{
+    const updated=await api('orders');
+    if(id===version.current){setRows(updated.orders);setError(previous=>previous.startsWith('자동 조회 실패')?'':previous);}
+   }catch(e){
+    if(id!==version.current)return;
+    if(e.message==='401')logout('다시 로그인해 주세요.');
+    else setError('자동 조회 실패 · 새로고침해 주세요.');
+   }
+  },60000);
+  return()=>clearInterval(timer);
+ },[rows,busy]);
  async function decide(order,decision){
   if(busy||!session.current)return;
   const id=++version.current;
   setBusy(true);setError('');
   try{
-   const result=await api('orders/'+encodeURIComponent(order)+'/decision',decision);
+   const result=await api('orders/'+encodeURIComponent(order)+(['confirm_receipt','record_costs'].includes(decision.action)?'/operations':'/decision'),decision);
    if(id===version.current)setRows(result.orders);
   }catch(e){
    if(id!==version.current)return;

@@ -1,0 +1,50 @@
+import React from 'react';
+import {it,expect,vi,afterEach} from 'vitest';
+import {render,renderHook,screen,fireEvent,cleanup,act} from '@testing-library/react';
+import {useCardShelf} from './MyCards';
+import {rememberCustomer} from './customerShelf';
+import Owner from './Owner';
+import SenderCardReview from './SenderCardReview';
+afterEach(()=>{cleanup();vi.useRealTimers();sessionStorage.clear();vi.unstubAllGlobals()});
+const response=data=>({ok:true,json:async()=>data});
+it('keeps unsaved edits for same-account reauthentication and never saves to a different account',async()=>{
+ vi.useFakeTimers();
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response({version:'v2'})));
+ const remote={account:'qa@example.test',id:'one',version:'v1'};
+ const hook=renderHook(({message})=>useCardShelf('quick',{quick:'one'},{draft:{message}},null,'/api',remote),{initialProps:{message:'old'}});
+ hook.rerender({message:'edited'});
+ await act(async()=>vi.advanceTimersByTimeAsync(850));
+ expect(hook.result.current.failed).toBe(true);
+ const login=async email=>{
+  rememberCustomer({email,until:Date.now()+60000,token:'test'});
+  act(()=>window.dispatchEvent(new Event('dmc-account-restored')));
+  await act(async()=>vi.advanceTimersByTimeAsync(850));
+ };
+ await login('other@example.test');expect(fetch).not.toHaveBeenCalled();
+ await login(remote.account);expect(fetch).toHaveBeenCalledTimes(1);
+ const form=fetch.mock.calls[0][1].body;
+ expect(form.get('version')).toBe('v1');
+ expect(JSON.parse(form.get('card')).content.draft.message).toBe('edited');
+ expect(hook.result.current.failed).toBe(false);
+});
+it('shows unconfirmed delivery and a direct link without offering to send again',()=>{
+ const cardUrl='https://cards.example.test/card#fixture';
+ const status={cardUrl,deliveryStatus:'confirmation_needed',senderReview:{approved:true,ready:true,jobId:'j',revision:1,card:{title:'Demo',message:'QA'}}};
+ render(<SenderCardReview apiBase="/api" status={status} order={{orderId:'a'}}/>);
+ expect(screen.getByText(/could not confirm email/)).toBeVisible();
+ expect(screen.getByDisplayValue(cardUrl)).toHaveAttribute('readonly');
+ expect(screen.queryByText('Confirm & send card')).toBeNull();
+});
+it('owner attention and above-target costs are visible without another customer action',async()=>{
+ const row={reference:'x',recordId:'x',product:'Classic',createdAt:'2026-01-08T12:00:00Z',amount:499,currency:'usd',channel:'DMC',payment:'paid',production:'completed',delivery:'confirmation_needed',attention:'email',deliveryJob:'x',costs:{version:1,provider:260,fees:40,other:10}};
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({challenge:'qa'})).mockResolvedValueOnce(response({token:'test',expiresIn:900000})).mockResolvedValueOnce(response({orders:[row]})));
+ render(<Owner apiBase="/api"/>);
+ fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'qa@example.test'}});
+ fireEvent.click(screen.getByText('인증번호 받기'));
+ fireEvent.change(await screen.findByLabelText('인증번호'),{target:{value:'12345678'}});
+ fireEvent.click(screen.getByText('로그인'));
+ expect(await screen.findByText(/확인할 주문 1건/)).toBeVisible();
+ expect(screen.getByText(/비용 50% 초과/)).toHaveTextContent('1.89');
+ expect(screen.getByText(/발송 증빙 확인/)).toBeVisible();
+ expect(fetch).toHaveBeenCalledTimes(3);
+});

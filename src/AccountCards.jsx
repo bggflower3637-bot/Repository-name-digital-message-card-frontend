@@ -47,7 +47,7 @@ export function AccountCards({base,cards,dialog,openCard,remote,pending}){
     setChallenge(result.challenge);return;
    }
    const result=await shelfRequest(base,'/login',{method:'POST',data:{challenge,code},session:null});
-   rememberCustomer(result);setCode('');setChallenge('');setSession(result);
+   rememberCustomer(result);window.dispatchEvent(new Event('dmc-account-restored'));setCode('');setChallenge('');setSession(result);
   });
  }
  async function logout(){
@@ -98,11 +98,13 @@ export function AccountCards({base,cards,dialog,openCard,remote,pending}){
    <div className="shelf-who"><strong>{session.email}</strong><button disabled={busy} onClick={()=>run(logout)}>Sign out</button></div>
    <button type="button" className="shelf-new" disabled={busy} onClick={()=>{dialog.current.close();openCard(null,null,session.email);}}>＋ New account card</button>
    <p>New account cards save automatically, including any photo you add.</p>
+   {rows?.draftsUnavailable&&<p role="alert">Some drafts could not be opened. Your purchases and other drafts are still available. Please contact support before deleting anything.</p>}
    <h3>Purchased cards</h3>
    <p>Orders paid with this email appear automatically. Use the same email at checkout.</p>
    {rows&&!orders.length&&<p>No purchases yet.</p>}
    {orders.map(row=><article key={row.id}>
     <div className="shelf-meta"><strong>{names[row.product]}</strong><span>{row.status}</span></div>
+    {row.deliveryReview&&<p role="status">Email delivery is unconfirmed. Open the order to share the link directly.</p>}
     {messages[row.recoveryState]&&<p role="status">{messages[row.recoveryState]}</p>}
     <p dir="auto">{row.title||names[row.product]}</p>
     <small>{new Date(row.updated).toLocaleDateString()} · US${(row.amount/100).toFixed(2)} · {row.id.slice(-8)}</small>
