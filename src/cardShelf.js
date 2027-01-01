@@ -49,6 +49,7 @@ export function cardRecord(id,product,state,photo){
   const {step,source,collection,gender,singerId,songId,lyrics,lyricStory}=singing;
   content.singingSelected=true;
   content.singing={step:source==='photo'&&step==='song'?'photo':step,source,collection,gender,singerId,songId,lyrics,lyricStory};
+  if(source==='photo'&&singing.photoSubject==='pet')content.singing.photoSubject='pet';
  }else{
   const {story,music,visual,plan,aiHelp}=editor||{};
   Object.assign(content,{mode:product,consultations:{[product]:{story,music,visual,plan,aiHelp}},

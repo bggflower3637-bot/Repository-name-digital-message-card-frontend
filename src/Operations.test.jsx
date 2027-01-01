@@ -48,3 +48,38 @@ it('owner attention and above-target costs are visible without another customer 
  expect(screen.getByText(/발송 증빙 확인/)).toBeVisible();
  expect(fetch).toHaveBeenCalledTimes(3);
 });
+it('saves the last edit when returning to a prior value during two slow saves',async()=>{
+ vi.useFakeTimers();
+ const email='qa@example.test';
+ rememberCustomer({email,until:Date.now()+60000,token:'fixture'});
+ const finish=[];
+ vi.stubGlobal('fetch',vi.fn(()=>new Promise(resolve=>finish.push(version=>resolve(response({version}))))));
+ const remote={account:email,id:'one',version:'v1'};
+ const hook=renderHook(({message})=>useCardShelf('quick',{quick:'one'},{draft:{message}},null,'/api',remote),{initialProps:{message:'A'}});
+ const edit=async message=>{
+  hook.rerender({message});
+  await act(async()=>vi.advanceTimersByTimeAsync(850));
+ };
+ await edit('B');await edit('C');
+ await act(async()=>{finish[0]('v2')});
+ expect(fetch).toHaveBeenCalledTimes(2);
+ await edit('B');
+ await act(async()=>{finish[1]('v3')});
+ expect(fetch).toHaveBeenCalledTimes(3);
+ const data=fetch.mock.calls[2][1].body;
+ expect(data.get('version')).toBe('v3');
+ expect(JSON.parse(data.get('card')).content.draft.message).toBe('B');
+ await act(async()=>{finish[2]('v4')});
+});
+it('opening My Cards after immediately undoing an edit never flushes the cancelled edit',async()=>{
+ vi.useFakeTimers();
+ const email='qa@example.test';
+ rememberCustomer({email,until:Date.now()+60000,token:'fixture'});
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response({version:'v2'})));
+ const remote={account:email,id:'one',version:'v1'};
+ const hook=renderHook(({message})=>useCardShelf('quick',{quick:'one'},{draft:{message}},null,'/api',remote),{initialProps:{message:'original'}});
+ hook.rerender({message:'cancelled'});
+ hook.rerender({message:'original'});
+ await act(async()=>{await hook.result.current.flush()});
+ expect(fetch).not.toHaveBeenCalled();
+});

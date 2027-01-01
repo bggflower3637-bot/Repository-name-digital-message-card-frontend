@@ -20,3 +20,9 @@ test('empty new cards stay out of the shelf',()=>{
  expect(cardRecord('empty','quick',{},null)).toBeNull();
  expect(cardRecord('empty','singing',{singing:{step:'choose'}},null)).toBeNull();
 });
+test('My Cards keeps a singing pet selected without reusing consent',()=>{
+ const saved=cardRecord('pet','singing',{singing:{source:'photo',photoSubject:'pet',step:'song',lyrics:'Test',photoConsent:true}},{}).content;
+ expect(saved.singing.photoSubject).toBe('pet');
+ expect(saved.singing.step).toBe('photo');
+ expect(saved.singing.photoConsent).toBeUndefined();
+});

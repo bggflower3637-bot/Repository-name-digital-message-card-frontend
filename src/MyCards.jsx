@@ -25,23 +25,26 @@ export function useCardShelf(product,ids,state,photo,base,remote){
   let current=true;
   if(remote?.account&&remote.id===id){
    if(!synced.current.has(id)){
-    synced.current.set(id,{version:remote.version,photo:remote.version?photo:null,signature:remote.version?signature:null});
+    synced.current.set(id,{pendingSaves:0,version:remote.version,photo:remote.version?photo:null,signature:remote.version?signature:null});
    }
    const existing=synced.current.get(id);
-   if(existing.signature===signature&&existing.photo===photo&&!existing.saving){
+   if(existing.signature===signature&&existing.photo===photo&&existing.pendingSaves===0){
+    // An immediate undo cancels the previous timer and its explicit flush callback.
+    save.current=null;
     setFailed(false);setNotice('Saved to your account');return;
    }
    let timer;
    const flush=()=>{
     if(save.current!==flush)return pending.current;
     save.current=null;clearTimeout(timer);
-    existing.saving=true;
+    // Count queued writes too. An older completion must not mark a later edit saved.
+    existing.pendingSaves++;
     const work=pending.current.catch(()=>{}).then(async()=>{
      const session=currentCustomer();
      if(!session||session.email!==remote.account)throw Error('Sign in again with the same account to save changes.');
      const result=await uploadDraft(base,session,data,photo,existing.version,!!photo&&photo===existing.photo);
      Object.assign(existing,{version:result.version,photo,signature});
-    }).finally(()=>{existing.saving=false;});
+    }).finally(()=>{existing.pendingSaves--;});
     pending.current=work;
     work.then(()=>{if(current){setFailed(false);setNotice('Saved to your account');}},e=>{
      if(current){setFailed(true);setNotice(e.status===409?'This draft changed on another device. Reopen it to avoid overwriting changes.':'Changes are still here. Keep this tab open and sign in again in My Cards with the same account to retry.');}
