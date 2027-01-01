@@ -108,7 +108,7 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
  const [editing,setEditing]=useState(saved.editing===true);
  const [reviewEditing,setReviewEditing]=useState(saved.reviewEditing===true);
  const [talkingSubject,setPhotoSubject]=useState(saved.photoSubject==="pet"?"pet":"person");
- const photoSubject=singingSelected?"person":talkingSubject;
+ const photoSubject=singingSelected?(singing.photoSubject==="pet"?"pet":"person"):talkingSubject;
  const scriptField=useRef(null);
  const photoOver=mode==="photo"&&draft&&photoTime(draft.script||"",photoSubject).over;
  const talkingPhoto=useState(saved.mode==='photo'?selection?.image||null:null),singingPhoto=useState(saved.singingSelected?selection?.image||null:null);
@@ -153,8 +153,8 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
   if(selection.card)document.getElementById('create-card')?.scrollIntoView?.({block:'start'});
   else window.scrollTo({top:0,behavior:'instant'});
  },[]);
- useEffect(()=>{if(selection)return;if(saved.resetOnReload){saveDraftPhoto(null,false).catch(()=>{});setPhotoRestoring(false);return;}let stopped=false;const version=photoVersion.current;loadDraftPhoto().then(value=>{if(!stopped&&photoVersion.current===version&&value?.file&&!!value.singing===!!saved.singingSelected){setPhoto(value.file);setConsent(value.consent===true);}}).catch(()=>{}).finally(()=>{if(!stopped)setPhotoRestoring(false);});return()=>{stopped=true;};},[]);
- function storePhoto(file,permission){if(account)return;photoVersion.current++;saveDraftPhoto(file,permission,singingSelected).then(()=>setPhotoNotice("")).catch(()=>setPhotoNotice("Your browser could not save this photo. If you refresh before submitting, select it again."));}
+ useEffect(()=>{if(selection)return;if(saved.resetOnReload){saveDraftPhoto(null,false).catch(()=>{});setPhotoRestoring(false);return;}let stopped=false;const version=photoVersion.current;loadDraftPhoto().then(value=>{if(!stopped&&photoVersion.current===version&&value?.file&&!!value.singing===!!saved.singingSelected&&!!value.petSinger===!!(saved.singingSelected&&saved.singing?.photoSubject==="pet")){setPhoto(value.file);setConsent(value.consent===true);}}).catch(()=>{}).finally(()=>{if(!stopped)setPhotoRestoring(false);});return()=>{stopped=true;};},[]);
+ function storePhoto(file,permission){if(account)return;photoVersion.current++;saveDraftPhoto(file,permission,singingSelected,singingSelected&&singing.photoSubject==="pet").then(()=>setPhotoNotice("")).catch(()=>setPhotoNotice("Your browser could not save this photo. If you refresh before submitting, select it again."));}
  const [lastRequest,setLastRequest]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(activeKey+":previous")||"null");}catch{return null;}});
  const [voiceNotes,setVoiceNotes]=useState(null);
  const pendingSpeech=useRef("");
@@ -400,7 +400,12 @@ function StudioEditor({apiBase,allowKpopCheckout=false,assistantV1=false,assista
     {showingChoices&&<div className="simple-section-heading"><p>STEP 1 / CHOOSE YOUR CARD</p><h2 id="simple-create-title">One story. Three ways to tell it.</h2><span>You bring the feeling. We help bring it to life.</span></div>}
     {showingChoices&&cardChoices()}
     {shelfProduct&&<p className="shelf-note" role={shelf.failed?'alert':undefined}>{shelf.notice||(account?'This card saves to your account.':'Drafts and photos save to My Cards in this browser.')}</p>}
-    {singingSelected&&!showingRequest&&<SingingDesign onLyricsStep={setLyricsStep} prior={prior} allowKpopCheckout={allowKpopCheckout} value={singingView==="library"?{step:"library"}:singingView==="saved"?viewingSinging:singing} savedCards={savedSingingCards} onNew={newSingingCard} onView={viewSingingCard} onResume={!singing.job&&singing.lyrics?()=>{setSingingView("create");setDestination({id:"create-card",enterFromBelow:true});}:undefined} onChange={next=>{if(singingView==="saved")setViewingSinging(next);else setSinging(next);if(next.step!==singing.step){setError("");setDestination({id:"create-card",enterFromBelow:true});}}} photo={photo} photoUrl={photoUrl} consent={consent} onPhoto={selectPhoto} onConsent={checked=>{setConsent(checked);storePhoto(photo,checked);}} restoring={photoRestoring} notice={photoNotice} error={error} apiBase={apiBase} reviewToken={reviewToken} onStageChange={singingView==="create"?()=>setDestination({id:"create-card",enterFromBelow:true}):undefined}/>}
+    {singingSelected&&!showingRequest&&<SingingDesign onLyricsStep={setLyricsStep} prior={prior} allowKpopCheckout={allowKpopCheckout} value={singingView==="library"?{step:"library"}:singingView==="saved"?viewingSinging:singing} savedCards={savedSingingCards} onNew={newSingingCard} onView={viewSingingCard} onResume={!singing.job&&singing.lyrics?()=>{setSingingView("create");setDestination({id:"create-card",enterFromBelow:true});}:undefined} onChange={next=>{if(singingView==="saved")setViewingSinging(next);else {
+      if(next.photoSubject!==singing.photoSubject){
+       setPhoto(null);setConsent(false);storePhoto(null,false);setPhotoRestoring(false);
+      }
+      setSinging(next);
+     }if(next.step!==singing.step){setError("");setDestination({id:"create-card",enterFromBelow:true});}}} photo={photo} photoUrl={photoUrl} consent={consent} onPhoto={selectPhoto} onConsent={checked=>{setConsent(checked);storePhoto(photo,checked);}} restoring={photoRestoring} notice={photoNotice} error={error} apiBase={apiBase} reviewToken={reviewToken} onStageChange={singingView==="create"?()=>setDestination({id:"create-card",enterFromBelow:true}):undefined}/>}
     {!singingSelected&&mode&&!choosing&&!order&&<div className="simple-making" data-classic-scroll={classic||undefined} id="create-card" tabIndex={-1} role="region" aria-label={mode==="photo"?"Create your talking photo":"Create your message video"}>
      <div className="simple-mode-line"><span>{mode==="photo"?"TALKING PHOTO":"CLASSIC MESSAGE"}</span><p>{classic?"Message · Music · Background · Preview":(!draft||editing)?"Step 2 / Tell your story":"Step 3 / Review your message"}</p></div>
      {mode==="photo"&&<fieldset className="simple-photo-subject"><legend>Who will speak?</legend>{["person","pet"].map(value=><button type="button" key={value} aria-pressed={photoSubject===value} onClick={()=>{if(value===photoSubject)return;setPhotoSubject(value);setConsent(false);storePhoto(photo,false);setComplete(false);}}>{value==="person"?"Person":"Pet"}</button>)}</fieldset>}

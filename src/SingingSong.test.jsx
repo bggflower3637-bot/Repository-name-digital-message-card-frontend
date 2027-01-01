@@ -114,10 +114,10 @@ test('dictate a story, compare another draft and edit before accepting',async()=
  }finally{vi.unstubAllGlobals();}
 });
 
-test('public photo waits for rights, approved details and server price before sending the exact lyrics to checkout',async()=>{
+test.each(['person','pet'])('%s public photo waits for rights, approved details and server price before sending the exact lyrics to checkout',async subject=>{
  const photo=new File(['local'],'portrait.jpg',{type:'image/jpeg'});
  function Harness(){
-  const [value,setValue]=useState({source:'photo',gender:'Female',songId:'birthday-pop',lyrics:'One song for you',lyricsConsent:false});
+  const [value,setValue]=useState({source:'photo',photoSubject:subject==='pet'?'pet':undefined,gender:'Female',songId:'birthday-pop',lyrics:'One song for you',lyricsConsent:false});
   return <SingingSong value={value} onChange={setValue} photo={photo} consent apiBase="/api"/>;
  }
  global.fetch=vi.fn(async url=>url.endsWith('/singing-checkout')?{ok:true,json:async()=>({enabled:true,amount:1499,currency:'usd'})}:{ok:false,json:async()=>({error:'Fixture checkout stopped'})});
@@ -131,7 +131,7 @@ test('public photo waits for rights, approved details and server price before se
  fireEvent.click(approve);fireEvent.click(buy);fireEvent.click(buy);
  await screen.findByText('Fixture checkout stopped');
  expect(fetch).toHaveBeenCalledTimes(2);
- const [url,{body}]=fetch.mock.calls[1];expect(url).toBe('/api/create-checkout-session');
+ const [url,{body}]=fetch.mock.calls[1];expect(url).toBe('/api/create-checkout-session');expect(body.get('photoSubject')).toBe(subject==='pet'?'pet':null);
  expect(body.get('lyrics')).toBe('One song for you');expect(body.get('photo').name).toBe('portrait.jpg');
  expect(body.get('gender')).toBe('Male');expect(body.get('flow')).toBe('singing');
  expect(body.has('amount')).toBe(false);

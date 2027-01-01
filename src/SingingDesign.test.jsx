@@ -143,3 +143,17 @@ test.each(['K-pop','Global Pop'])('%s has five singers per voice and keeps the s
  fireEvent.click(buy);await screen.findByText('Mock stop');
  expect(fetch.mock.calls.find(([url])=>url.endsWith('/create-checkout-session'))[1].body.get('singerId')).toBe(artist.toLowerCase());
 },15000);
+test('pet and human singer never share image or consent',async()=>{
+ render(<SimpleStudio apiBase="/api"/>);
+ fireEvent.click(screen.getByRole('link',{name:'Create it myself'}));
+ const click=name=>fireEvent.click(screen.getByRole('button',{name}));
+ click(/03 \/ SINGING/);click(/My pet/);
+ expect(screen.getByText(/one dog or cat/i)).toBeVisible();
+ fireEvent.change(document.querySelector('#singing-photo'),{target:{files:[new File(['fixture'],'pet.jpg',{type:'image/jpeg'})]}});
+ const permit=screen.getByRole('checkbox',{name:/this pet photo/});
+ expect(permit).not.toBeChecked();fireEvent.click(permit);
+ expect(screen.getByRole('button',{name:'Choose my song'})).toBeEnabled();
+ click('Back');click(/My photo/);
+ expect(screen.queryByRole('checkbox')).toBeNull();
+ expect(screen.getByRole('button',{name:'Choose my song'})).toBeDisabled();
+});

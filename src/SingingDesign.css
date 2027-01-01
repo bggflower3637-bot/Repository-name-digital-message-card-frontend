@@ -75,7 +75,7 @@
 .singing-saved-cards a{display:inline-block;text-decoration:none}
 
 @media(min-width:761px){
- .singing-sources{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .singing-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
  .simple-app .singing-performers{grid-template-columns:repeat(5,minmax(0,1fr));max-width:100%}
 }
 .singing-performers img{object-position:center 15%}

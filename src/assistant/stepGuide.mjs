@@ -5,7 +5,7 @@ function stepGuide(s={},v={}){
  const photo=()=>{if(!s.photo)return ['select_photo',['photo','portrait','singing_portrait']];if(!s.consent)return ['photo_permission',['photo_permission']];return ['choose_song',['choose_song']];};
  if(s.stage==='story'){if(s.product==='photo'&&(!s.photo||!s.consent))[id,controls]=photo();else [id,controls]=[s.messageReady?'review_message':'write_message',['story','message']];}
  else if(s.stage==='singing_photo')[id,controls]=photo();
- else if(s.stage==='singing_source')[id,controls]=['choose_source',['my_photo','kpop']];
+ else if(s.stage==='singing_source')[id,controls]=['choose_source',['my_photo','kpop','my_pet']];
  else if(s.stage==='singing_singer')[id,controls]=s.singerSelected?['choose_song',['choose_song']]:['choose_singer',['male','female']];
  else if(s.stage==='singing_lyrics')[id,controls]=!s.musicSelected?['choose_music',['song_styles']]:['write_message',['lyrics']];
  else if(['message_review','production_review'].includes(s.stage))[id,controls]=['review_message',['message','production_approval']];

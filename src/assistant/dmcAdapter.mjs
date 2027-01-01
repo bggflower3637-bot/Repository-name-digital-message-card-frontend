@@ -31,10 +31,10 @@ export function nextDmc(state) {
   switch (state.stage) {
     case 'choose': return hint('choose', 'card', 'Choose Classic for a spoken message, Talking photo for a portrait that speaks, or Singing for a personal song.');
     case 'singing_library': return hint('saved_or_new', 'source', 'Choose Create a new singing card to start fresh, or View my singing card to open a saved performance.');
-    case 'singing_source': return hint('singing_source', 'source', 'Choose My photo for your own portrait, or K-pop singer for a virtual performer.');
+    case 'singing_source': return hint('singing_source', 'source', 'Choose My photo, My pet for a dog or cat, or a K-pop or Global Pop singer.');
     case 'singing_singer': return state.singerSelected ? hint('song_next', 'singer', 'Your singer is selected. Choose my song opens the music and lyrics step.') : hint('singer', 'singer', 'Choose Male or Female, then choose your song.');
     case 'singing_photo':
-      if (!state.photo) return hint('upload', 'photo', 'Choose a clear portrait. The photo stays local until you explicitly start video creation.');
+      if (!state.photo) return hint('upload', 'photo', state.photoSubject==='pet'?'Choose a clear front-facing photo of one dog or cat.':'Choose a clear portrait.');
       if (!state.consent) return hint('permission', 'permission', 'Your photo is selected. Confirm permission to use it, then choose your song.');
       return hint('photo_ready', 'permission', 'Your portrait and permission are ready. Choose my song to continue.');
     case 'singing_lyrics':

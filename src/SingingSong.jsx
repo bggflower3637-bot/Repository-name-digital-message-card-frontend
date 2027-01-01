@@ -27,7 +27,7 @@ export default function SingingSong({onLyricsStep,prior,value,allowKpopCheckout=
    if(paymentAttempt.current?.snapshot!==productionSnapshot||paymentAttempt.current?.photo!==photo)
     paymentAttempt.current={snapshot:productionSnapshot,photo,id:crypto.randomUUID()};
    const data=new FormData();
-   for(const [key,item] of Object.entries({flow:'singing',type:'singing',source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),
+   for(const [key,item] of Object.entries({flow:'singing',type:'singing',source:value.source,...(value.photoSubject==='pet'?{photoSubject:'pet'}:{}),gender:value.gender,...(artist?{singerId:artist.id}:{}),
     songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photoConsent:consent,
     requestId:paymentAttempt.current.id,productionApproved,productionApprovalVersion:1}))data.set(key,String(item));
    if(!artist)data.set('photo',photo);
@@ -60,7 +60,7 @@ export default function SingingSong({onLyricsStep,prior,value,allowKpopCheckout=
  const submitting=useRef(false);
  const attempt=useRef(value.attemptId||'');
  const [approvedSnapshot,setApprovedSnapshot]=useState("");
- const productionSnapshot=JSON.stringify({source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photo:photo?[photo.name,photo.size,photo.lastModified]:null,consent});
+ const productionSnapshot=JSON.stringify({source:value.source,...(value.photoSubject==='pet'?{photoSubject:'pet'}:{}),gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:value.lyricsConsent,photo:photo?[photo.name,photo.size,photo.lastModified]:null,consent});
  const productionApproved=approvedSnapshot===productionSnapshot;
  React.useLayoutEffect(()=>setApprovedSnapshot(""),[productionSnapshot,photo?.name,checkout]);
  const job=value.job,locked=busy||!!value.attemptId;
@@ -129,7 +129,7 @@ export default function SingingSong({onLyricsStep,prior,value,allowKpopCheckout=
   if(value.source==='photo'&&(!photo||!consent)){setError('Return to your portrait and confirm permission.');return;}
   submitting.current=true;setBusy(true);setError('');
   const requestId=attempt.current||crypto.randomUUID();attempt.current=requestId;onChange({...value,attemptId:requestId});
-  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),productionApproved:String(productionApproved),productionApprovalVersion:"1",requestId}))data.set(key,item);
+  const data=new FormData();for(const [key,item] of Object.entries({source:value.source,...(value.photoSubject==='pet'?{photoSubject:'pet'}:{}),gender:value.gender,...(artist?{singerId:artist.id}:{}),songId:value.songId,lyrics:value.lyrics,lyricsConsent:String(!!value.lyricsConsent),photoConsent:String(!!consent),productionApproved:String(productionApproved),productionApprovalVersion:"1",requestId}))data.set(key,item);
   if(value.source==='photo')data.set('photo',photo);
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
   try{const r=await fetch(apiBase+'/singing-videos',{method:'POST',headers:{Authorization:'Bearer '+reviewToken},body:data,signal:controller.signal});const result=await r.json();if(!r.ok){if([400,403,429].includes(r.status)){attempt.current='';change.current({...latest.current,attemptId:null});}throw Error(result.error||'Could not start your singing video.');}change.current({...latest.current,attemptId:requestId,job:{jobId:result.jobId,accessToken:result.accessToken}});setStatus(result);}
@@ -173,14 +173,14 @@ export default function SingingSong({onLyricsStep,prior,value,allowKpopCheckout=
   <p id="singing-lyrics-limit" className="singing-preview-note">{lyricText.length} / 180 characters · {lyricLines} / 6 lines. A short chorus works best.</p>
   </div>
   <div hidden={!manualOpen||!lyricText}>
-  <p className="singing-preview-note">Your lyrics, with an AI singing voice.{!artist&&' Your photo does not clone your voice.'}</p>
+  <p className="singing-preview-note">Your lyrics, with an AI singing voice.{value.photoSubject==='pet'?' Your pet will sing with the voice you select.':!artist&&' Your photo does not clone your voice.'}</p>
   <label className="singing-permission"><input type="checkbox" checked={!!value.lyricsConsent} disabled={locked} onChange={e=>update({lyricsConsent:e.target.checked})}/>These are my own lyrics, or I have permission to use them.</label>
   {checkout&&!artist&&<fieldset disabled={locked||writing}><legend>AI singing voice</legend>
    {['Male','Female'].map(gender=><label key={gender} className="singing-permission"><input type="radio" name="vocal" checked={value.gender===gender} onChange={()=>update({gender})}/>{gender}</label>)}
    <p>After payment, ElevenLabs creates a song of about 20 seconds from your lyrics. HeyGen animates your photo. Review the video before sharing.</p>
   </fieldset>}
   {checkout&&artist&&<p>ElevenLabs creates a song of about 20 seconds after payment. HeyGen animates {artist.name} to sing it. Review your video before sharing.</p>}
-  <ProductionApproval approved={productionApproved} onChange={yes=>setApprovedSnapshot(yes?productionSnapshot:"")}><p>Singer: {value.source==='photo'?'My photo':artist?.group+' singer · '+artist?.name}</p>{artist&&<img className="production-portrait" alt={artist.name+" for this production"} src={artist.portrait}/>}{photoUrl&&value.source==='photo'&&<img className="production-portrait" src={photoUrl} alt="Portrait for this production"/>}<p>Song: {songs.find(song=>song.id===value.songId)?.name||'Not chosen'}</p><blockquote>{value.lyrics}</blockquote></ProductionApproval>
+  <ProductionApproval approved={productionApproved} onChange={yes=>setApprovedSnapshot(yes?productionSnapshot:"")}><p>Singer: {value.source==='photo'?(value.photoSubject==='pet'?'My pet':'My photo'):artist?.group+' singer · '+artist?.name}</p>{artist&&<img className="production-portrait" alt={artist.name+" for this production"} src={artist.portrait}/>}{photoUrl&&value.source==='photo'&&<img className="production-portrait" src={photoUrl} alt="Portrait for this production"/>}<p>Song: {songs.find(song=>song.id===value.songId)?.name||'Not chosen'}</p><blockquote>{value.lyrics}</blockquote></ProductionApproval>
   {error&&<p role="alert">{error}</p>}
   <button className="simple-button singing-continue" type="button" aria-describedby="singing-create-help" disabled={!!blockedReason} onClick={checkout?buy:generate}>{checkout?(busy?'Opening checkout…':(artist?'Buy '+artist.group+' Singer':'Buy Singing Photo')+' · US$'+(offer.amount/100).toFixed(2)):busy?'Starting your song…':value.attemptId?'Retry the same request':'Create my singing video'}</button>
   <p id="singing-create-help" className="singing-next-hint" role="status">{blockedReason||(value.attemptId?'Retry checks the same saved request. Your lyrics are kept until its status is known.':'Ready to create your singing video.')}</p>

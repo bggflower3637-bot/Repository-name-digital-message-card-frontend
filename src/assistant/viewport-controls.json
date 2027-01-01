@@ -19,12 +19,16 @@
     "selector": ".simple-paths > button:nth-child(3)",
     "label": "Let your photo sing / Singing"
   },
+  "my_pet": {
+    "selector": ".singing-sources > button[data-pet]",
+    "label": "My pet"
+  },
   "my_photo": {
     "selector": ".singing-sources > button:nth-child(1)",
     "label": "My photo"
   },
   "kpop": {
-    "selector": ".singing-sources > button:nth-child(2)",
+    "selector": ".singing-sources > button:nth-child(3)",
     "label": "K-pop singer"
   },
   "male": {
